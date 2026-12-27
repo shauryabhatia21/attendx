@@ -12,6 +12,7 @@ import { DEFAULT_USER_SETTINGS } from '../../src/services/firebase/attendanceRep
 import type { DetailedHealthCheckResult } from '../../src/services/firebase/healthService';
 import type {
   AttendanceRecord,
+  SetupDraftData,
   StudentProfile,
   Subject,
   TimetableSlot,
@@ -51,6 +52,7 @@ interface MockRepoSeed {
   logsByDate?: Record<string, AttendanceRecord[]>;
   historyLogs?: AttendanceRecord[];
   settings?: UserSettings;
+  setupDraft?: SetupDraftData | null;
 }
 
 function createMockRepo(seed: MockRepoSeed = {}) {
@@ -62,13 +64,19 @@ function createMockRepo(seed: MockRepoSeed = {}) {
   );
   const historyLogs: AttendanceRecord[] = [...(seed.historyLogs ?? [])];
   let settings: UserSettings = { ...(seed.settings ?? DEFAULT_USER_SETTINGS) };
+  let setupDraft: SetupDraftData | null = seed.setupDraft ?? null;
 
   const profileSubs = new Set<(p: StudentProfile | null) => void>();
   const subjectSubs = new Set<(s: Subject[]) => void>();
   const slotSubs = new Set<(s: TimetableSlot[]) => void>();
   const settingsSubs = new Set<(s: UserSettings) => void>();
+  const draftSubs = new Set<(d: SetupDraftData | null) => void>();
   const semesterLogSubs = new Set<(l: AttendanceRecord[]) => void>();
   const logSubs = new Map<string, Set<(l: AttendanceRecord[]) => void>>();
+
+  const emitDraft = () => {
+    for (const cb of draftSubs) cb(setupDraft);
+  };
 
   const emitProfile = () => {
     for (const cb of profileSubs) cb(profile);
@@ -202,6 +210,10 @@ function createMockRepo(seed: MockRepoSeed = {}) {
 
     subjects = createdSubjects;
     slots = createdSlots;
+    if (input.subjects.length > 0) {
+      setupDraft = null;
+      emitDraft();
+    }
     emitProfile();
     emitSubjects();
     emitSlots();
@@ -279,6 +291,21 @@ function createMockRepo(seed: MockRepoSeed = {}) {
         settingsSubs.delete(onData);
       };
     },
+    subscribeSetupDraft: (_uid, onData) => {
+      draftSubs.add(onData);
+      onData(setupDraft);
+      return () => {
+        draftSubs.delete(onData);
+      };
+    },
+    saveSetupDraft: vi.fn(async (_uid, nextDraft) => {
+      setupDraft = nextDraft;
+      emitDraft();
+    }),
+    clearSetupDraft: vi.fn(async () => {
+      setupDraft = null;
+      emitDraft();
+    }),
     saveOnboardingSetup,
     updateProfile: vi.fn(async (_uid, input) => {
       if (profile) {
@@ -441,7 +468,7 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     expect(localStorage.getItem('attendx_theme')).toBe('dark');
   });
 
-  it('completes the 3-step AttendX Onboarding Wizard and restores into Dashboard', async () => {
+  it('completes guided Onboarding (Profile -> Subject Count -> Subjects -> Locked Day-by-Day Timetable with Holiday option) and restores into Dashboard', async () => {
     const user = userEvent.setup();
     const { repo, spies } = createMockRepo({ profile: null });
 
@@ -453,14 +480,20 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
       />
     );
 
+    // Step 1: Profile
     expect(screen.getByRole('heading', { name: /Create Your Profile/i })).toBeInTheDocument();
     await user.type(screen.getByLabelText(/College Name/i), 'Bennett University');
     await user.type(screen.getByLabelText(/^Course/i), 'B.Tech');
     await user.type(screen.getByLabelText(/^Branch/i), 'Computer Science');
-    await user.click(screen.getByRole('button', { name: /Continue/i }));
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
 
-    // Step 2: Subjects
-    expect(screen.getByText(/Your Semester Subjects/i)).toBeInTheDocument();
+    // Step 2A: Subject Count prompt first
+    expect(screen.getByRole('heading', { name: /How many subjects do you have/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '1', exact: true }));
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
+
+    // Step 2B: Subject Names for chosen count (1)
+    expect(screen.getByText(/Your Semester Subjects \(1\)/i)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/Subject Name/i), 'Data Structures');
     await user.type(screen.getByLabelText(/Code \(Optional\)/i), 'CS201');
     const att = screen.getByLabelText(/Attended so far/i);
@@ -469,11 +502,29 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     await user.type(att, '39');
     await user.clear(tot);
     await user.type(tot, '50');
-    await user.click(screen.getByRole('button', { name: /Continue/i }));
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
 
-    // Step 3: Timetable
-    expect(screen.getByLabelText(/^Room$/i)).toBeInTheDocument();
+    // Step 2C: Day-by-Day Locked Tabs (Mon -> Sun) with Holiday toggle
+    expect(screen.getByRole('heading', { name: /Monday Schedule/i })).toBeInTheDocument();
+    const dayStepper = screen.getByTestId('guided-day-stepper');
+    expect(within(dayStepper).getByRole('button', { name: /Tuesday/i })).toBeDisabled();
+
     await user.type(screen.getByLabelText(/^Room$/i), 'B-201');
+    await user.click(screen.getByRole('button', { name: /Next: Tue/i }));
+
+    expect(screen.getByRole('heading', { name: /Tuesday Schedule/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Copy Mon Classes/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Wed/i }));
+
+    // Wednesday marked as Holiday directly
+    expect(screen.getByRole('heading', { name: /Wednesday Schedule/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: /Holiday — No classes on Wednesday/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Thu/i }));
+
+    await user.click(screen.getByRole('button', { name: /Next: Fri/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Sat/i }));
+    // Sat & Sun pre-marked as Holiday from Mon-Fri profile
+    await user.click(screen.getByRole('button', { name: /Next: Sun/i }));
     await user.click(screen.getByRole('button', { name: /Launch AttendX/i }));
 
     await waitFor(() => {
@@ -958,9 +1009,9 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     await user.type(screen.getByLabelText(/College Name/i), 'Bennett University');
     await user.click(screen.getByRole('button', { name: 'B.Tech' }));
     await user.click(screen.getByRole('button', { name: 'Computer Science' }));
-    await user.click(screen.getByRole('button', { name: /Continue/i }));
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
 
-    // Step 2: Upload Timetable Photo / Quick Text Import modal
+    // Step 2: Upload Timetable Photo / Quick Text Import modal from Subject Count tab
     await user.click(screen.getByRole('button', { name: /Upload Timetable Photo/i }));
     const importDialog = await screen.findByRole('dialog', { name: /Import Timetable with AI/i });
     await user.click(within(importDialog).getByRole('button', { name: /Text \/ Share Code/i }));
@@ -969,8 +1020,14 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     await user.click(within(importDialog).getByRole('button', { name: /Extract Classes/i }));
     await user.click(within(importDialog).getByRole('button', { name: /Fill Subjects & Timetable/i }));
 
-    // Auto-advanced to Step 3 with Algorithms populated
+    // Auto-advanced to Day-by-Day review with Algorithms populated on Mon
     expect(await screen.findByDisplayValue('A-204')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Next: Tue/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Wed/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Thu/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Fri/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Sat/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Sun/i }));
     await user.click(screen.getByRole('button', { name: /Launch AttendX/i }));
     await waitFor(() => {
       expect(spies.saveOnboardingSetup).toHaveBeenCalledTimes(1);
@@ -1134,13 +1191,13 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     const user = userEvent.setup();
     const fixedMonday = new Date(2026, 3, 6, 9, 30, 0);
 
-    // 1. Express Onboarding with Name + College only
+    // 1. Go straight to App after Name + College (skipping timetable for later)
     const expressMock = createMockRepo({ profile: null });
     const { unmount } = render(
       <App repo={expressMock.repo} authHook={() => makeAuthState()} clock={() => fixedMonday} />
     );
     await user.type(screen.getByLabelText(/College Name/i), 'Bennett University');
-    await user.click(screen.getByRole('button', { name: /Express Setup/i }));
+    await user.click(screen.getByRole('button', { name: /Go to App \(Setup Timetable Later\)/i }));
     await waitFor(() => {
       expect(expressMock.spies.saveOnboardingSetup).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1391,5 +1448,135 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     expect(spies.toggleOrSetAttendance).toHaveBeenCalledWith(
       expect.objectContaining({ date: '2026-04-07', slot: expect.objectContaining({ id: 'slot-tue' }), action: 'attended' })
     );
+  });
+
+  it('supports deferred Timetable setup inside Timetable tab, saves Do-It-Later progress silently without exposing incomplete subjects, and unlocks once all 7 days finish', async () => {
+    const user = userEvent.setup();
+    const fixedMonday = new Date(2026, 3, 6, 9, 30, 0);
+    const { repo, spies } = createMockRepo({ profile: null });
+
+    render(<App repo={repo} authHook={() => makeAuthState()} clock={() => fixedMonday} />);
+
+    // Enter app right after Name + College
+    await user.type(screen.getByLabelText(/College Name/i), 'Bennett University');
+    await user.click(screen.getByRole('button', { name: /Go to App \(Setup Timetable Later\)/i }));
+
+    expect(await screen.findByText(/Set up your subjects & timetable/i)).toBeInTheDocument();
+
+    // Open Timetable tab -> opens exact same guided setup interface
+    const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
+    await user.click(within(nav).getByRole('button', { name: /Timetable/i }));
+
+    expect(await screen.findByRole('heading', { name: /How many subjects do you have/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '2', exact: true }));
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
+
+    expect(screen.getByText(/Your Semester Subjects \(2\)/i)).toBeInTheDocument();
+    const nameInputs = screen.getAllByLabelText(/Subject Name/i);
+    await user.type(nameInputs[0], 'Physics');
+    await user.type(nameInputs[1], 'Chemistry');
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
+
+    // Strict day lock: Tuesday cannot be opened until Monday has classes or Holiday
+    expect(screen.getByRole('heading', { name: /Monday Schedule/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Next: Tue/i }));
+    expect(screen.getByRole('heading', { name: /Tuesday Schedule/i })).toBeInTheDocument();
+
+    // Save mid-way using "Do it later"
+    await user.click(screen.getByRole('button', { name: /Do it later/i }));
+    await waitFor(() => {
+      expect(repo.saveSetupDraft).toHaveBeenCalled();
+    });
+
+    // Incomplete draft must stay hidden on Home Dashboard ("Timetable setup in progress", 0/0, no Physics card)
+    expect(await screen.findByText(/Timetable setup in progress/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('subject-card-sub_1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Physics')).not.toBeInTheDocument();
+
+    // Re-open Timetable tab -> resumes right on Tuesday Schedule with draft preserved!
+    await user.click(within(nav).getByRole('button', { name: /Timetable/i }));
+    expect(await screen.findByRole('heading', { name: /Tuesday Schedule/i })).toBeInTheDocument();
+
+    // Finish Tue..Sun
+    await user.click(screen.getByRole('button', { name: /Next: Wed/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Thu/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Fri/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Sat/i }));
+    await user.click(screen.getByRole('button', { name: /Next: Sun/i }));
+    await user.click(screen.getByRole('button', { name: /Save Timetable/i }));
+
+    await waitFor(() => {
+      expect(spies.saveOnboardingSetup).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          subjects: expect.arrayContaining([
+            expect.objectContaining({ name: 'Physics' }),
+            expect.objectContaining({ name: 'Chemistry' }),
+          ]),
+        })
+      );
+    });
+    expect(await screen.findByRole('heading', { name: /Weekly Timetable/i })).toBeInTheDocument();
+  });
+
+  it('redirects returning registered users directly to the app without re-asking onboarding, and saves all Settings updates to database', async () => {
+    const user = userEvent.setup();
+    const fixedMonday = new Date(2026, 3, 6, 9, 30, 0);
+    const { repo } = createMockRepo({
+      profile: makeCompleteProfile({
+        onboardingCompleted: false, // Simulate legacy user with subjects already saved
+        avatarStyle: 'boy-2',
+      }),
+      subjects: [
+        {
+          id: 'sub-1',
+          name: 'Algorithms',
+          code: 'CS302',
+          color: '#D7193F',
+          initialAttended: 9,
+          initialTotal: 10,
+          loggedAttended: 0,
+          loggedTotal: 0,
+        },
+      ],
+      slots: [],
+    });
+
+    render(<App repo={repo} authHook={() => makeAuthState()} clock={() => fixedMonday} />);
+
+    // Must land straight inside Dashboard (NEVER show Create Your Profile) & self-heal flag
+    expect(await screen.findByText('Overall Attendance')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Create Your Profile/i })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(repo.updateProfile).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ onboardingCompleted: true })
+      );
+    });
+
+    // Settings edits persist immediately to DB and preserve avatarStyle
+    const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
+    await user.click(within(nav).getByRole('button', { name: /Settings/i }));
+
+    const leadInput = await screen.findByLabelText(/Lead Time \(Min\)/i);
+    await user.clear(leadInput);
+    await user.type(leadInput, '15');
+    fireEvent.blur(leadInput);
+
+    await waitFor(() => {
+      expect(repo.saveUserSettings).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ leadMinutes: 15 })
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /Profile & Attendance Target/i }));
+    const profileDialog = await screen.findByRole('dialog');
+    await user.click(within(profileDialog).getByRole('button', { name: /Save/i }));
+    await waitFor(() => {
+      expect(repo.updateProfile).toHaveBeenLastCalledWith(
+        'user-1',
+        expect.objectContaining({ avatarStyle: 'boy-2', onboardingCompleted: true })
+      );
+    });
   });
 });

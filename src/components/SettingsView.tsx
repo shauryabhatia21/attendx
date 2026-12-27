@@ -102,6 +102,7 @@ export function SettingsView({
   const [pushEnabled, setPushEnabled] = useState(settings.pushEnabled);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsSavedNotice, setSettingsSavedNotice] = useState<string | null>(null);
 
   // Profile editor state
   const [displayName, setDisplayName] = useState(profile.displayName);
@@ -182,6 +183,7 @@ export function SettingsView({
       mobileLocalEnabled: true,
       pushEnabled,
       fcmToken: settings.fcmToken ?? null,
+      ...(settings.timeZone ? { timeZone: settings.timeZone } : {}),
       ...overrides,
     };
 
@@ -192,9 +194,11 @@ export function SettingsView({
     }
 
     setSettingsError(null);
+    setSettingsSavedNotice(null);
     setSettingsSaving(true);
     try {
       await onSaveSettings(check.data);
+      setSettingsSavedNotice('Saved to database');
     } catch (err) {
       setSettingsError(err instanceof Error ? err.message : 'Failed to save settings.');
     } finally {
@@ -223,7 +227,11 @@ export function SettingsView({
       workingDays,
       semesterStartDate,
       semesterEndDate,
-      avatarColor: profile.avatarColor,
+      ...(profile.academicYearEndDate
+        ? { academicYearEndDate: profile.academicYearEndDate }
+        : {}),
+      ...(profile.avatarColor ? { avatarColor: profile.avatarColor } : {}),
+      ...(profile.avatarStyle ? { avatarStyle: profile.avatarStyle } : {}),
       onboardingCompleted: true,
     };
 
@@ -460,6 +468,17 @@ export function SettingsView({
               max={60}
               value={leadMinutes}
               onChange={(e) => setLeadMinutes(e.target.value)}
+              onBlur={() => {
+                const parsed = Number(leadMinutes);
+                if (
+                  Number.isInteger(parsed) &&
+                  parsed >= 1 &&
+                  parsed <= 60 &&
+                  parsed !== settings.leadMinutes
+                ) {
+                  void persistSettings({ leadMinutes: parsed });
+                }
+              }}
               className="attendx-input tabular-nums w-full rounded-xl px-3 py-2 text-sm sm:w-32"
             />
           </div>
@@ -475,6 +494,14 @@ export function SettingsView({
               type="time"
               value={dailySummaryTime}
               onChange={(e) => setDailySummaryTime(e.target.value)}
+              onBlur={() => {
+                if (
+                  dailySummaryTime &&
+                  dailySummaryTime !== settings.dailySummaryTime
+                ) {
+                  void persistSettings({ dailySummaryTime });
+                }
+              }}
               className="attendx-input tabular-nums w-full rounded-xl px-3 py-2 text-sm sm:w-36"
             />
           </div>
@@ -491,7 +518,7 @@ export function SettingsView({
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={settingsSaving}
@@ -500,6 +527,11 @@ export function SettingsView({
           >
             {settingsSaving ? 'Saving...' : 'Save Timing'}
           </button>
+          {settingsSavedNotice ? (
+            <span className="text-xs font-semibold text-[var(--status-safe)]">
+              {settingsSavedNotice}
+            </span>
+          ) : null}
           {isAdmin ? (
             <button
               type="button"

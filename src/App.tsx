@@ -115,6 +115,7 @@ import {
   addTimetableSlot,
   checkOtpBackendHealth,
   checkSystemHealth,
+  clearSetupDraft,
   deleteAllUserData,
   deleteSubject,
   deleteTimetableSlot,
@@ -125,6 +126,7 @@ import {
   readStoredAdminSession,
   resetSemesterData,
   saveOnboardingSetup,
+  saveSetupDraft,
   saveUserSettings,
   subscribeAdminLoginEvents,
   subscribeAdminUserDirectory,
@@ -132,6 +134,7 @@ import {
   subscribeProfile,
   subscribeSemesterAttendanceLogs,
   subscribeSettings,
+  subscribeSetupDraft,
   subscribeSubjects,
   subscribeTimetable,
   syncTrackedProfileMetadata,
@@ -143,6 +146,7 @@ import {
   type DetailedHealthCheckResult,
   type LoginActivityEvent,
   type OnboardingSetupInput,
+  type OnboardingSubjectDraft,
   type OtpBackendHealthStatus,
   type TrackedUserAccount,
 } from './services/firebase';
@@ -150,8 +154,10 @@ import type {
   AttendanceRecord,
   AttendanceStatus,
   AvatarStyleId,
+  DayOfWeek,
   ProfileUpdateInput,
   ScheduledReminder,
+  SetupDraftData,
   StudentProfile,
   Subject,
   SubjectInput,
@@ -169,6 +175,9 @@ const defaultRepo: AttendanceRepo = {
   subscribeAttendanceLogsByDate,
   subscribeSemesterAttendanceLogs,
   subscribeSettings,
+  subscribeSetupDraft,
+  saveSetupDraft,
+  clearSetupDraft,
   saveOnboardingSetup,
   updateProfile,
   addSubject,
@@ -278,10 +287,13 @@ export function App({
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState<boolean>(Boolean(activeUid));
   const [profileLoadedUid, setProfileLoadedUid] = useState<string | null>(null);
+  const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
+  const [profileRetryNonce, setProfileRetryNonce] = useState(0);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [subjectsLoading, setSubjectsLoading] = useState<boolean>(Boolean(activeUid));
   const [slots, setSlots] = useState<TimetableSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState<boolean>(Boolean(activeUid));
+  const [setupDraft, setSetupDraft] = useState<SetupDraftData | null>(null);
   const [settings, setSettings] = useState<UserSettings>({
     ...DEFAULT_USER_SETTINGS,
     ...(initialTheme ? { theme: initialTheme } : {}),
@@ -305,8 +317,11 @@ export function App({
   const isAdminUser = Boolean(auth.isAdmin || profile?.role === 'admin');
   const isProfileLoading =
     Boolean(uid) && uid !== 'admin_shaurya' && (profileLoading || profileLoadedUid !== uid);
+  const effectiveOnboardingCompleted = Boolean(
+    profile && (profile.onboardingCompleted || subjects.length > 0 || slots.length > 0)
+  );
   const adminConsoleOnly =
-    isAdminUser && !isProfileLoading && (!profile || !profile.onboardingCompleted);
+    isAdminUser && !isProfileLoading && (!profile || !effectiveOnboardingCompleted);
   const effectiveActiveTab: AppTab = adminConsoleOnly
     ? 'backend'
     : activeTab === 'backend' && !isAdminUser
@@ -323,7 +338,7 @@ export function App({
       return;
     }
     const adminNeedsOnboardingBypass =
-      !isProfileLoading && (!profile || !profile.onboardingCompleted);
+      !isProfileLoading && (!profile || !effectiveOnboardingCompleted);
     if (
       isAdminUser &&
       !hasExplicitInitialTab &&
@@ -334,7 +349,15 @@ export function App({
     } else if (uid && !auth.otpRequired) {
       sawUnauthedOrPendingRef.current = false;
     }
-  }, [uid, auth.otpRequired, isAdminUser, hasExplicitInitialTab, isProfileLoading, profile]);
+  }, [
+    uid,
+    auth.otpRequired,
+    isAdminUser,
+    hasExplicitInitialTab,
+    isProfileLoading,
+    profile,
+    effectiveOnboardingCompleted,
+  ]);
 
   const { theme, isDark, setTheme } = useTheme(uid ? settings.theme : initialTheme);
 
@@ -405,10 +428,12 @@ export function App({
       setProfile(null);
       setProfileLoading(false);
       setProfileLoadedUid(null);
+      setProfileLoadError(null);
       setSubjects([]);
       setSubjectsLoading(false);
       setSlots([]);
       setSlotsLoading(false);
+      setSetupDraft(null);
       setSettings({ ...DEFAULT_USER_SETTINGS });
       setTodayLogs([]);
       setSelectedDateLogs([]);
@@ -423,14 +448,17 @@ export function App({
       setProfile(null);
       setProfileLoading(false);
       setProfileLoadedUid(activeUid);
+      setProfileLoadError(null);
       setSubjects([]);
       setSubjectsLoading(false);
       setSlots([]);
       setSlotsLoading(false);
+      setSetupDraft(null);
       return;
     }
 
     setProfileLoading(true);
+    setProfileLoadError(null);
     setSubjectsLoading(true);
     setSlotsLoading(true);
 
@@ -438,11 +466,13 @@ export function App({
       activeUid,
       (nextProfile) => {
         setProfile(nextProfile);
+        setProfileLoadError(null);
         setProfileLoadedUid(activeUid);
         setProfileLoading(false);
       },
       (err) => {
         setProfileLoadedUid(activeUid);
+        setProfileLoadError(err.message || 'Unable to load student profile.');
         setProfileLoading(false);
         if (!isAdminUser) {
           pushToast('error', err.message || 'Unable to load student profile.');
@@ -482,13 +512,45 @@ export function App({
       setSettings(nextSettings);
     });
 
+    const unsubDraft = repo.subscribeSetupDraft?.(activeUid, (nextDraft) => {
+      setSetupDraft(nextDraft);
+    });
+
     return () => {
       unsubProfile();
       unsubSubjects();
       unsubTimetable();
       unsubSettings();
+      unsubDraft?.();
     };
-  }, [activeUid, repo, pushToast, isAdminUser]);
+  }, [activeUid, repo, pushToast, isAdminUser, profileRetryNonce]);
+
+  // Self-heal legacy or partially migrated accounts that already have profile & subjects in DB
+  useEffect(() => {
+    if (!activeUid || !profile || profile.onboardingCompleted) return;
+    if (subjects.length === 0 && slots.length === 0) return;
+    void repo
+      .updateProfile(activeUid, {
+        displayName: profile.displayName,
+        collegeName: profile.collegeName,
+        course: profile.course,
+        branch: profile.branch,
+        semesterLabel: profile.semesterLabel,
+        academicSession: profile.academicSession,
+        collegeCriteriaPercentage: profile.collegeCriteriaPercentage,
+        targetPercentage: profile.targetPercentage,
+        workingDays: profile.workingDays,
+        semesterStartDate: profile.semesterStartDate,
+        semesterEndDate: profile.semesterEndDate,
+        ...(profile.academicYearEndDate
+          ? { academicYearEndDate: profile.academicYearEndDate }
+          : {}),
+        ...(profile.avatarColor ? { avatarColor: profile.avatarColor } : {}),
+        ...(profile.avatarStyle ? { avatarStyle: profile.avatarStyle } : {}),
+        onboardingCompleted: true,
+      })
+      .catch(() => {});
+  }, [activeUid, profile, subjects.length, slots.length, repo]);
 
   const refreshAdminDiagnostics = useCallback(async () => {
     setAdminCheckingHealth(true);
@@ -892,18 +954,24 @@ export function App({
   const handleThemeToggle = useCallback(
     (nextTheme: ThemeMode) => {
       setTheme(nextTheme);
-      if (uid && profile?.onboardingCompleted) {
-        void repo.saveUserSettings(uid, { ...settings, theme: nextTheme });
+      if (activeUid && activeUid !== 'admin_shaurya') {
+        void repo
+          .saveUserSettings(activeUid, {
+            ...DEFAULT_USER_SETTINGS,
+            ...settings,
+            theme: nextTheme,
+          })
+          .catch(() => {});
       }
     },
-    [setTheme, uid, profile?.onboardingCompleted, repo, settings]
+    [setTheme, activeUid, repo, settings]
   );
 
   const handleCompleteOnboarding = useCallback(
     async (payload: OnboardingSetupInput) => {
       await repo.saveOnboardingSetup({
         ...payload,
-        settings: { ...DEFAULT_USER_SETTINGS, theme },
+        settings: { ...DEFAULT_USER_SETTINGS, ...settings, theme },
       });
       void syncTrackedProfileMetadata({
         uid: payload.uid,
@@ -913,9 +981,77 @@ export function App({
         semesterLabel: payload.profile.semesterLabel,
         onboardingCompleted: true,
       }).catch(() => {});
-      pushToast('success', 'Welcome to AttendX! Your timetable is ready.');
+      pushToast(
+        'success',
+        payload.subjects.length > 0
+          ? 'Welcome to AttendX! Your timetable is ready.'
+          : 'Profile saved! Open Timetable anytime to set up your schedule.'
+      );
     },
-    [repo, theme, pushToast]
+    [repo, settings, theme, pushToast]
+  );
+
+  const handleSaveSetupDraft = useCallback(
+    async (draft: SetupDraftData) => {
+      if (!activeUid) return;
+      setSetupDraft(draft);
+      await repo.saveSetupDraft?.(activeUid, draft);
+    },
+    [activeUid, repo]
+  );
+
+  const handleDoItLaterTimetable = useCallback(
+    async (draft: SetupDraftData) => {
+      if (!activeUid) return;
+      setSetupDraft(draft);
+      await repo.saveSetupDraft?.(activeUid, draft);
+      setActiveTab('home');
+      pushToast('info', 'Progress saved! Re-open Timetable anytime to finish.');
+    },
+    [activeUid, repo, pushToast]
+  );
+
+  const handleCompleteGuidedTimetable = useCallback(
+    async (result: { subjects: OnboardingSubjectDraft[]; workingDays: DayOfWeek[] }) => {
+      if (!activeUid || !profile) return;
+      await repo.saveOnboardingSetup({
+        uid: activeUid,
+        email: authUserRef.current?.email ?? profile.email ?? '',
+        profile: {
+          displayName: profile.displayName,
+          collegeName: profile.collegeName,
+          course: profile.course,
+          branch: profile.branch,
+          semesterLabel: profile.semesterLabel,
+          academicSession: profile.academicSession,
+          collegeCriteriaPercentage: profile.collegeCriteriaPercentage,
+          targetPercentage: profile.targetPercentage,
+          workingDays: result.workingDays,
+          semesterStartDate: profile.semesterStartDate,
+          semesterEndDate: profile.semesterEndDate,
+          ...(profile.academicYearEndDate
+            ? { academicYearEndDate: profile.academicYearEndDate }
+            : {}),
+          ...(profile.avatarColor ? { avatarColor: profile.avatarColor } : {}),
+          ...(profile.avatarStyle ? { avatarStyle: profile.avatarStyle } : {}),
+          onboardingCompleted: true,
+        },
+        subjects: result.subjects,
+        settings: { ...DEFAULT_USER_SETTINGS, ...settings, theme },
+      });
+      await repo.clearSetupDraft?.(activeUid);
+      setSetupDraft(null);
+      void syncTrackedProfileMetadata({
+        uid: activeUid,
+        displayName: profile.displayName,
+        collegeName: profile.collegeName,
+        course: profile.course,
+        semesterLabel: profile.semesterLabel,
+        onboardingCompleted: true,
+      }).catch(() => {});
+      pushToast('success', 'Weekly timetable saved! All subjects & alerts are active.');
+    },
+    [activeUid, profile, repo, settings, theme, pushToast]
   );
 
   const handleAddSubject = useCallback(
@@ -998,13 +1134,14 @@ export function App({
   const handleUpdateProfile = useCallback(
     async (input: ProfileUpdateInput) => {
       if (!uid) return;
-      await repo.updateProfile(uid, input);
+      await repo.updateProfile(uid, { ...input, onboardingCompleted: true });
       void syncTrackedProfileMetadata({
         uid,
         displayName: input.displayName,
         collegeName: input.collegeName,
         course: input.course,
         semesterLabel: input.semesterLabel,
+        onboardingCompleted: true,
       }).catch(() => {});
       pushToast('success', 'Profile & target updated.');
     },
@@ -1031,7 +1168,7 @@ export function App({
           : {}),
         ...(profile.avatarColor ? { avatarColor: profile.avatarColor } : {}),
         ...(profile.avatarStyle ? { avatarStyle: profile.avatarStyle } : {}),
-        onboardingCompleted: profile.onboardingCompleted,
+        onboardingCompleted: true,
         ...patch,
       });
       pushToast('success', toastMessage);
@@ -1052,10 +1189,14 @@ export function App({
   const handleSaveSettings = useCallback(
     async (input: UserSettingsInput) => {
       if (!uid) return;
-      await repo.saveUserSettings(uid, input);
+      await repo.saveUserSettings(uid, {
+        ...input,
+        fcmToken: input.fcmToken ?? settings.fcmToken ?? null,
+        timeZone: input.timeZone || settings.timeZone,
+      });
       pushToast('success', 'Settings saved.');
     },
-    [uid, repo, pushToast]
+    [uid, repo, settings.fcmToken, settings.timeZone, pushToast]
   );
 
   const handleResetSemester = useCallback(async () => {
@@ -1256,12 +1397,45 @@ export function App({
     );
   }
 
-  if (!isAdminUser && (!profile || !profile.onboardingCompleted)) {
+  if (profileLoadError && !profile && !isAdminUser) {
+    return (
+      <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[var(--bg-canvas)] px-4 text-center text-[var(--text-primary)]">
+        <AmbientBackdrop variant="app" />
+        <div className="attendx-card relative z-10 w-full max-w-md space-y-4 p-6">
+          <AttendXLogo size={40} className="mx-auto" />
+          <h1 className="font-display text-xl font-extrabold">Unable to Load Your Profile</h1>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {profileLoadError}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setProfileRetryNonce((n) => n + 1)}
+              className="attendx-pill-cta px-5 py-2 text-xs font-bold"
+            >
+              Retry Connection
+            </button>
+            <button
+              type="button"
+              onClick={() => void auth.signOut()}
+              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-2 text-xs font-bold text-[var(--text-primary)]"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdminUser && (!profile || !effectiveOnboardingCompleted)) {
     return (
       <OnboardingWizard
         uid={auth.user.uid}
         email={auth.user.email ?? ''}
         initialDisplayName={auth.pendingDisplayName || auth.user.displayName || ''}
+        setupDraft={setupDraft}
+        onSaveSetupDraft={handleSaveSetupDraft}
         isDark={isDark}
         onToggleTheme={handleThemeToggle}
         onComplete={handleCompleteOnboarding}
@@ -1272,7 +1446,7 @@ export function App({
   }
 
   const dataLoading = subjectsLoading || slotsLoading;
-  const studentSetupIncomplete = !profile || !profile.onboardingCompleted;
+  const studentSetupIncomplete = !profile || !effectiveOnboardingCompleted;
 
   if (isAdminUser && studentSetupIncomplete && effectiveActiveTab !== 'backend') {
     return (
@@ -1280,6 +1454,8 @@ export function App({
         uid={auth.user.uid}
         email={auth.user.email ?? ''}
         initialDisplayName={auth.pendingDisplayName || auth.user.displayName || ''}
+        setupDraft={setupDraft}
+        onSaveSetupDraft={handleSaveSetupDraft}
         isDark={isDark}
         onToggleTheme={handleThemeToggle}
         onComplete={handleCompleteOnboarding}
@@ -1333,6 +1509,14 @@ export function App({
               onOpenHistory={() => setHistoryOpen(true)}
               onUpdateSubject={handleUpdateSubject}
               onMarkDateRange={handleMarkDateRange}
+              setupDraftSummary={
+                setupDraft && subjects.length === 0 && slots.length === 0
+                  ? {
+                      subjectCount: setupDraft.subjectCount,
+                      completedDaysCount: setupDraft.completedDays.length,
+                    }
+                  : null
+              }
               isDateSynced={isNetworkSynced}
               loading={dataLoading}
               clock={effectiveClock}
@@ -1345,6 +1529,10 @@ export function App({
               subjects={effectiveSubjects}
               slots={slots}
               loading={dataLoading}
+              setupDraft={setupDraft}
+              onSaveSetupDraft={handleSaveSetupDraft}
+              onDoItLaterSetup={handleDoItLaterTimetable}
+              onCompleteGuidedSetup={handleCompleteGuidedTimetable}
               onAddSubject={handleAddSubject}
               onUpdateSubject={handleUpdateSubject}
               onDeleteSubject={handleDeleteSubject}
@@ -1402,7 +1590,7 @@ export function App({
               isAdmin={Boolean(auth.isAdmin || profile.role === 'admin')}
               settings={settings}
               theme={theme}
-              onChangeTheme={handleThemeToggle}
+              onChangeTheme={setTheme}
               permissionState={reminders.permissionState}
               scheduledCount={reminders.scheduledCount}
               nextReminder={reminders.nextReminder}

@@ -16,6 +16,39 @@ export type AvatarStyleId =
   | 'girl-3'
   | 'girl-4';
 
+export type GuidedSetupStage = 'count' | 'subjects' | 'day';
+
+export interface DraftSubjectItem {
+  tempId: string;
+  name: string;
+  code: string;
+  faculty: string;
+  color: string;
+  initialAttended: string;
+  initialTotal: string;
+}
+
+export interface DraftSlotItem {
+  tempId: string;
+  subjectTempId: string;
+  dayOfWeek: DayOfWeek;
+  startTime: string;
+  endTime: string;
+  room: string;
+  faculty: string;
+}
+
+export interface SetupDraftData {
+  stage: GuidedSetupStage;
+  subjectCount: number;
+  activeDayIndex: number;
+  completedDays: DayOfWeek[];
+  holidayDays: DayOfWeek[];
+  subjects: DraftSubjectItem[];
+  slots: DraftSlotItem[];
+  updatedAt: string;
+}
+
 export interface StudentProfile {
   uid: string;
   role: UserRole;

@@ -141,6 +141,12 @@ function makeMinimalRepo(profile: StudentProfile | null): AttendanceRepo {
       });
       return () => {};
     }),
+    subscribeSetupDraft: vi.fn((_uid, cb) => {
+      cb(null);
+      return () => {};
+    }),
+    saveSetupDraft: vi.fn(async () => undefined),
+    clearSetupDraft: vi.fn(async () => undefined),
     subscribeAttendanceLogsByDate: vi.fn((_uid, _date, cb) => {
       cb([]);
       return () => {};

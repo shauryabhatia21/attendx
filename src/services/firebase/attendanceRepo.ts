@@ -42,6 +42,7 @@ import type {
   AvatarStyleId,
   DayOfWeek,
   ProfileUpdateInput,
+  SetupDraftData,
   StudentProfile,
   Subject,
   SubjectInput,
@@ -51,10 +52,66 @@ import type {
   UserSettings,
   UserSettingsInput,
 } from '../../types/domain';
-import { getFirebaseDb, requireFirebaseDb } from './config';
+import { getFirebaseAuth, getFirebaseDb, requireFirebaseDb } from './config';
 
 const REPO_TIMEOUT_MS = 8_000;
 const MAX_BATCH_OPS = 450;
+const LOCAL_SETUP_DRAFT_PREFIX = 'attendx_setup_draft_v2:';
+
+function parseSetupDraftJson(raw: unknown): SetupDraftData | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<SetupDraftData>;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      (parsed.stage !== 'count' && parsed.stage !== 'subjects' && parsed.stage !== 'day') ||
+      !Array.isArray(parsed.subjects) ||
+      !Array.isArray(parsed.slots)
+    ) {
+      return null;
+    }
+    return {
+      stage: parsed.stage,
+      subjectCount: Math.max(1, Math.min(15, Math.floor(Number(parsed.subjectCount || parsed.subjects.length || 1)))),
+      activeDayIndex: Math.max(0, Math.min(6, Math.floor(Number(parsed.activeDayIndex ?? 0)))),
+      completedDays: Array.isArray(parsed.completedDays) ? parsed.completedDays : [],
+      holidayDays: Array.isArray(parsed.holidayDays) ? parsed.holidayDays : [],
+      subjects: parsed.subjects,
+      slots: parsed.slots,
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function readLocalSetupDraft(uid: string): SetupDraftData | null {
+  if (import.meta.env.MODE === 'test' || typeof window === 'undefined' || !uid) return null;
+  try {
+    return parseSetupDraftJson(window.localStorage.getItem(`${LOCAL_SETUP_DRAFT_PREFIX}${uid}`));
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalSetupDraft(uid: string, draft: SetupDraftData): void {
+  if (import.meta.env.MODE === 'test' || typeof window === 'undefined' || !uid) return;
+  try {
+    window.localStorage.setItem(`${LOCAL_SETUP_DRAFT_PREFIX}${uid}`, JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota errors cleanly.
+  }
+}
+
+function clearLocalSetupDraft(uid: string): void {
+  if (typeof window === 'undefined' || !uid) return;
+  try {
+    window.localStorage.removeItem(`${LOCAL_SETUP_DRAFT_PREFIX}${uid}`);
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}
 
 function resolveLocalTimeZone(): string {
   try {
@@ -486,8 +543,8 @@ export function createAttendanceRepo(
     const timetableCol = collection(db, 'users', input.uid, 'timetable');
     const settingsRef = doc(db, 'users', input.uid, 'settings', 'default');
 
-    const existingProfileSnap = await withTimeout(
-      getDoc(profileRef),
+    const [existingProfileSnap, existingSettingsSnap] = await withTimeout(
+      Promise.all([getDoc(profileRef), getDoc(settingsRef)]),
       REPO_TIMEOUT_MS,
       'Check student profile'
     );
@@ -600,24 +657,33 @@ export function createAttendanceRepo(
         });
       }
 
-      const settingsPayload = {
-        theme: cleanSettings.theme,
-        enabled: cleanSettings.enabled,
-        leadMinutes: cleanSettings.leadMinutes,
-        classRemindersEnabled: cleanSettings.classRemindersEnabled,
-        attendanceAlertsEnabled: cleanSettings.attendanceAlertsEnabled,
-        dailySummaryEnabled: cleanSettings.dailySummaryEnabled,
-        dailySummaryTime: cleanSettings.dailySummaryTime,
-        weeklyReportEnabled: cleanSettings.weeklyReportEnabled,
-        webEnabled: cleanSettings.webEnabled,
-        mobileLocalEnabled: cleanSettings.mobileLocalEnabled,
-        pushEnabled: cleanSettings.pushEnabled,
-        fcmToken: cleanSettings.fcmToken ?? null,
-        ...(includeExtendedSchema && cleanSettings.timeZone
-          ? { timeZone: cleanSettings.timeZone }
-          : {}),
-        updatedAt: serverTimestamp(),
-      };
+      const settingsPayload = existingSettingsSnap.exists()
+        ? {
+            ...existingSettingsSnap.data(),
+            theme: cleanSettings.theme,
+            ...(includeExtendedSchema
+              ? { timeZone: existingSettingsSnap.data().timeZone || cleanSettings.timeZone }
+              : {}),
+            updatedAt: serverTimestamp(),
+          }
+        : {
+            theme: cleanSettings.theme,
+            enabled: cleanSettings.enabled,
+            leadMinutes: cleanSettings.leadMinutes,
+            classRemindersEnabled: cleanSettings.classRemindersEnabled,
+            attendanceAlertsEnabled: cleanSettings.attendanceAlertsEnabled,
+            dailySummaryEnabled: cleanSettings.dailySummaryEnabled,
+            dailySummaryTime: cleanSettings.dailySummaryTime,
+            weeklyReportEnabled: cleanSettings.weeklyReportEnabled,
+            webEnabled: cleanSettings.webEnabled,
+            mobileLocalEnabled: cleanSettings.mobileLocalEnabled,
+            pushEnabled: cleanSettings.pushEnabled,
+            fcmToken: cleanSettings.fcmToken ?? null,
+            ...(includeExtendedSchema && cleanSettings.timeZone
+              ? { timeZone: cleanSettings.timeZone }
+              : {}),
+            updatedAt: serverTimestamp(),
+          };
       batch.set(settingsRef, settingsPayload);
 
       const createdSubjects: Subject[] = [];
@@ -680,6 +746,9 @@ export function createAttendanceRepo(
 
     try {
       const res = await commitSetup(true);
+      if (input.subjects.length > 0) {
+        await clearSetupDraft(input.uid).catch(() => {});
+      }
       logger.info('repo.onboarding.saved', {
         uid: input.uid,
         subjectCount: res.subjects.length,
@@ -689,6 +758,9 @@ export function createAttendanceRepo(
     } catch (err) {
       if (isPermissionDeniedError(err)) {
         const res = await commitSetup(false);
+        if (input.subjects.length > 0) {
+          await clearSetupDraft(input.uid).catch(() => {});
+        }
         logger.info('repo.onboarding.saved_core_schema', {
           uid: input.uid,
           subjectCount: res.subjects.length,
@@ -700,7 +772,10 @@ export function createAttendanceRepo(
     }
   }
 
-  async function updateProfile(uid: string, input: ProfileUpdateInput): Promise<void> {
+  async function updateProfile(
+    uid: string,
+    input: ProfileUpdateInput
+  ): Promise<void> {
     if (!uid) throw new Error('User ID is required.');
     const validation = validateProfileInput(input);
     if (!validation.ok || !validation.data) {
@@ -743,7 +818,42 @@ export function createAttendanceRepo(
         'Update profile'
       );
     } catch (err) {
-      if (clean.avatarStyle && isPermissionDeniedError(err)) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (code === 'not-found') {
+        const authEmail = getFirebaseAuth()?.currentUser?.email ?? '';
+        await withTimeout(
+          setDoc(profileRef, {
+            uid,
+            role: 'student',
+            email: sanitizeText(authEmail, 160),
+            displayName: clean.displayName,
+            collegeName: clean.collegeName,
+            course: clean.course,
+            branch: clean.branch,
+            semesterLabel: clean.semesterLabel,
+            academicSession: clean.academicSession,
+            collegeCriteriaPercentage:
+              clean.collegeCriteriaPercentage ?? clean.targetPercentage,
+            targetPercentage: clean.targetPercentage,
+            workingDays: clean.workingDays,
+            semesterStartDate: clean.semesterStartDate,
+            semesterEndDate: clean.semesterEndDate,
+            ...(clean.academicYearEndDate
+              ? { academicYearEndDate: clean.academicYearEndDate }
+              : {}),
+            ...(clean.avatarColor ? { avatarColor: clean.avatarColor } : {}),
+            ...(clean.avatarStyle ? { avatarStyle: clean.avatarStyle } : {}),
+            onboardingCompleted: Boolean(clean.onboardingCompleted ?? true),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }),
+          REPO_TIMEOUT_MS,
+          'Create profile fallback'
+        );
+      } else if (clean.avatarStyle && isPermissionDeniedError(err)) {
         // Fallback when live Firestore rules lag behind client schema extensions
         await withTimeout(
           updateDoc(profileRef, basePayload),
@@ -1333,7 +1443,107 @@ export function createAttendanceRepo(
       await withTimeout(batch.commit(), REPO_TIMEOUT_MS, 'Delete user workspace data');
     }
 
+    clearLocalSetupDraft(uid);
     logger.info('repo.account.data_deleted', { uid });
+    await deleteDoc(doc(db, 'users', uid, 'setupDraft', 'default')).catch(() => {});
+  }
+
+  function subscribeSetupDraft(
+    uid: string,
+    onData: (draft: SetupDraftData | null) => void,
+    onError?: (error: Error) => void
+  ): Unsubscribe {
+    const localDraft = readLocalSetupDraft(uid);
+    onData(localDraft);
+
+    const db = resolveOptionalDb();
+    if (!uid || !db) {
+      return () => {};
+    }
+
+    const ref = doc(db, 'users', uid, 'setupDraft', 'default');
+    return onSnapshot(
+      ref,
+      (snap) => {
+        if (!snap.exists()) {
+          onData(readLocalSetupDraft(uid));
+          return;
+        }
+        const parsed = parseSetupDraftJson(snap.data().draftJson);
+        if (parsed) {
+          const currentLocal = readLocalSetupDraft(uid);
+          const pickLocal =
+            currentLocal?.updatedAt &&
+            parsed.updatedAt &&
+            currentLocal.updatedAt > parsed.updatedAt;
+          const resolved = pickLocal ? currentLocal : parsed;
+          writeLocalSetupDraft(uid, resolved);
+          onData(resolved);
+        }
+      },
+      (error) => {
+        if (isPermissionDeniedError(error)) {
+          onData(readLocalSetupDraft(uid));
+          return;
+        }
+        logger.error('repo.subscribeSetupDraft.error', { uid, error });
+        onError?.(error);
+      }
+    );
+  }
+
+  async function saveSetupDraft(uid: string, draft: SetupDraftData): Promise<void> {
+    if (!uid) return;
+    const stamped: SetupDraftData = {
+      ...draft,
+      updatedAt: draft.updatedAt || new Date().toISOString(),
+    };
+    writeLocalSetupDraft(uid, stamped);
+
+    const db = resolveOptionalDb();
+    if (!db) return;
+
+    const draftJson = JSON.stringify(stamped);
+    if (draftJson.length > 32_768) {
+      return;
+    }
+
+    try {
+      await withTimeout(
+        setDoc(doc(db, 'users', uid, 'setupDraft', 'default'), {
+          draftJson,
+          updatedAt: serverTimestamp(),
+        }),
+        REPO_TIMEOUT_MS,
+        'Save setup draft'
+      );
+      logger.info('repo.setupDraft.saved', { uid, stage: stamped.stage });
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        logger.warn('repo.setupDraft.local_fallback', { uid });
+        return;
+      }
+      throw err;
+    }
+  }
+
+  async function clearSetupDraft(uid: string): Promise<void> {
+    if (!uid) return;
+    clearLocalSetupDraft(uid);
+    const db = resolveOptionalDb();
+    if (!db) return;
+
+    try {
+      await withTimeout(
+        deleteDoc(doc(db, 'users', uid, 'setupDraft', 'default')),
+        REPO_TIMEOUT_MS,
+        'Clear setup draft'
+      );
+    } catch (err) {
+      if (!isPermissionDeniedError(err)) {
+        logger.warn('repo.setupDraft.clear_failed', { uid, error: err });
+      }
+    }
   }
 
   return {
@@ -1343,6 +1553,9 @@ export function createAttendanceRepo(
     subscribeAttendanceLogsByDate,
     subscribeSemesterAttendanceLogs,
     subscribeSettings,
+    subscribeSetupDraft,
+    saveSetupDraft,
+    clearSetupDraft,
     saveOnboardingSetup,
     updateProfile,
     addSubject,
@@ -1368,6 +1581,9 @@ export const subscribeTimetable = defaultRepo.subscribeTimetable;
 export const subscribeAttendanceLogsByDate = defaultRepo.subscribeAttendanceLogsByDate;
 export const subscribeSemesterAttendanceLogs = defaultRepo.subscribeSemesterAttendanceLogs;
 export const subscribeSettings = defaultRepo.subscribeSettings;
+export const subscribeSetupDraft = defaultRepo.subscribeSetupDraft;
+export const saveSetupDraft = defaultRepo.saveSetupDraft;
+export const clearSetupDraft = defaultRepo.clearSetupDraft;
 export const saveOnboardingSetup = defaultRepo.saveOnboardingSetup;
 export const updateProfile = defaultRepo.updateProfile;
 export const addSubject = defaultRepo.addSubject;

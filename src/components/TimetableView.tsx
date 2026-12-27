@@ -25,8 +25,10 @@ import {
 } from '../lib/timetable';
 import { validateSubjectInput, validateTimetableSlotInput } from '../lib/validation';
 import { encodeTimetableShareCode } from '../services/ai/timetableVision';
+import type { OnboardingSubjectDraft } from '../services/firebase';
 import type {
   DayOfWeek,
+  SetupDraftData,
   StudentProfile,
   Subject,
   SubjectInput,
@@ -34,6 +36,7 @@ import type {
   TimetableSlotInput,
 } from '../types/domain';
 import { EmptyState } from './EmptyState';
+import { GuidedTimetableFlow } from './GuidedTimetableFlow';
 import { SkeletonCard } from './SkeletonCard';
 import type { ImportedTimetableSelection } from './TimetableImportModal';
 
@@ -65,6 +68,13 @@ interface TimetableViewProps {
   subjects: Subject[];
   slots: TimetableSlot[];
   loading?: boolean;
+  setupDraft?: SetupDraftData | null;
+  onSaveSetupDraft?: (draft: SetupDraftData) => Promise<void> | void;
+  onDoItLaterSetup?: (draft: SetupDraftData) => Promise<void>;
+  onCompleteGuidedSetup?: (result: {
+    subjects: OnboardingSubjectDraft[];
+    workingDays: DayOfWeek[];
+  }) => Promise<void>;
   onAddSubject: (input: SubjectInput) => Promise<Subject | void>;
   onUpdateSubject: (subjectId: string, input: SubjectInput) => Promise<void>;
   onDeleteSubject: (subjectId: string) => Promise<number>;
@@ -80,6 +90,10 @@ export function TimetableView({
   subjects,
   slots,
   loading = false,
+  setupDraft = null,
+  onSaveSetupDraft,
+  onDoItLaterSetup,
+  onCompleteGuidedSetup,
   onAddSubject,
   onUpdateSubject,
   onDeleteSubject,
@@ -136,6 +150,7 @@ export function TimetableView({
   const [holidayTo, setHolidayTo] = useState(() => formatLocalDateKey(addLocalDays(now, 2)));
   const [holidayBusy, setHolidayBusy] = useState(false);
   const [holidayError, setHolidayError] = useState<string | null>(null);
+  const [guidedSubmitting, setGuidedSubmitting] = useState(false);
 
   const grouped = useMemo(
     () => getWeeklyScheduleByDay(slots, subjects, { includeInactive: true }),
@@ -442,6 +457,40 @@ export function TimetableView({
       <div className="space-y-6">
         <SkeletonCard variant="subject" count={3} />
         <SkeletonCard variant="schedule" count={4} />
+      </div>
+    );
+  }
+
+  if (subjects.length === 0 && slots.length === 0 && onCompleteGuidedSetup) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 sm:space-y-5">
+        <div>
+          <h2 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            Subjects &amp; Timetable Setup
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Same step-by-step setup: choose your subject count, name them, and complete Monday–Sunday (or mark holidays).
+          </p>
+        </div>
+
+        <div className="attendx-card p-4 sm:p-8">
+          <GuidedTimetableFlow
+            mode="timetable"
+            workingDays={profile.workingDays}
+            initialDraft={setupDraft}
+            submitting={guidedSubmitting}
+            onSaveDraft={onSaveSetupDraft}
+            onDoItLater={onDoItLaterSetup}
+            onComplete={async (result) => {
+              setGuidedSubmitting(true);
+              try {
+                await onCompleteGuidedSetup(result);
+              } finally {
+                setGuidedSubmitting(false);
+              }
+            }}
+          />
+        </div>
       </div>
     );
   }

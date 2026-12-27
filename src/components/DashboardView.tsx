@@ -70,6 +70,10 @@ interface DashboardViewProps {
     status: AttendanceStatus,
     onlyUnlogged?: boolean
   ) => Promise<number>;
+  setupDraftSummary?: {
+    subjectCount: number;
+    completedDaysCount: number;
+  } | null;
   isDateSynced?: boolean;
   loading?: boolean;
   clock?: () => Date;
@@ -103,6 +107,7 @@ export function DashboardView({
   onOpenHistory,
   onUpdateSubject,
   onMarkDateRange,
+  setupDraftSummary = null,
   isDateSynced = false,
   loading = false,
   clock = () => new Date(),
@@ -1047,8 +1052,20 @@ export function DashboardView({
           {scheduleItems.length === 0 ? (
             <EmptyState
               compact
-              title={`No classes scheduled for ${selectedDayDisplay}`}
-              description="Enjoy your break, or update your schedule in Timetable."
+              title={
+                subjects.length === 0 && slots.length === 0
+                  ? setupDraftSummary
+                    ? 'Timetable setup in progress'
+                    : 'Set up your subjects & timetable'
+                  : `No classes scheduled for ${selectedDayDisplay}`
+              }
+              description={
+                subjects.length === 0 && slots.length === 0
+                  ? setupDraftSummary
+                    ? `Saved draft: ${setupDraftSummary.subjectCount} subject(s), ${setupDraftSummary.completedDaysCount}/7 days done. Open Timetable to finish and unlock your schedule.`
+                    : 'Open Timetable anytime to add your subjects and Monday–Sunday classes.'
+                  : 'Enjoy your break, or update your schedule in Timetable.'
+              }
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <button
@@ -1056,7 +1073,7 @@ export function DashboardView({
                     onClick={onOpenTimetable}
                     className="attendx-pill-cta inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold"
                   >
-                    <span>Open Timetable</span>
+                    <span>{setupDraftSummary ? 'Continue Timetable Setup' : 'Open Timetable'}</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   {onOpenBunkCalc ? (
