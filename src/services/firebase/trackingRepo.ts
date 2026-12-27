@@ -63,22 +63,22 @@ function getActiveFirestore(): Firestore | null {
 }
 
 export function detectClientPlatform(): ClientPlatform {
-  if (typeof window === 'undefined') return 'web';
-  const win = window as Window & {
+  const g = globalThis as {
     Capacitor?: { getPlatform?: () => string };
+    navigator?: { userAgent?: string };
   };
-  const capPlatform = win.Capacitor?.getPlatform?.();
+  const capPlatform = g.Capacitor?.getPlatform?.();
   if (capPlatform === 'android') return 'android';
   if (capPlatform === 'ios') return 'ios';
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const ua = g.navigator?.userAgent ?? '';
   if (/android/i.test(ua)) return 'android';
   if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
   return 'web';
 }
 
 export function summarizeUserAgent(): string {
-  if (typeof navigator === 'undefined') return 'Unknown client';
-  const ua = navigator.userAgent;
+  const ua = (globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent;
+  if (!ua) return 'Unknown client';
   const browser = ua.includes('Edg/')
     ? 'Edge'
     : ua.includes('Chrome/')

@@ -121,6 +121,8 @@ import {
   deleteTrackedUserDirectoryEntry,
   exportAllUserData,
   fetchAttendanceHistoryPage,
+  fetchAdminFirebaseOverview,
+  readStoredAdminSession,
   resetSemesterData,
   saveOnboardingSetup,
   saveUserSettings,
@@ -137,6 +139,7 @@ import {
   updateProfile,
   updateSubject,
   updateTimetableSlot,
+  type AdminFirebaseOverviewResult,
   type DetailedHealthCheckResult,
   type LoginActivityEvent,
   type OnboardingSetupInput,
@@ -257,6 +260,7 @@ export function App({
   clock,
   checkHealth = checkSystemHealth,
   checkOtpHealth = checkOtpBackendHealth,
+  checkAdminOverview,
   adminTracking,
   initialTab,
   initialTheme,
@@ -294,11 +298,22 @@ export function App({
     null
   );
   const [adminOtpHealth, setAdminOtpHealth] = useState<OtpBackendHealthStatus | null>(null);
+  const [adminOverview, setAdminOverview] = useState<AdminFirebaseOverviewResult | null>(null);
   const [adminCheckingHealth, setAdminCheckingHealth] = useState<boolean>(false);
 
   const isAdminUser = Boolean(auth.isAdmin || profile?.role === 'admin');
-  const effectiveActiveTab: AppTab =
-    activeTab === 'backend' && !isAdminUser ? 'home' : activeTab;
+  const isProfileLoading =
+    Boolean(uid) && uid !== 'admin_shaurya' && (profileLoading || profileLoadedUid !== uid);
+  const adminConsoleOnly =
+    isAdminUser && !isProfileLoading && (!profile || !profile.onboardingCompleted);
+  const effectiveActiveTab: AppTab = adminConsoleOnly
+    ? 'backend'
+    : activeTab === 'backend' && !isAdminUser
+      ? 'home'
+      : activeTab;
+
+  const authUserRef = useRef(auth.user);
+  authUserRef.current = auth.user;
 
   const sawUnauthedOrPendingRef = useRef<boolean>(!uid || Boolean(auth.otpRequired));
   useEffect(() => {
@@ -307,7 +322,7 @@ export function App({
       return;
     }
     const adminNeedsOnboardingBypass =
-      !profileLoading && (!profile || !profile.onboardingCompleted);
+      !isProfileLoading && (!profile || !profile.onboardingCompleted);
     if (
       isAdminUser &&
       !hasExplicitInitialTab &&
@@ -318,7 +333,7 @@ export function App({
     } else if (uid && !auth.otpRequired) {
       sawUnauthedOrPendingRef.current = false;
     }
-  }, [uid, auth.otpRequired, isAdminUser, hasExplicitInitialTab, profileLoading, profile]);
+  }, [uid, auth.otpRequired, isAdminUser, hasExplicitInitialTab, isProfileLoading, profile]);
 
   const { theme, isDark, setTheme } = useTheme(uid ? settings.theme : initialTheme);
 
@@ -403,6 +418,17 @@ export function App({
       return;
     }
 
+    if (uid === 'admin_shaurya') {
+      setProfile(null);
+      setProfileLoading(false);
+      setProfileLoadedUid(uid);
+      setSubjects([]);
+      setSubjectsLoading(false);
+      setSlots([]);
+      setSlotsLoading(false);
+      return;
+    }
+
     setProfileLoading(true);
     setSubjectsLoading(true);
     setSlotsLoading(true);
@@ -417,7 +443,9 @@ export function App({
       (err) => {
         setProfileLoadedUid(uid);
         setProfileLoading(false);
-        pushToast('error', err.message || 'Unable to load student profile.');
+        if (!isAdminUser) {
+          pushToast('error', err.message || 'Unable to load student profile.');
+        }
       }
     );
 
@@ -429,7 +457,9 @@ export function App({
       },
       (err) => {
         setSubjectsLoading(false);
-        pushToast('error', err.message || 'Unable to load subjects.');
+        if (!isAdminUser) {
+          pushToast('error', err.message || 'Unable to load subjects.');
+        }
       }
     );
 
@@ -441,7 +471,9 @@ export function App({
       },
       (err) => {
         setSlotsLoading(false);
-        pushToast('error', err.message || 'Unable to load timetable.');
+        if (!isAdminUser) {
+          pushToast('error', err.message || 'Unable to load timetable.');
+        }
       }
     );
 
@@ -455,21 +487,37 @@ export function App({
       unsubTimetable();
       unsubSettings();
     };
-  }, [uid, repo, pushToast]);
+  }, [uid, repo, pushToast, isAdminUser]);
 
   const refreshAdminDiagnostics = useCallback(async () => {
     setAdminCheckingHealth(true);
     try {
-      const [sysResult, otpResult] = await Promise.all([
+      const storedAdmin = readStoredAdminSession();
+      const currentUser = authUserRef.current;
+      const idToken =
+        currentUser && typeof currentUser.getIdToken === 'function'
+          ? await currentUser.getIdToken().catch(() => undefined)
+          : undefined;
+      const shouldFetchOverview = Boolean(checkAdminOverview || !adminTracking);
+      const overviewLoader = checkAdminOverview ?? fetchAdminFirebaseOverview;
+
+      const [sysResult, otpResult, overviewResult] = await Promise.all([
         checkHealth({ timeoutMs: 4000 }).catch(() => null),
         checkOtpHealth().catch(() => null),
+        shouldFetchOverview
+          ? overviewLoader({
+              adminToken: storedAdmin?.adminToken,
+              idToken,
+            }).catch(() => null)
+          : Promise.resolve(null),
       ]);
       if (sysResult) setAdminSystemHealth(sysResult);
       if (otpResult) setAdminOtpHealth(otpResult);
+      if (overviewResult) setAdminOverview(overviewResult);
     } finally {
       setAdminCheckingHealth(false);
     }
-  }, [checkHealth, checkOtpHealth]);
+  }, [checkHealth, checkOtpHealth, checkAdminOverview, adminTracking]);
 
   useEffect(() => {
     if (!uid || auth.otpRequired || !isAdminUser) {
@@ -477,6 +525,7 @@ export function App({
         setTrackedUsers([]);
         setLoginEvents([]);
       }
+      setAdminOverview(null);
       setAdminTrackingLoading(false);
       setAdminTrackingError(null);
       return;
@@ -486,6 +535,13 @@ export function App({
       setTrackedUsers(adminTracking.users);
       setLoginEvents(adminTracking.events);
       setAdminTrackingLoading(false);
+      return;
+    }
+
+    if (uid === 'admin_shaurya') {
+      // Fallback admin sessions without a Firebase client token rely on /api/admin/overview.
+      setAdminTrackingLoading(false);
+      setAdminTrackingError(null);
       return;
     }
 
@@ -517,6 +573,46 @@ export function App({
       unsubEvents();
     };
   }, [uid, auth.otpRequired, isAdminUser, adminTracking]);
+
+  const mergedTrackedUsers = useMemo(() => {
+    const byUid = new Map<string, TrackedUserAccount>();
+    for (const user of adminOverview?.users ?? []) {
+      byUid.set(user.uid, user);
+    }
+    for (const user of trackedUsers) {
+      const existing = byUid.get(user.uid);
+      if (!existing) {
+        byUid.set(user.uid, user);
+      } else {
+        byUid.set(user.uid, {
+          ...existing,
+          ...user,
+          role: existing.role === 'admin' || user.role === 'admin' ? 'admin' : 'student',
+          emailVerified: existing.emailVerified || user.emailVerified,
+          onboardingCompleted: existing.onboardingCompleted || user.onboardingCompleted,
+          loginCount: Math.max(existing.loginCount, user.loginCount),
+          lastLoginAt:
+            existing.lastLoginAt > user.lastLoginAt ? existing.lastLoginAt : user.lastLoginAt,
+        });
+      }
+    }
+    return Array.from(byUid.values()).sort((a, b) =>
+      b.lastLoginAt.localeCompare(a.lastLoginAt)
+    );
+  }, [adminOverview, trackedUsers]);
+
+  const mergedLoginEvents = useMemo(() => {
+    const byKey = new Map<string, LoginActivityEvent>();
+    for (const evt of adminOverview?.events ?? []) {
+      byKey.set(evt.id, evt);
+    }
+    for (const evt of loginEvents) {
+      byKey.set(evt.id, evt);
+    }
+    return Array.from(byKey.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [adminOverview, loginEvents]);
+
+  const effectiveAdminError = adminOverview?.firebaseAdminConnected ? null : adminTrackingError;
 
   useEffect(() => {
     if (isAdminUser && effectiveActiveTab === 'backend' && !auth.otpRequired) {
@@ -1134,13 +1230,12 @@ export function App({
     );
   }
 
-  const isProfileLoading = Boolean(uid) && (profileLoading || profileLoadedUid !== uid);
-
-  if (!isAdminUser && isProfileLoading) {
+  if (isProfileLoading) {
     return (
       <AppShell
         profile={null}
         isAdmin={isAdminUser}
+        adminConsoleOnly={isAdminUser}
         activeTab={effectiveActiveTab}
         onSelectTab={setActiveTab}
         onSignOut={() => void auth.signOut()}
@@ -1197,17 +1292,18 @@ export function App({
     <AppShell
       profile={profile}
       isAdmin={isAdminUser}
+      adminConsoleOnly={adminConsoleOnly}
       activeTab={effectiveActiveTab}
       onSelectTab={setActiveTab}
       onSignOut={() => void auth.signOut()}
       authBusy={auth.busy}
       isDark={isDark}
       onToggleTheme={handleThemeToggle}
-      reminders={bannerReminders}
+      reminders={adminConsoleOnly ? [] : bannerReminders}
       onDismissReminder={dismissReminder}
       toasts={toasts}
       onDismissToast={dismissToast}
-      onOpenAiChat={studentSetupIncomplete ? undefined : () => setAiChatOpen(true)}
+      onOpenAiChat={adminConsoleOnly || studentSetupIncomplete ? undefined : () => setAiChatOpen(true)}
       onUpdateAvatarColor={handleUpdateAvatarColor}
       onUpdateAvatarStyle={handleUpdateAvatarStyle}
     >
@@ -1286,13 +1382,14 @@ export function App({
           {isAdminUser && effectiveActiveTab === 'backend' ? (
             <Suspense fallback={<SkeletonCard variant="analytics" />}>
               <BackendDashboardView
-                trackedUsers={trackedUsers}
-                loginEvents={loginEvents}
+                trackedUsers={mergedTrackedUsers}
+                loginEvents={mergedLoginEvents}
                 loading={adminTrackingLoading}
-                error={adminTrackingError}
+                error={effectiveAdminError}
                 systemHealth={adminSystemHealth}
                 checkingHealth={adminCheckingHealth}
                 otpHealth={adminOtpHealth}
+                adminOverview={adminOverview}
                 onRefreshDiagnostics={() => void refreshAdminDiagnostics()}
               />
             </Suspense>
@@ -1326,7 +1423,7 @@ export function App({
         </div>
       </ViewErrorBoundary>
 
-      {historyOpen ? (
+      {historyOpen && !adminConsoleOnly ? (
         <ViewErrorBoundary onReset={() => setHistoryOpen(false)}>
           <Suspense fallback={null}>
             <HistoryView
@@ -1342,7 +1439,7 @@ export function App({
         </ViewErrorBoundary>
       ) : null}
 
-      {aiChatOpen ? (
+      {aiChatOpen && !adminConsoleOnly ? (
         <ViewErrorBoundary onReset={() => setAiChatOpen(false)}>
           <Suspense fallback={null}>
             <AiChatbotModal

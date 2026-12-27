@@ -13,6 +13,7 @@ import {
   Smartphone,
   Users,
 } from 'lucide-react';
+import type { AdminFirebaseOverviewResult } from '../services/firebase/adminAuthService';
 import type { OtpBackendHealthStatus } from '../services/firebase/otpService';
 import type {
   LoginActivityEvent,
@@ -28,6 +29,7 @@ interface BackendDashboardViewProps {
   systemHealth: DetailedHealthCheckResult | null;
   checkingHealth: boolean;
   otpHealth: OtpBackendHealthStatus | null;
+  adminOverview?: AdminFirebaseOverviewResult | null;
   onRefreshDiagnostics: () => void;
 }
 
@@ -91,6 +93,7 @@ export function BackendDashboardView({
   systemHealth,
   checkingHealth,
   otpHealth,
+  adminOverview = null,
   onRefreshDiagnostics,
 }: BackendDashboardViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -256,7 +259,7 @@ export function BackendDashboardView({
         </div>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="attendx-card p-4">
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2 font-semibold text-sm">
@@ -311,6 +314,35 @@ export function BackendDashboardView({
           <p className="text-xs text-[var(--text-secondary)]">
             {systemHealth?.detail ??
               'Live listener attached to accountDirectory and loginEvents.'}
+          </p>
+        </div>
+
+        <div className="attendx-card p-4">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2 font-semibold text-sm">
+              <ShieldCheck className="w-4 h-4 text-[var(--primary)]" />
+              Firebase Admin Directory API
+            </div>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                adminOverview?.firebaseAdminConnected
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              {adminOverview
+                ? adminOverview.firebaseAdminConnected
+                  ? 'Connected'
+                  : 'Service Key Needed'
+                : 'Client Rules Mode'}
+            </span>
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {adminOverview?.firebaseAdminConnected
+              ? `Auth users: ${adminOverview.authUserCount} • Directory docs: ${adminOverview.firestoreDirectoryCount}${adminOverview.projectId ? ` (${adminOverview.projectId})` : ''}${adminOverview.warning ? ` • ${adminOverview.warning}` : ''}`
+              : adminOverview
+                ? `Add FIREBASE_SERVICE_ACCOUNT_JSON to .env.local & Vercel to list every Firebase Auth user directly. Missing: ${adminOverview.missing.join(', ') || 'FIREBASE_SERVICE_ACCOUNT_JSON'}.`
+                : 'Reading accountDirectory and loginEvents via active Firebase session.'}
           </p>
         </div>
       </section>

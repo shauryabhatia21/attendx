@@ -7,6 +7,7 @@ import type {
   TimetableSlot,
 } from '../types/domain';
 import type {
+  AdminFirebaseOverviewResult,
   createAttendanceRepo,
   DetailedHealthCheckResult,
   OtpBackendHealthStatus,
@@ -35,6 +36,10 @@ export interface AppDependencies {
   checkHealth?: (options?: { timeoutMs?: number }) => Promise<DetailedHealthCheckResult>;
   otpClient?: OtpClientService;
   checkOtpHealth?: () => Promise<OtpBackendHealthStatus>;
+  checkAdminOverview?: (params?: {
+    adminToken?: string;
+    idToken?: string;
+  }) => Promise<AdminFirebaseOverviewResult | null>;
   adminTracking?: {
     users: TrackedUserAccount[];
     events: LoginActivityEvent[];

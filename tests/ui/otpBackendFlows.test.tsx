@@ -442,7 +442,7 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
     expect(screen.getByText('Signup · OTP Pending')).toBeInTheDocument();
   });
 
-  it('opens Backend Dashboard directly upon admin login even without student onboarding profile', async () => {
+  it('opens Backend Dashboard with only Backend and Logout when admin has no student profile, and displays Firebase Admin API users', async () => {
     const signOut = vi.fn(async () => undefined);
     const user = userEvent.setup();
     render(
@@ -451,7 +451,7 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
         authHook={() =>
           makeAuth({
             isAdmin: true,
-            user: makeAuthUser('admin_uid', 'attendxbyshaurya@gmail.com'),
+            user: makeAuthUser('admin_shaurya', 'attendxbyshaurya@gmail.com'),
             signOut,
           })
         }
@@ -478,7 +478,33 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
           fromEmailConfigured: true,
           missing: [],
         })}
-        adminTracking={{ users: [], events: [] }}
+        checkAdminOverview={async () => ({
+          ok: true,
+          firebaseAdminConnected: true,
+          projectId: 'attendx-14a0c',
+          authUserCount: 1,
+          firestoreDirectoryCount: 1,
+          missing: [],
+          users: [
+            {
+              uid: 'fb_user_1',
+              email: 'riya@college.edu',
+              displayName: 'Riya Sharma',
+              authProvider: 'google',
+              role: 'student',
+              emailVerified: true,
+              lastLoginStatus: 'verified',
+              onboardingCompleted: true,
+              collegeName: 'Bennett University',
+              loginCount: 2,
+              firstLoginAt: '2026-12-27T10:00:00.000Z',
+              lastLoginAt: '2026-12-27T16:15:00.000Z',
+              lastPlatform: 'android',
+              updatedAt: '2026-12-27T16:15:00.000Z',
+            },
+          ],
+          events: [],
+        })}
       />
     );
 
@@ -486,6 +512,27 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
       await screen.findByRole('heading', { name: /User Emails & Login Activity/i })
     ).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Create Your Profile/i })).not.toBeInTheDocument();
+    expect((await screen.findAllByText('riya@college.edu')).length).toBeGreaterThan(0);
+    expect(screen.getByText('Connected')).toBeInTheDocument();
+
+    // Only Backend and Logout navigation items should appear in admin-console mode
+    const desktopNav = screen.getByRole('navigation', { name: /Primary navigation/i });
+    const desktopButtons = within(desktopNav).getAllByRole('button');
+    expect(desktopButtons).toHaveLength(1);
+    expect(desktopButtons[0]).toHaveTextContent('Backend');
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile navigation/i });
+    const mobileButtons = within(mobileNav).getAllByRole('button');
+    expect(mobileButtons).toHaveLength(2);
+    expect(mobileButtons[0]).toHaveTextContent('Backend');
+    expect(mobileButtons[1]).toHaveTextContent('Logout');
+
+    expect(screen.queryByRole('button', { name: /Dashboard/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Safe Bunk/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Timetable/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Analytics/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Settings/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ask AttendX AI/i })).not.toBeInTheDocument();
 
     const logoutBtns = screen.getAllByRole('button', { name: /Logout/i });
     await user.click(logoutBtns[0]);
@@ -536,7 +583,7 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
     );
 
     await user.type(screen.getByLabelText(/Email Address/i), 'attendxbyshaurya@gmail.com');
-    await user.type(screen.getByLabelText('Password', { selector: 'input' }), '123Kanak456@#');
+    await user.type(screen.getByLabelText('Password', { selector: 'input' }), 'MockAdminPass#99');
     const submitSignInBtn = screen
       .getAllByRole('button', { name: /Sign In/i })
       .find((btn) => btn.getAttribute('type') === 'submit');

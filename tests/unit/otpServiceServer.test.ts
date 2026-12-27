@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   OtpHttpError,
@@ -15,6 +16,10 @@ import {
   verifyAdminSessionRequest,
   type AdminEnvConfig,
 } from '../../api/_lib/adminService';
+import {
+  fetchFirebaseAdminOverview,
+  resetFirebaseAdminCacheForTests,
+} from '../../api/_lib/firebaseAdminRest';
 
 const TEST_ENV: OtpEnvConfig = {
   resendApiKey: 're_test_key_123456',
@@ -328,5 +333,137 @@ describe('Email OTP server service (Resend + HMAC)', () => {
     );
     expect(unverifiedRes.isAdmin).toBe(false);
     expect(unverifiedRes.needsPasswordCheck).toBe(true);
+  });
+
+  it('reports missing service account cleanly and merges Auth + Firestore REST users when connected', async () => {
+    resetFirebaseAdminCacheForTests();
+
+    const unconfigured = await fetchFirebaseAdminOverview({
+      FIREBASE_PROJECT_ID: 'attendx-14a0c',
+      OTP_SIGNING_SECRET: TEST_ENV.signingSecret,
+    });
+    expect(unconfigured.firebaseAdminConnected).toBe(false);
+    expect(unconfigured.missing).toContain('FIREBASE_SERVICE_ACCOUNT_JSON');
+    expect(unconfigured.users).toEqual([]);
+
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === 'https://oauth2.googleapis.com/token') {
+        return new Response(JSON.stringify({ access_token: 'goog-access-token', expires_in: 3600 }), {
+          status: 200,
+        });
+      }
+      if (url.includes('/accounts:batchGet')) {
+        return new Response(
+          JSON.stringify({
+            users: [
+              {
+                localId: 'uid_student_1',
+                email: 'student1@college.edu',
+                displayName: 'Student One',
+                emailVerified: true,
+                createdAt: '1735300000000',
+                lastLoginAt: '1735305000000',
+                providerUserInfo: [{ providerId: 'google.com' }],
+              },
+              {
+                localId: 'uid_admin_1',
+                email: 'attendxbyshaurya@gmail.com',
+                displayName: 'Shaurya Admin',
+                emailVerified: false,
+                createdAt: '1735300000000',
+                lastLoginAt: '1735306000000',
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/accounts:update')) {
+        const parsed = JSON.parse(String(init?.body || '{}')) as { localId?: string };
+        expect(parsed.localId).toBe('uid_admin_1');
+        return new Response(JSON.stringify({ localId: 'uid_admin_1' }), { status: 200 });
+      }
+      if (url.includes('/documents/accountDirectory')) {
+        return new Response(
+          JSON.stringify({
+            documents: [
+              {
+                name: 'projects/attendx-14a0c/databases/(default)/documents/accountDirectory/uid_student_1',
+                fields: {
+                  email: { stringValue: 'student1@college.edu' },
+                  displayName: { stringValue: 'Student One' },
+                  authProvider: { stringValue: 'google' },
+                  role: { stringValue: 'student' },
+                  emailVerified: { booleanValue: true },
+                  lastLoginStatus: { stringValue: 'verified' },
+                  onboardingCompleted: { booleanValue: true },
+                  collegeName: { stringValue: 'Bennett University' },
+                  loginCount: { integerValue: '4' },
+                  firstLoginAt: { stringValue: '2026-12-27T10:00:00.000Z' },
+                  lastLoginAt: { stringValue: '2026-12-27T12:00:00.000Z' },
+                  lastPlatform: { stringValue: 'android' },
+                  updatedAt: { stringValue: '2026-12-27T12:00:00.000Z' },
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/documents/loginEvents')) {
+        return new Response(
+          JSON.stringify({
+            documents: [
+              {
+                name: 'projects/attendx-14a0c/databases/(default)/documents/loginEvents/evt_1',
+                fields: {
+                  uid: { stringValue: 'uid_student_1' },
+                  email: { stringValue: 'student1@college.edu' },
+                  displayName: { stringValue: 'Student One' },
+                  authProvider: { stringValue: 'google' },
+                  eventType: { stringValue: 'google_login' },
+                  platform: { stringValue: 'android' },
+                  createdAt: { stringValue: '2026-12-27T12:00:00.000Z' },
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    const connected = await fetchFirebaseAdminOverview(
+      {
+        FIREBASE_PROJECT_ID: 'attendx-14a0c',
+        OTP_SIGNING_SECRET: TEST_ENV.signingSecret,
+        ADMIN_EMAIL: 'attendxbyshaurya@gmail.com',
+        FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+          project_id: 'attendx-14a0c',
+          client_email: 'firebase-adminsdk@attendx-14a0c.iam.gserviceaccount.com',
+          private_key: privateKey,
+        }),
+      },
+      mockFetch as unknown as typeof fetch
+    );
+
+    expect(connected.firebaseAdminConnected).toBe(true);
+    expect(connected.authUserCount).toBe(2);
+    expect(connected.firestoreDirectoryCount).toBe(1);
+    expect(connected.users).toHaveLength(2);
+    const mergedStudent = connected.users.find((u) => u.uid === 'uid_student_1');
+    const mergedAdmin = connected.users.find((u) => u.uid === 'uid_admin_1');
+    expect(mergedStudent?.collegeName).toBe('Bennett University');
+    expect(mergedStudent?.loginCount).toBe(4);
+    expect(mergedAdmin?.role).toBe('admin');
+    expect(connected.events).toHaveLength(1);
   });
 });

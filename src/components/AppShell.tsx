@@ -32,6 +32,7 @@ import {
 interface AppShellProps {
   profile: StudentProfile | null;
   isAdmin?: boolean;
+  adminConsoleOnly?: boolean;
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
   onSignOut: () => void;
@@ -93,6 +94,7 @@ function saveStoredAvatarStyle(uid: string, style: AvatarStyleId): void {
 export function AppShell({
   profile,
   isAdmin = false,
+  adminConsoleOnly = false,
   activeTab,
   onSelectTab,
   onSignOut,
@@ -109,11 +111,16 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const firstName = profile?.displayName?.trim().split(/\s+/)[0] || 'Student';
-  const visibleDesktopNav = DESKTOP_NAV.filter((item) => !item.adminOnly || isAdmin);
+  const visibleDesktopNav = adminConsoleOnly
+    ? DESKTOP_NAV.filter((item) => item.id === 'backend')
+    : DESKTOP_NAV.filter((item) => !item.adminOnly || isAdmin);
   // Bottom taskbar omits Settings so it lives inside the top-right Avatar (SB) menu.
-  const visibleMobileNav = visibleDesktopNav.filter((item) => item.id !== 'settings');
+  const visibleMobileNav = adminConsoleOnly
+    ? visibleDesktopNav
+    : visibleDesktopNav.filter((item) => item.id !== 'settings');
   const activeTabTitle =
-    visibleDesktopNav.find((item) => item.id === activeTab)?.label ?? 'Dashboard';
+    visibleDesktopNav.find((item) => item.id === activeTab)?.label ??
+    (adminConsoleOnly ? 'Backend' : 'Dashboard');
 
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [avatarStyleOverride, setAvatarStyleOverride] = useState<{
@@ -235,7 +242,7 @@ export function AppShell({
         </div>
 
         <div className="space-y-3 border-t border-white/10 pt-4">
-          {profile ? (
+          {profile && !adminConsoleOnly ? (
             <button
               type="button"
               onClick={() => onSelectTab('settings')}
@@ -285,16 +292,20 @@ export function AppShell({
               <h1 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
                 {activeTabTitle}
               </h1>
-              {profile ? (
+              {profile && !adminConsoleOnly ? (
                 <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)]">
                   {profile.collegeName} • {profile.semesterLabel} • Target {profile.targetPercentage}%
+                </p>
+              ) : adminConsoleOnly ? (
+                <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                  Admin Backend Console
                 </p>
               ) : null}
             </div>
 
             {/* Right Controls: Download + Theme Toggle Pill + Profile Avatar */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
-              <InstallAppButton compactOnMobile />
+              {!adminConsoleOnly ? <InstallAppButton compactOnMobile /> : null}
 
               <div
                 role="group"
@@ -329,7 +340,17 @@ export function AppShell({
                 </button>
               </div>
 
-              {profile ? (
+              {adminConsoleOnly ? (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  disabled={authBusy}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] shadow-xs transition hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-50"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Logout</span>
+                </button>
+              ) : profile ? (
                 <div ref={menuContainerRef} className="relative">
                   <button
                     ref={triggerBtnRef}
@@ -600,7 +621,7 @@ export function AppShell({
       </div>
 
       {/* Floating Right-Side AI Companion Orb */}
-      {onOpenAiChat ? (
+      {onOpenAiChat && !adminConsoleOnly ? (
         <button
           type="button"
           onClick={onOpenAiChat}
@@ -624,8 +645,13 @@ export function AppShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className={`fixed inset-x-0 bottom-0 z-30 grid ${visibleMobileNav.length >= 5 ? 'grid-cols-5' : 'grid-cols-4'
-          } border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/96 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden`}
+        className={`fixed inset-x-0 bottom-0 z-30 grid ${
+          adminConsoleOnly
+            ? 'grid-cols-2'
+            : visibleMobileNav.length >= 5
+              ? 'grid-cols-5'
+              : 'grid-cols-4'
+        } border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/96 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden`}
       >
         {visibleMobileNav.map((item) => {
           const Icon = item.mobileIcon;
@@ -654,6 +680,19 @@ export function AppShell({
             </button>
           );
         })}
+        {adminConsoleOnly ? (
+          <button
+            type="button"
+            onClick={onSignOut}
+            disabled={authBusy}
+            className="font-display relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-[10.5px] leading-tight tracking-[-0.01em] font-medium text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--primary)] disabled:opacity-50 sm:text-[11px]"
+          >
+            <span className="flex h-7 w-11 items-center justify-center rounded-full">
+              <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+            </span>
+            <span className="max-w-full truncate">Logout</span>
+          </button>
+        ) : null}
       </nav>
     </div>
   );
