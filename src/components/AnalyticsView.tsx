@@ -72,7 +72,7 @@ export function AnalyticsView({
       });
       return summarizeSubjectAttendance({
         subject,
-        targetPct: profile.targetPercentage,
+        targetPct: subject.targetPercentage ?? profile.targetPercentage,
         remainingToday: rem.remainingToday,
         remainingSemester: rem.remainingSemester,
         remainingYear: rem.remainingYear,
@@ -501,8 +501,13 @@ export function AnalyticsView({
                       className="block w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-3 text-left transition hover:border-[var(--border-strong)]"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-[var(--text-primary)]">
-                          {item.subject.name}
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
+                          <span>{item.subject.name}</span>
+                          {item.subject.targetPercentage !== undefined ? (
+                            <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]">
+                              Goal {item.targetPct}%
+                            </span>
+                          ) : null}
                         </span>
                         <span className="inline-flex items-center gap-1.5 font-extrabold text-[var(--text-primary)]">
                           <span className="tabular-nums">{fmtPct(item.percentage)}</span>
@@ -517,7 +522,7 @@ export function AnalyticsView({
                             background: getAttendanceBarFill(
                               item.total > 0,
                               item.percentage,
-                              profile.targetPercentage
+                              item.targetPct
                             ),
                           }}
                         />
@@ -585,7 +590,10 @@ export function AnalyticsView({
 
       <SubjectDetailsModal
         summary={subjectSummaries.find((s) => s.subject.id === selectedSubjectId) ?? null}
-        targetPct={profile.targetPercentage}
+        targetPct={
+          subjectSummaries.find((s) => s.subject.id === selectedSubjectId)?.targetPct ??
+          profile.targetPercentage
+        }
         onClose={() => setSelectedSubjectId(null)}
         onUpdateSubject={onUpdateSubject}
       />

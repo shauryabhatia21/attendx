@@ -16,11 +16,69 @@ interface SubjectDoc {
   loggedTotal?: number;
 }
 
-function toLocalDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
+
+const WEEKDAY_TO_INDEX: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
+interface ZonedClockParts {
+  dateKey: string;
+  dayOfWeek: number;
+  hour: number;
+  minutesSinceMidnight: number;
+}
+
+function getClockInTimeZone(date: Date, rawTimeZone?: unknown): ZonedClockParts {
+  const candidate =
+    typeof rawTimeZone === 'string' && rawTimeZone.trim()
+      ? rawTimeZone.trim()
+      : DEFAULT_TIME_ZONE;
+
+  const formatParts = (tz: string) =>
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date);
+
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = formatParts(candidate);
+  } catch {
+    parts = formatParts(DEFAULT_TIME_ZONE);
+  }
+
+  const map = new Map<string, string>();
+  for (const part of parts) {
+    map.set(part.type, part.value);
+  }
+
+  const year = map.get('year') ?? String(date.getUTCFullYear());
+  const month = map.get('month') ?? String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = map.get('day') ?? String(date.getUTCDate()).padStart(2, '0');
+  const weekday = map.get('weekday') ?? 'Mon';
+  const rawHour = Number(map.get('hour') ?? date.getUTCHours());
+  const hour = rawHour === 24 ? 0 : rawHour;
+  const minute = Number(map.get('minute') ?? date.getUTCMinutes());
+
+  return {
+    dateKey: `${year}-${month}-${day}`,
+    dayOfWeek: WEEKDAY_TO_INDEX[weekday] ?? date.getUTCDay(),
+    hour,
+    minutesSinceMidnight: hour * 60 + minute,
+  };
 }
 
 function hhmmToMinutes(hhmm: string): number {
@@ -102,6 +160,7 @@ export const onAttendanceWrite = onDocumentWritten(
     const nowSafe = pct >= target;
 
     if (prevWasSafe !== nowSafe) {
+      const localClock = getClockInTimeZone(new Date(), settings.timeZone);
       await settingsSnap.ref.set({ lastKnownSafe: nowSafe }, { merge: true });
       await messaging
         .send({
@@ -112,7 +171,7 @@ export const onAttendanceWrite = onDocumentWritten(
               ? `Your attendance is back at ${pct.toFixed(1)}% (target ${target}%).`
               : `Your overall attendance dropped to ${pct.toFixed(1)}% (target ${target}%).`,
           },
-          data: { tag: `alert_${toLocalDateKey(new Date())}` },
+          data: { tag: `alert_${localClock.dateKey}` },
         })
         .catch((err) => logger.warn('attendx.fcm.alert_failed', { userId, err }));
     }
@@ -129,9 +188,6 @@ export const sendScheduledClassReminders = onSchedule('every 5 minutes', async (
     .get();
 
   const now = new Date();
-  const dateKey = toLocalDateKey(now);
-  const dow = now.getDay();
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   for (const sDoc of settingsSnap.docs) {
     const sData = sDoc.data();
@@ -141,20 +197,21 @@ export const sendScheduledClassReminders = onSchedule('every 5 minutes', async (
     const userId = sDoc.ref.parent.parent?.id;
     if (!userId) continue;
 
+    const local = getClockInTimeZone(now, sData.timeZone);
     const lead = Math.min(60, Math.max(1, Number(sData.leadMinutes ?? 10)));
     const slotsSnap = await db
       .collection(`users/${userId}/timetable`)
-      .where('dayOfWeek', '==', dow)
+      .where('dayOfWeek', '==', local.dayOfWeek)
       .where('active', '==', true)
       .get();
 
     for (const slotDoc of slotsSnap.docs) {
       const slot = slotDoc.data();
       const startMins = hhmmToMinutes(String(slot.startTime ?? '00:00'));
-      const diff = startMins - nowMinutes;
+      const diff = startMins - local.minutesSinceMidnight;
 
       if (diff >= lead - 2 && diff <= lead + 3) {
-        const dispatchId = `${dateKey}__${slotDoc.id}`;
+        const dispatchId = `${local.dateKey}__${slotDoc.id}`;
         const dispatchRef = db.doc(`users/${userId}/notificationDispatches/${dispatchId}`);
         const alreadySent = await dispatchRef.get();
         if (alreadySent.exists) continue;
@@ -195,22 +252,22 @@ export const sendDailyAttendanceSummary = onSchedule('every 60 minutes', async (
     .get();
 
   const now = new Date();
-  const currentHour = now.getHours();
 
   for (const sDoc of settingsSnap.docs) {
     const sData = sDoc.data();
     const token = sData.fcmToken;
     if (!sData.enabled || typeof token !== 'string' || !token) continue;
+
+    const local = getClockInTimeZone(now, sData.timeZone);
     const summaryHour = Number(String(sData.dailySummaryTime ?? '20:00').split(':')[0]);
-    if (summaryHour !== currentHour) continue;
+    if (summaryHour !== local.hour) continue;
 
     const userId = sDoc.ref.parent.parent?.id;
     if (!userId) continue;
 
-    const dateKey = toLocalDateKey(now);
     const todayLogs = await db
       .collection(`users/${userId}/attendance`)
-      .where('date', '==', dateKey)
+      .where('date', '==', local.dateKey)
       .get();
 
     const attended = todayLogs.docs.filter((d) => d.data().status === 'attended').length;
@@ -223,28 +280,37 @@ export const sendDailyAttendanceSummary = onSchedule('every 60 minutes', async (
           title: 'AttendX Daily Summary',
           body: `Today: ${attended} present, ${absent} absent. Stay on track!`,
         },
-        data: { tag: `daily_${dateKey}` },
+        data: { tag: `daily_${local.dateKey}` },
       })
       .catch((err) => logger.warn('attendx.fcm.daily_failed', { userId, err }));
   }
 });
 
 /**
- * Scheduled Weekly Report FCM dispatcher (Sundays at 18:00).
+ * Scheduled Weekly Report FCM dispatcher (Sundays 18:00 in each student's timezone).
  */
-export const sendWeeklyAttendanceReport = onSchedule('every sunday 18:00', async () => {
+export const sendWeeklyAttendanceReport = onSchedule('every 60 minutes', async () => {
   const settingsSnap = await db
     .collectionGroup('settings')
     .where('weeklyReportEnabled', '==', true)
     .get();
+
+  const now = new Date();
 
   for (const sDoc of settingsSnap.docs) {
     const sData = sDoc.data();
     const token = sData.fcmToken;
     if (!sData.enabled || typeof token !== 'string' || !token) continue;
 
+    const local = getClockInTimeZone(now, sData.timeZone);
+    if (local.dayOfWeek !== 0 || local.hour !== 18) continue;
+
     const userId = sDoc.ref.parent.parent?.id;
     if (!userId) continue;
+
+    const dispatchId = `weekly_${local.dateKey}`;
+    const dispatchRef = db.doc(`users/${userId}/notificationDispatches/${dispatchId}`);
+    if ((await dispatchRef.get()).exists) continue;
 
     await messaging
       .send({
@@ -253,8 +319,13 @@ export const sendWeeklyAttendanceReport = onSchedule('every sunday 18:00', async
           title: 'AttendX Weekly Report Ready',
           body: 'Open AttendX Analytics to inspect your weekly trend and safe bunk budget.',
         },
-        data: { tag: `weekly_${toLocalDateKey(new Date())}` },
+        data: { tag: dispatchId },
       })
+      .then(() =>
+        dispatchRef.set({
+          sentAt: admin.firestore.FieldValue.serverTimestamp(),
+        })
+      )
       .catch((err) => logger.warn('attendx.fcm.weekly_failed', { userId, err }));
   }
 });

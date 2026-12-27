@@ -10,8 +10,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-          vendor: ['react', 'react-dom', 'lucide-react'],
+          'firebase-core': ['firebase/app', 'firebase/auth', 'firebase/app-check', 'firebase/messaging'],
+          'firebase-firestore': ['firebase/firestore'],
+          icons: ['lucide-react'],
+          vendor: ['react', 'react-dom'],
         },
       },
     },

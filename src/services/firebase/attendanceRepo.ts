@@ -39,6 +39,7 @@ import {
 import type {
   AttendanceRecord,
   AttendanceStatus,
+  AvatarStyleId,
   DayOfWeek,
   ProfileUpdateInput,
   StudentProfile,
@@ -55,6 +56,24 @@ import { getFirebaseDb, requireFirebaseDb } from './config';
 const REPO_TIMEOUT_MS = 8_000;
 const MAX_BATCH_OPS = 450;
 
+function resolveLocalTimeZone(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return typeof tz === 'string' && tz.trim() ? tz.trim() : 'Asia/Kolkata';
+  } catch {
+    return 'Asia/Kolkata';
+  }
+}
+
+function isPermissionDeniedError(error: unknown): boolean {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    if (String((error as { code: unknown }).code) === 'permission-denied') {
+      return true;
+    }
+  }
+  return error instanceof Error && /permission[-_ ]denied|insufficient permissions/i.test(error.message);
+}
+
 export const DEFAULT_USER_SETTINGS: UserSettingsInput = {
   theme: 'light',
   enabled: true,
@@ -68,6 +87,7 @@ export const DEFAULT_USER_SETTINGS: UserSettingsInput = {
   mobileLocalEnabled: true,
   pushEnabled: false,
   fcmToken: null,
+  timeZone: resolveLocalTimeZone(),
 };
 
 export interface OnboardingSubjectDraft extends SubjectInput {
@@ -141,12 +161,19 @@ function statusContribution(status: AttendanceStatus | null): {
 }
 
 function mapSubjectDoc(id: string, data: DocumentData): Subject {
+  const rawTarget = data.targetPercentage;
+  const targetPercentage =
+    typeof rawTarget === 'number' && Number.isFinite(rawTarget) && rawTarget >= 0 && rawTarget <= 100
+      ? rawTarget
+      : undefined;
+
   return {
     id,
     name: String(data.name ?? ''),
     code: String(data.code ?? ''),
     color: String(data.color ?? '#D7193F'),
     ...(typeof data.faculty === 'string' && data.faculty ? { faculty: data.faculty } : {}),
+    ...(targetPercentage !== undefined ? { targetPercentage } : {}),
     initialAttended: Number(data.initialAttended ?? 0),
     initialTotal: Number(data.initialTotal ?? 0),
     loggedAttended: Number(data.loggedAttended ?? 0),
@@ -213,6 +240,10 @@ function mapSettingsDoc(data: DocumentData | undefined): UserSettings {
     mobileLocalEnabled: Boolean(data.mobileLocalEnabled ?? true),
     pushEnabled: Boolean(data.pushEnabled ?? false),
     fcmToken: typeof data.fcmToken === 'string' ? data.fcmToken : null,
+    timeZone:
+      typeof data.timeZone === 'string' && data.timeZone.trim()
+        ? data.timeZone.trim()
+        : resolveLocalTimeZone(),
     updatedAt: data.updatedAt,
   };
 }
@@ -267,6 +298,9 @@ export function createAttendanceRepo(
             : {}),
           ...(typeof data.avatarColor === 'string' && data.avatarColor
             ? { avatarColor: data.avatarColor }
+            : {}),
+          ...(typeof data.avatarStyle === 'string' && data.avatarStyle
+            ? { avatarStyle: data.avatarStyle as AvatarStyleId }
             : {}),
           onboardingCompleted: Boolean(data.onboardingCompleted),
           createdAt: data.createdAt,
@@ -496,7 +530,10 @@ export function createAttendanceRepo(
       });
     }
 
-    const cleanSettings = settingsCheck.data;
+    const cleanSettings = {
+      ...settingsCheck.data,
+      timeZone: settingsCheck.data.timeZone || resolveLocalTimeZone(),
+    };
     batch.set(settingsRef, {
       ...cleanSettings,
       fcmToken: cleanSettings.fcmToken ?? null,
@@ -521,6 +558,9 @@ export function createAttendanceRepo(
         code: cleanSub.code,
         color: cleanSub.color,
         ...(cleanSub.faculty ? { faculty: cleanSub.faculty } : {}),
+        ...(cleanSub.targetPercentage !== undefined
+          ? { targetPercentage: cleanSub.targetPercentage }
+          : {}),
         initialAttended: cleanSub.initialAttended,
         initialTotal: cleanSub.initialTotal,
         loggedAttended: 0,
@@ -535,6 +575,9 @@ export function createAttendanceRepo(
         code: cleanSub.code,
         color: cleanSub.color,
         ...(cleanSub.faculty ? { faculty: cleanSub.faculty } : {}),
+        ...(cleanSub.targetPercentage !== undefined
+          ? { targetPercentage: cleanSub.targetPercentage }
+          : {}),
         initialAttended: cleanSub.initialAttended,
         initialTotal: cleanSub.initialTotal,
         loggedAttended: 0,
@@ -601,31 +644,49 @@ export function createAttendanceRepo(
     const clean = validation.data;
     const profileRef = doc(db, 'users', uid, 'profile', 'default');
 
-    await withTimeout(
-      updateDoc(profileRef, {
-        displayName: clean.displayName,
-        collegeName: clean.collegeName,
-        course: clean.course,
-        branch: clean.branch,
-        semesterLabel: clean.semesterLabel,
-        academicSession: clean.academicSession,
-        collegeCriteriaPercentage: clean.collegeCriteriaPercentage ?? clean.targetPercentage,
-        targetPercentage: clean.targetPercentage,
-        workingDays: clean.workingDays,
-        semesterStartDate: clean.semesterStartDate,
-        semesterEndDate: clean.semesterEndDate,
-        academicYearEndDate: clean.academicYearEndDate
-          ? clean.academicYearEndDate
-          : deleteField(),
-        avatarColor: clean.avatarColor ? clean.avatarColor : deleteField(),
-        ...(typeof clean.onboardingCompleted === 'boolean'
-          ? { onboardingCompleted: clean.onboardingCompleted }
-          : {}),
-        updatedAt: serverTimestamp(),
-      }),
-      REPO_TIMEOUT_MS,
-      'Update profile'
-    );
+    const basePayload = {
+      displayName: clean.displayName,
+      collegeName: clean.collegeName,
+      course: clean.course,
+      branch: clean.branch,
+      semesterLabel: clean.semesterLabel,
+      academicSession: clean.academicSession,
+      collegeCriteriaPercentage: clean.collegeCriteriaPercentage ?? clean.targetPercentage,
+      targetPercentage: clean.targetPercentage,
+      workingDays: clean.workingDays,
+      semesterStartDate: clean.semesterStartDate,
+      semesterEndDate: clean.semesterEndDate,
+      academicYearEndDate: clean.academicYearEndDate
+        ? clean.academicYearEndDate
+        : deleteField(),
+      avatarColor: clean.avatarColor ? clean.avatarColor : deleteField(),
+      ...(typeof clean.onboardingCompleted === 'boolean'
+        ? { onboardingCompleted: clean.onboardingCompleted }
+        : {}),
+      updatedAt: serverTimestamp(),
+    };
+
+    try {
+      await withTimeout(
+        updateDoc(profileRef, {
+          ...basePayload,
+          ...(clean.avatarStyle ? { avatarStyle: clean.avatarStyle } : {}),
+        }),
+        REPO_TIMEOUT_MS,
+        'Update profile'
+      );
+    } catch (err) {
+      if (clean.avatarStyle && isPermissionDeniedError(err)) {
+        // Fallback when live Firestore rules lag behind client schema extensions
+        await withTimeout(
+          updateDoc(profileRef, basePayload),
+          REPO_TIMEOUT_MS,
+          'Update profile'
+        );
+      } else {
+        throw err;
+      }
+    }
 
     logger.info('repo.profile.updated', { uid });
   }
@@ -647,6 +708,9 @@ export function createAttendanceRepo(
         code: clean.code,
         color: clean.color,
         ...(clean.faculty ? { faculty: clean.faculty } : {}),
+        ...(clean.targetPercentage !== undefined
+          ? { targetPercentage: clean.targetPercentage }
+          : {}),
         initialAttended: clean.initialAttended,
         initialTotal: clean.initialTotal,
         loggedAttended: 0,
@@ -666,6 +730,9 @@ export function createAttendanceRepo(
       code: clean.code,
       color: clean.color,
       ...(clean.faculty ? { faculty: clean.faculty } : {}),
+      ...(clean.targetPercentage !== undefined
+        ? { targetPercentage: clean.targetPercentage }
+        : {}),
       initialAttended: clean.initialAttended,
       initialTotal: clean.initialTotal,
       loggedAttended: 0,
@@ -694,6 +761,8 @@ export function createAttendanceRepo(
         code: clean.code,
         color: clean.color,
         faculty: clean.faculty ? clean.faculty : deleteField(),
+        targetPercentage:
+          clean.targetPercentage !== undefined ? clean.targetPercentage : deleteField(),
         initialAttended: clean.initialAttended,
         initialTotal: clean.initialTotal,
         updatedAt: serverTimestamp(),
@@ -1039,15 +1108,30 @@ export function createAttendanceRepo(
     const clean = validation.data;
     const ref = doc(db, 'users', uid, 'settings', 'default');
 
-    await withTimeout(
-      setDoc(ref, {
-        ...clean,
-        fcmToken: clean.fcmToken ?? null,
-        updatedAt: serverTimestamp(),
-      }),
-      REPO_TIMEOUT_MS,
-      'Save settings'
-    );
+    const baseSettings = {
+      ...clean,
+      fcmToken: clean.fcmToken ?? null,
+      updatedAt: serverTimestamp(),
+    };
+    delete (baseSettings as { timeZone?: string }).timeZone;
+    const timeZone = clean.timeZone || resolveLocalTimeZone();
+
+    try {
+      await withTimeout(
+        setDoc(ref, {
+          ...baseSettings,
+          timeZone,
+        }),
+        REPO_TIMEOUT_MS,
+        'Save settings'
+      );
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        await withTimeout(setDoc(ref, baseSettings), REPO_TIMEOUT_MS, 'Save settings');
+      } else {
+        throw err;
+      }
+    }
 
     logger.info('repo.settings.saved', { uid, theme: clean.theme, leadMinutes: clean.leadMinutes });
   }

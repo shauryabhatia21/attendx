@@ -32,6 +32,9 @@ export function SubjectDetailsModal({
         code: sub.code,
         color: sub.color,
         ...(sub.faculty ? { faculty: sub.faculty } : {}),
+        ...(sub.targetPercentage !== undefined
+          ? { targetPercentage: sub.targetPercentage }
+          : {}),
         initialAttended: sub.initialAttended + deltaAttended,
         initialTotal: sub.initialTotal + deltaTotal,
       });
@@ -42,6 +45,8 @@ export function SubjectDetailsModal({
       setAdjustBusy(false);
     }
   }
+
+  const effectiveTarget = summary?.targetPct ?? targetPct;
 
   const simulation = useMemo(() => {
     if (!summary) return null;
@@ -55,10 +60,10 @@ export function SubjectDetailsModal({
     return simulateBunkScenario({
       attended: summary.attended,
       total: summary.total,
-      targetPct,
+      targetPct: effectiveTarget,
       ...map,
     });
-  }, [summary, targetPct, simMode]);
+  }, [summary, effectiveTarget, simMode]);
 
   if (!summary || !simulation) return null;
 
@@ -102,8 +107,15 @@ export function SubjectDetailsModal({
               {summary.subject.name}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              {[summary.subject.code, summary.subject.faculty].filter(Boolean).join(' • ') ||
-                `Target: ${targetPct}%`}
+              {[
+                summary.subject.code,
+                summary.subject.faculty,
+                summary.subject.targetPercentage !== undefined
+                  ? `Goal: ${effectiveTarget}%`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' • ') || `Target: ${effectiveTarget}%`}
             </p>
           </div>
         </div>
@@ -254,7 +266,7 @@ export function SubjectDetailsModal({
               {summary.total === 0
                 ? 'No classes conducted yet. Mark your first class to start calculating.'
                 : summary.meetsTarget
-                  ? `You are safely above ${targetPct}%. You can miss ${
+                  ? `You are safely above ${effectiveTarget}%. You can miss ${
                       summary.maxSafeNow === Number.POSITIVE_INFINITY
                         ? 'all'
                         : summary.maxSafeNow
@@ -262,7 +274,7 @@ export function SubjectDetailsModal({
                   : summary.reachable
                     ? `Attend next ${summary.classesNeeded} consecutive class${
                         summary.classesNeeded === 1 ? '' : 'es'
-                      } to reach ${targetPct}%.`
+                      } to reach ${effectiveTarget}%.`
                     : `100% target cannot be reached with ${summary.missed} missed class(es).`}
             </p>
           </div>

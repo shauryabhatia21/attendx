@@ -177,10 +177,16 @@ describe('firestore.rules — AttendX security, isolation, RBAC, and validation'
     );
 
     await assertSucceeds(
-      setDoc(doc(aliceDb, 'users', 'alice', 'profile', 'default'), validProfile('alice'))
+      setDoc(
+        doc(aliceDb, 'users', 'alice', 'profile', 'default'),
+        validProfile('alice', { avatarStyle: 'girl-2' })
+      )
     );
     await assertSucceeds(
-      setDoc(doc(aliceDb, 'users', 'alice', 'subjects', 'sub-1'), validSubject())
+      setDoc(
+        doc(aliceDb, 'users', 'alice', 'subjects', 'sub-1'),
+        validSubject({ targetPercentage: 80 })
+      )
     );
     await assertSucceeds(
       setDoc(doc(aliceDb, 'users', 'alice', 'timetable', 'slot-1'), validTimetableSlot('sub-1'))
@@ -192,10 +198,25 @@ describe('firestore.rules — AttendX security, isolation, RBAC, and validation'
       )
     );
     await assertSucceeds(
-      setDoc(doc(aliceDb, 'users', 'alice', 'settings', 'default'), validSettings())
+      setDoc(
+        doc(aliceDb, 'users', 'alice', 'settings', 'default'),
+        validSettings({ timeZone: 'Asia/Kolkata' })
+      )
     );
 
-    // Rejects invalid status, invalid theme, extra fields, and role escalation
+    // Rejects invalid status, invalid theme, invalid avatarStyle, out-of-range subject target, extra fields, and role escalation
+    await assertFails(
+      updateDoc(doc(aliceDb, 'users', 'alice', 'profile', 'default'), {
+        avatarStyle: 'invalid-bot',
+        updatedAt: serverTimestamp(),
+      })
+    );
+    await assertFails(
+      setDoc(
+        doc(aliceDb, 'users', 'alice', 'subjects', 'sub-bad'),
+        validSubject({ targetPercentage: 120 })
+      )
+    );
     await assertFails(
       updateDoc(doc(aliceDb, 'users', 'alice', 'profile', 'default'), {
         role: 'admin',

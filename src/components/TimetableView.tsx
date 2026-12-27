@@ -102,6 +102,7 @@ export function TimetableView({
   const [subCode, setSubCode] = useState('');
   const [subFaculty, setSubFaculty] = useState('');
   const [subColor, setSubColor] = useState<string>(SUBJECT_COLORS[0]);
+  const [subTargetPct, setSubTargetPct] = useState('');
   const [subInitAttended, setSubInitAttended] = useState('0');
   const [subInitTotal, setSubInitTotal] = useState('0');
   const [subjectError, setSubjectError] = useState<string | null>(null);
@@ -220,6 +221,7 @@ export function TimetableView({
     setSubCode('');
     setSubFaculty('');
     setSubColor(SUBJECT_COLORS[subjects.length % SUBJECT_COLORS.length]);
+    setSubTargetPct('');
     setSubInitAttended('0');
     setSubInitTotal('0');
     setSubjectError(null);
@@ -232,6 +234,9 @@ export function TimetableView({
     setSubCode(subject.code);
     setSubFaculty(subject.faculty ?? '');
     setSubColor(subject.color);
+    setSubTargetPct(
+      subject.targetPercentage !== undefined ? String(subject.targetPercentage) : ''
+    );
     setSubInitAttended(String(subject.initialAttended));
     setSubInitTotal(String(subject.initialTotal));
     setSubjectError(null);
@@ -240,11 +245,16 @@ export function TimetableView({
 
   async function handleSaveSubject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const rawCustomTarget = subTargetPct.trim();
+    const parsedCustomTarget =
+      rawCustomTarget === '' ? undefined : Number(rawCustomTarget);
+
     const payload: SubjectInput = {
       name: subName,
       code: subCode,
       faculty: subFaculty,
       color: subColor,
+      ...(parsedCustomTarget !== undefined ? { targetPercentage: parsedCustomTarget } : {}),
       initialAttended: Number(subInitAttended || 0),
       initialTotal: Number(subInitTotal || 0),
     };
@@ -791,7 +801,14 @@ export function TimetableView({
                       </h4>
                     </div>
                     <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">
-                      {[subject.code, subject.faculty, `${slotCount} slots`]
+                      {[
+                        subject.code,
+                        subject.faculty,
+                        subject.targetPercentage !== undefined
+                          ? `Goal ${subject.targetPercentage}%`
+                          : '',
+                        `${slotCount} slots`,
+                      ]
                         .filter(Boolean)
                         .join(' • ')}
                     </p>
@@ -934,6 +951,26 @@ export function TimetableView({
                     className="attendx-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="tt-sub-target"
+                  className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  Custom Attendance Target % (Optional)
+                </label>
+                <input
+                  id="tt-sub-target"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.5"
+                  value={subTargetPct}
+                  onChange={(e) => setSubTargetPct(e.target.value)}
+                  placeholder={`Default (${profile.targetPercentage}%)`}
+                  className="attendx-input tabular-nums w-full rounded-xl px-3 py-2 text-sm"
+                />
               </div>
 
               <div>

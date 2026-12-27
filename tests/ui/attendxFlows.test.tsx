@@ -1073,6 +1073,12 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
 
     await user.click(within(avatarGroup).getByRole('button', { name: 'Girl avatar 1' }));
     expect(localStorage.getItem('attendx_avatar_style_user-1')).toBe('girl-1');
+    await waitFor(() => {
+      expect(repo.updateProfile).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ avatarStyle: 'girl-1' })
+      );
+    });
 
     await user.click(within(avatarMenu).getByRole('button', { name: /Avatar color #3451D1/i }));
     await waitFor(() => {
@@ -1315,5 +1321,70 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     expect(getAttendanceBarFill(true, 70, 75)).toBe('var(--status-warn)');
     expect(getAttendanceBarFill(true, 60, 75)).toContain('var(--primary)');
     expect(getAttendanceBarFill(true, 60, 75, '180deg')).toContain('180deg');
+  });
+
+  it('supports per-subject custom attendance targets and Catch Up Past Days bulk fill', async () => {
+    const user = userEvent.setup();
+    // Wednesday April 8, 2026 -> Catch Up defaults to Apr 5..Apr 7 (Mon Apr 6 & Tue Apr 7 are working days)
+    const fixedWednesday = new Date(2026, 3, 8, 10, 0, 0);
+    const { repo, spies } = createMockRepo({
+      profile: makeCompleteProfile(),
+      subjects: [
+        {
+          id: 'sub-lab',
+          name: 'Physics Lab',
+          code: 'PH102',
+          color: '#0F766E',
+          targetPercentage: 85,
+          initialAttended: 8,
+          initialTotal: 10, // 80%: meets 75% global, needs 4 classes for 85% custom goal
+          loggedAttended: 0,
+          loggedTotal: 0,
+        },
+      ],
+      slots: [
+        {
+          id: 'slot-mon',
+          subjectId: 'sub-lab',
+          dayOfWeek: 1,
+          startTime: '09:00',
+          endTime: '10:00',
+          active: true,
+        },
+        {
+          id: 'slot-tue',
+          subjectId: 'sub-lab',
+          dayOfWeek: 2,
+          startTime: '11:00',
+          endTime: '12:00',
+          active: true,
+        },
+      ],
+    });
+
+    render(<App repo={repo} authHook={() => makeAuthState()} clock={() => fixedWednesday} />);
+
+    // Custom target badge & recovery math (8/10 vs 85% => need 4 classes)
+    const labCard = screen.getByTestId('subject-card-sub-lab');
+    expect(within(labCard).getByText(/Goal 85%/i)).toBeInTheDocument();
+    expect(within(labCard).getByText(/Need 4 classes/i)).toBeInTheDocument();
+
+    // Open Catch Up Past Days -> preview shows Mon Apr 6 + Tue Apr 7 = 2 classes -> Apply Present
+    await user.click(screen.getByRole('button', { name: /Catch Up/i }));
+    const catchUpDialog = await screen.findByRole('dialog', { name: /Catch Up Past Days/i });
+    expect(
+      within(catchUpDialog).getByText(/2 class\(es\) will be updated in this range/i)
+    ).toBeInTheDocument();
+
+    await user.click(within(catchUpDialog).getByRole('button', { name: /Apply to Days/i }));
+    await waitFor(() => {
+      expect(spies.toggleOrSetAttendance).toHaveBeenCalledTimes(2);
+    });
+    expect(spies.toggleOrSetAttendance).toHaveBeenCalledWith(
+      expect.objectContaining({ date: '2026-04-06', slot: expect.objectContaining({ id: 'slot-mon' }), action: 'attended' })
+    );
+    expect(spies.toggleOrSetAttendance).toHaveBeenCalledWith(
+      expect.objectContaining({ date: '2026-04-07', slot: expect.objectContaining({ id: 'slot-tue' }), action: 'attended' })
+    );
   });
 });

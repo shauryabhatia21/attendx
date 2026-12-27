@@ -42,6 +42,7 @@ interface AppShellProps {
   onDismissToast: (id: string) => void;
   onOpenAiChat?: () => void;
   onUpdateAvatarColor?: (hex: string) => Promise<void>;
+  onUpdateAvatarStyle?: (style: AvatarStyleId) => Promise<void>;
   children: ReactNode;
 }
 
@@ -102,6 +103,7 @@ export function AppShell({
   onDismissToast,
   onOpenAiChat,
   onUpdateAvatarColor,
+  onUpdateAvatarStyle,
   children,
 }: AppShellProps) {
   const firstName = profile?.displayName?.trim().split(/\s+/)[0] || 'Student';
@@ -120,7 +122,7 @@ export function AppShell({
   const activeAvatarStyle: AvatarStyleId =
     avatarStyleOverride && avatarStyleOverride.uid === profile?.uid
       ? avatarStyleOverride.style
-      : readStoredAvatarStyle(profile?.uid);
+      : profile?.avatarStyle ?? readStoredAvatarStyle(profile?.uid);
   const activeAvatarColor = pendingAvatarColor ?? profile?.avatarColor ?? '#D7193F';
 
   useEffect(() => {
@@ -150,10 +152,21 @@ export function AppShell({
     };
   }, [avatarMenuOpen]);
 
-  function handleSelectAvatarStyle(style: AvatarStyleId) {
+  useEffect(() => {
+    if (profile?.uid && profile.avatarStyle) {
+      saveStoredAvatarStyle(profile.uid, profile.avatarStyle);
+    }
+  }, [profile?.uid, profile?.avatarStyle]);
+
+  async function handleSelectAvatarStyle(style: AvatarStyleId) {
     if (!profile) return;
     saveStoredAvatarStyle(profile.uid, style);
     setAvatarStyleOverride({ uid: profile.uid, style });
+    try {
+      await onUpdateAvatarStyle?.(style);
+    } catch {
+      // Error surfaced via parent toast while keeping local preview intact
+    }
   }
 
   async function handleSelectAvatarColor(hex: string) {
@@ -378,7 +391,7 @@ export function AppShell({
                               <button
                                 key={opt.id}
                                 type="button"
-                                onClick={() => handleSelectAvatarStyle(opt.id)}
+                                onClick={() => void handleSelectAvatarStyle(opt.id)}
                                 aria-pressed={isSelected}
                                 aria-label={opt.accessibleLabel}
                                 className={`flex items-center justify-center rounded-full p-1 transition-all active:scale-95 ${

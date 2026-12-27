@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Ban,
   CalendarDays,
+  CalendarRange,
   Check,
   CheckCheck,
   ChevronLeft,
@@ -63,6 +64,12 @@ interface DashboardViewProps {
   onOpenBunkCalc?: () => void;
   onOpenHistory: () => void;
   onUpdateSubject?: (subjectId: string, input: SubjectInput) => Promise<void>;
+  onMarkDateRange?: (
+    fromDate: string,
+    toDate: string,
+    status: AttendanceStatus,
+    onlyUnlogged?: boolean
+  ) => Promise<number>;
   isDateSynced?: boolean;
   loading?: boolean;
   clock?: () => Date;
@@ -95,6 +102,7 @@ export function DashboardView({
   onOpenBunkCalc,
   onOpenHistory,
   onUpdateSubject,
+  onMarkDateRange,
   isDateSynced = false,
   loading = false,
   clock = () => new Date(),
@@ -103,6 +111,15 @@ export function DashboardView({
   const [holidayBusy, setHolidayBusy] = useState(false);
   const [markAllBusy, setMarkAllBusy] = useState(false);
   const [subjectFilter, setSubjectFilter] = useState<'all' | 'safe' | 'risk'>('all');
+
+  // Bulk past-days Catch Up modal state
+  const [catchUpOpen, setCatchUpOpen] = useState(false);
+  const [catchUpFrom, setCatchUpFrom] = useState('');
+  const [catchUpTo, setCatchUpTo] = useState('');
+  const [catchUpStatus, setCatchUpStatus] = useState<AttendanceStatus>('attended');
+  const [catchUpOnlyUnlogged, setCatchUpOnlyUnlogged] = useState(true);
+  const [catchUpBusy, setCatchUpBusy] = useState(false);
+  const [catchUpError, setCatchUpError] = useState<string | null>(null);
 
   // Extra Class Today modal state
   const [extraModalOpen, setExtraModalOpen] = useState(false);
@@ -242,7 +259,7 @@ export function DashboardView({
       });
       return summarizeSubjectAttendance({
         subject,
-        targetPct,
+        targetPct: subject.targetPercentage ?? targetPct,
         remainingToday: remaining.remainingToday,
         remainingSemester: remaining.remainingSemester,
         remainingYear: remaining.remainingYear,
@@ -293,6 +310,70 @@ export function DashboardView({
     setExtraStatus('attended');
     setExtraError(null);
     setExtraModalOpen(true);
+  }
+
+  function openCatchUpModal() {
+    setCatchUpFrom(formatLocalDateKey(addLocalDays(now, -3)));
+    setCatchUpTo(formatLocalDateKey(addLocalDays(now, -1)));
+    setCatchUpStatus('attended');
+    setCatchUpOnlyUnlogged(true);
+    setCatchUpError(null);
+    setCatchUpOpen(true);
+  }
+
+  const catchUpPreviewCount = useMemo(() => {
+    if (!catchUpOpen || !catchUpFrom || !catchUpTo || catchUpFrom > catchUpTo) return 0;
+    try {
+      const workingSet = new Set(profile.workingDays);
+      let cur = parseLocalDateKey(catchUpFrom);
+      const end = parseLocalDateKey(catchUpTo);
+      let total = 0;
+      let guard = 0;
+      while (cur <= end && guard < 62) {
+        if (workingSet.has(cur.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6)) {
+          const dKey = formatLocalDateKey(cur);
+          const dayLogs = semesterLogs.filter((l) => l.date === dKey);
+          const dayItems = getTodaySchedule(slots, subjects, dayLogs, cur);
+          total += catchUpOnlyUnlogged
+            ? dayItems.filter((item) => item.status === null).length
+            : dayItems.filter((item) => item.status !== catchUpStatus).length;
+        }
+        cur = addLocalDays(cur, 1);
+        guard += 1;
+      }
+      return total;
+    } catch {
+      return 0;
+    }
+  }, [
+    catchUpOpen,
+    catchUpFrom,
+    catchUpTo,
+    catchUpOnlyUnlogged,
+    catchUpStatus,
+    profile.workingDays,
+    semesterLogs,
+    slots,
+    subjects,
+  ]);
+
+  async function handleConfirmCatchUp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!onMarkDateRange) return;
+    if (!catchUpFrom || !catchUpTo || catchUpFrom > catchUpTo) {
+      setCatchUpError('End date must be on or after start date.');
+      return;
+    }
+    setCatchUpError(null);
+    setCatchUpBusy(true);
+    try {
+      await onMarkDateRange(catchUpFrom, catchUpTo, catchUpStatus, catchUpOnlyUnlogged);
+      setCatchUpOpen(false);
+    } catch (err) {
+      setCatchUpError(err instanceof Error ? err.message : 'Unable to mark range.');
+    } finally {
+      setCatchUpBusy(false);
+    }
   }
 
   async function handleSaveExtraClass(event: FormEvent<HTMLFormElement>) {
@@ -878,14 +959,26 @@ export function DashboardView({
               </p>
             </div>
             {subjects.length > 0 ? (
-              <button
-                type="button"
-                onClick={openExtraClassModal}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--accent-gold)] transition hover:opacity-90"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Extra Class</span>
-              </button>
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                {onMarkDateRange && slots.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={openCatchUpModal}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--text-primary)] transition hover:border-[var(--primary-border)] hover:text-[var(--primary)]"
+                  >
+                    <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Catch Up</span>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={openExtraClassModal}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--accent-gold)] transition hover:opacity-90"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Extra Class</span>
+                </button>
+              </div>
             ) : null}
           </div>
 
@@ -1287,6 +1380,9 @@ export function DashboardView({
                       </div>
                       <p className="tabular-nums mt-0.5 text-xs text-[var(--text-secondary)]">
                         {item.attended} / {item.total} attended
+                        {item.subject.targetPercentage !== undefined
+                          ? ` • Goal ${item.targetPct}%`
+                          : ''}
                       </p>
                     </div>
                     <span
@@ -1302,7 +1398,11 @@ export function DashboardView({
                       className="h-full rounded-full transition-all duration-500 ease-out"
                       style={{
                         width: `${barPct}%`,
-                        background: getAttendanceBarFill(item.total > 0, item.percentage, targetPct),
+                        background: getAttendanceBarFill(
+                          item.total > 0,
+                          item.percentage,
+                          item.targetPct
+                        ),
                       }}
                     />
                   </div>
@@ -1342,10 +1442,142 @@ export function DashboardView({
 
       <SubjectDetailsModal
         summary={subjectSummaries.find((s) => s.subject.id === selectedSubjectId) ?? null}
-        targetPct={targetPct}
+        targetPct={
+          subjectSummaries.find((s) => s.subject.id === selectedSubjectId)?.targetPct ?? targetPct
+        }
         onClose={() => setSelectedSubjectId(null)}
         onUpdateSubject={onUpdateSubject}
       />
+
+      {/* Bulk Catch Up Past Days Modal */}
+      {catchUpOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Catch Up Past Days"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div className="attendx-card animate-modal-in max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto p-5 sm:space-y-4 sm:p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                Catch Up Past Days
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCatchUpOpen(false)}
+                aria-label="Close catch up dialog"
+                className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Fill attendance across multiple missed days in one tap (working days only).
+            </p>
+            {catchUpError ? (
+              <p
+                role="alert"
+                className="rounded-xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-3 py-2 text-xs font-bold text-[var(--primary)]"
+              >
+                {catchUpError}
+              </p>
+            ) : null}
+            <form onSubmit={handleConfirmCatchUp} className="space-y-3.5">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="catchup-from"
+                    className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    From Date
+                  </label>
+                  <input
+                    id="catchup-from"
+                    type="date"
+                    value={catchUpFrom}
+                    onChange={(e) => setCatchUpFrom(e.target.value)}
+                    className="attendx-input tabular-nums w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="catchup-to"
+                    className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    To Date
+                  </label>
+                  <input
+                    id="catchup-to"
+                    type="date"
+                    value={catchUpTo}
+                    onChange={(e) => setCatchUpTo(e.target.value)}
+                    className="attendx-input tabular-nums w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)]">
+                  Mark classes as
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'attended', label: 'Present' },
+                      { id: 'absent', label: 'Absent' },
+                      { id: 'cancelled', label: 'Cancelled' },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setCatchUpStatus(st.id)}
+                      className={`rounded-xl py-2 text-xs font-bold transition ${
+                        catchUpStatus === st.id
+                          ? 'bg-[var(--primary)] text-white shadow-xs'
+                          : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={catchUpOnlyUnlogged}
+                  onChange={(e) => setCatchUpOnlyUnlogged(e.target.checked)}
+                  className="h-4 w-4 rounded accent-[var(--primary)]"
+                />
+                <span>Only fill unmarked classes (keep existing records)</span>
+              </label>
+
+              <p className="rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]">
+                {catchUpPreviewCount} class(es) will be updated in this range.
+              </p>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setCatchUpOpen(false)}
+                  className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-primary)]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={catchUpBusy || catchUpPreviewCount === 0}
+                  className="attendx-pill-cta px-5 py-2 text-xs font-bold disabled:opacity-60"
+                >
+                  {catchUpBusy ? 'Saving...' : 'Apply to Days'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
 
       {/* Add Extra / Rescheduled Class Modal */}
       {extraModalOpen ? (

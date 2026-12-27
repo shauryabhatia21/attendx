@@ -109,17 +109,18 @@ export function BunkCalculatorCard({
     );
   }, [subjects, selectedSubject]);
 
+  const defaultTargetForScope = selectedSubject?.targetPercentage ?? profile.targetPercentage;
   const activeDraft = manualDraft?.scopeId === selectedSubjectId ? manualDraft : null;
   const attendedInputStr = activeDraft ? activeDraft.attended : String(baseCounts.attended);
   const totalInputStr = activeDraft ? activeDraft.total : String(baseCounts.total);
-  const targetInputStr = targetDraft ?? String(profile.targetPercentage);
+  const targetInputStr = targetDraft ?? String(defaultTargetForScope);
 
   const rawAttended = attendedInputStr.trim() === '' ? 0 : Math.floor(Number(attendedInputStr));
   const rawTotal = totalInputStr.trim() === '' ? 0 : Math.floor(Number(totalInputStr));
   const rawTargetNum =
-    targetInputStr.trim() === '' ? profile.targetPercentage : Number(targetInputStr);
+    targetInputStr.trim() === '' ? defaultTargetForScope : Number(targetInputStr);
   const { safeTarget: parsedTarget, T10 } = normalizeTargetPercentage(
-    Number.isFinite(rawTargetNum) ? rawTargetNum : profile.targetPercentage
+    Number.isFinite(rawTargetNum) ? rawTargetNum : defaultTargetForScope
   );
 
   const countInputError =
@@ -174,6 +175,9 @@ export function BunkCalculatorCard({
         code: selectedSubject.code,
         color: selectedSubject.color,
         ...(selectedSubject.faculty ? { faculty: selectedSubject.faculty } : {}),
+        ...(selectedSubject.targetPercentage !== undefined
+          ? { targetPercentage: selectedSubject.targetPercentage }
+          : {}),
         initialAttended: activeAttended - selectedSubject.loggedAttended,
         initialTotal: activeTotal - selectedSubject.loggedTotal,
       });
@@ -307,6 +311,7 @@ export function BunkCalculatorCard({
               onChange={(e) => {
                 setSelectedSubjectId(e.target.value);
                 setManualDraft(null);
+                setTargetDraft(null);
                 setSaveFeedback(null);
               }}
               className="attendx-input min-w-0 flex-1 rounded-xl px-3 py-2 text-xs font-bold sm:w-56 sm:flex-none"

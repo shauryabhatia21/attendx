@@ -73,6 +73,7 @@ import {
 import type {
   AttendanceRecord,
   AttendanceStatus,
+  AvatarStyleId,
   ProfileUpdateInput,
   ScheduledReminder,
   StudentProfile,
@@ -717,8 +718,8 @@ export function App({
     [uid, repo, pushToast]
   );
 
-  const handleUpdateAvatarColor = useCallback(
-    async (avatarColor: string) => {
+  const handleUpdateProfileFields = useCallback(
+    async (patch: Partial<ProfileUpdateInput>, toastMessage: string) => {
       if (!uid || !profile) return;
       await repo.updateProfile(uid, {
         displayName: profile.displayName,
@@ -735,12 +736,24 @@ export function App({
         ...(profile.academicYearEndDate
           ? { academicYearEndDate: profile.academicYearEndDate }
           : {}),
-        avatarColor,
+        ...(profile.avatarColor ? { avatarColor: profile.avatarColor } : {}),
+        ...(profile.avatarStyle ? { avatarStyle: profile.avatarStyle } : {}),
         onboardingCompleted: profile.onboardingCompleted,
+        ...patch,
       });
-      pushToast('success', 'Avatar updated.');
+      pushToast('success', toastMessage);
     },
     [uid, profile, repo, pushToast]
+  );
+
+  const handleUpdateAvatarColor = useCallback(
+    (avatarColor: string) => handleUpdateProfileFields({ avatarColor }, 'Avatar color updated.'),
+    [handleUpdateProfileFields]
+  );
+
+  const handleUpdateAvatarStyle = useCallback(
+    (avatarStyle: AvatarStyleId) => handleUpdateProfileFields({ avatarStyle }, 'Avatar updated.'),
+    [handleUpdateProfileFields]
   );
 
   const handleSaveSettings = useCallback(
@@ -780,8 +793,13 @@ export function App({
     [pushToast]
   );
 
-  const handleMarkHolidayRange = useCallback(
-    async (fromDate: string, toDate: string): Promise<number> => {
+  const handleMarkDateRange = useCallback(
+    async (
+      fromDate: string,
+      toDate: string,
+      status: AttendanceStatus,
+      onlyUnlogged = true
+    ): Promise<number> => {
       if (!uid || !profile) return 0;
       const workingSet = new Set(profile.workingDays);
       let cur = parseLocalDateKey(fromDate);
@@ -795,15 +813,17 @@ export function App({
           const dateLogs = semesterLogs.filter((l) => l.date === dateKey);
           const items = getTodaySchedule(slots, effectiveSubjects, dateLogs, cur);
           for (const item of items) {
-            if (item.status === null) {
-              await repo.toggleOrSetAttendance({
-                uid,
-                slot: item.slot,
-                subjectName: item.subject.name,
-                date: dateKey,
-                action: 'cancelled',
-              });
-              updatedCount += 1;
+            if (!onlyUnlogged || item.status === null) {
+              if (item.status !== status) {
+                await repo.toggleOrSetAttendance({
+                  uid,
+                  slot: item.slot,
+                  subjectName: item.subject.name,
+                  date: dateKey,
+                  action: status,
+                });
+                updatedCount += 1;
+              }
             }
           }
         }
@@ -811,15 +831,26 @@ export function App({
         guard += 1;
       }
 
+      const label =
+        status === 'attended'
+          ? 'Present'
+          : status === 'absent'
+            ? 'Absent'
+            : 'Cancelled/Holiday';
       pushToast(
-        'info',
+        updatedCount > 0 ? 'success' : 'info',
         updatedCount > 0
-          ? `Marked ${updatedCount} scheduled class(es) as Cancelled/Holiday.`
-          : 'No unlogged classes found in that date range.'
+          ? `Marked ${updatedCount} scheduled class(es) as ${label}.`
+          : 'No matching classes needed updating in that date range.'
       );
       return updatedCount;
     },
     [uid, profile, semesterLogs, slots, effectiveSubjects, repo, pushToast]
+  );
+
+  const handleMarkHolidayRange = useCallback(
+    (fromDate: string, toDate: string) => handleMarkDateRange(fromDate, toDate, 'cancelled', true),
+    [handleMarkDateRange]
   );
 
   const handleExecuteAiAction = useCallback(
@@ -943,6 +974,7 @@ export function App({
       onDismissToast={dismissToast}
       onOpenAiChat={() => setAiChatOpen(true)}
       onUpdateAvatarColor={handleUpdateAvatarColor}
+      onUpdateAvatarStyle={handleUpdateAvatarStyle}
     >
       <div key={activeTab} className="animate-page-enter">
         {activeTab === 'home' ? (
@@ -963,6 +995,7 @@ export function App({
             onOpenBunkCalc={() => setActiveTab('bunk')}
             onOpenHistory={() => setHistoryOpen(true)}
             onUpdateSubject={handleUpdateSubject}
+            onMarkDateRange={handleMarkDateRange}
             isDateSynced={isNetworkSynced}
             loading={dataLoading}
             clock={effectiveClock}

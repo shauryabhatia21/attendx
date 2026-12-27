@@ -1,5 +1,6 @@
 import type {
   AttendanceStatus,
+  AvatarStyleId,
   DayOfWeek,
   ProfileUpdateInput,
   SubjectInput,
@@ -10,6 +11,16 @@ import { parseLocalDateKey } from './timetable';
 
 const TIME_HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+const AVATAR_STYLE_SET = new Set<AvatarStyleId>([
+  'boy-1',
+  'boy-2',
+  'boy-3',
+  'boy-4',
+  'girl-1',
+  'girl-2',
+  'girl-3',
+  'girl-4',
+]);
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/g;
 
@@ -160,6 +171,8 @@ export function validateProfileInput(
 
   const rawAvatarColor = sanitizeText(input.avatarColor ?? '', 16);
   const avatarColor = rawAvatarColor && HEX_COLOR_RE.test(rawAvatarColor) ? rawAvatarColor : undefined;
+  const rawAvatarStyle = sanitizeText(input.avatarStyle ?? '', 16) as AvatarStyleId;
+  const avatarStyle = AVATAR_STYLE_SET.has(rawAvatarStyle) ? rawAvatarStyle : undefined;
 
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
@@ -182,6 +195,7 @@ export function validateProfileInput(
       semesterEndDate,
       ...(academicYearEndDate ? { academicYearEndDate } : {}),
       ...(avatarColor ? { avatarColor } : {}),
+      ...(avatarStyle ? { avatarStyle } : {}),
       ...(typeof input.onboardingCompleted === 'boolean'
         ? { onboardingCompleted: input.onboardingCompleted }
         : {}),
@@ -191,7 +205,15 @@ export function validateProfileInput(
 
 export function validateSubjectInput(
   input: SubjectInput
-): ValidationResult<Required<Omit<SubjectInput, 'faculty'>> & { faculty: string }> {
+): ValidationResult<{
+  name: string;
+  code: string;
+  color: string;
+  faculty: string;
+  targetPercentage?: number;
+  initialAttended: number;
+  initialTotal: number;
+}> {
   const errors: Record<string, string> = {};
 
   const name = sanitizeText(input.name, 80);
@@ -205,6 +227,16 @@ export function validateSubjectInput(
   const color = HEX_COLOR_RE.test(rawColor) ? rawColor : '';
   if (!color) {
     errors.color = 'Color must be a valid 6-digit hex value (e.g. #D7193F).';
+  }
+
+  let targetPercentage: number | undefined;
+  if (input.targetPercentage !== undefined && input.targetPercentage !== null) {
+    const rawTarget = Number(input.targetPercentage);
+    if (!Number.isFinite(rawTarget) || rawTarget < 0 || rawTarget > 100) {
+      errors.targetPercentage = 'Custom subject target must be between 0% and 100%.';
+    } else {
+      targetPercentage = Math.round(rawTarget * 10) / 10;
+    }
   }
 
   const initialAttendedRaw = input.initialAttended ?? 0;
@@ -239,6 +271,7 @@ export function validateSubjectInput(
       code,
       color,
       faculty,
+      ...(targetPercentage !== undefined ? { targetPercentage } : {}),
       initialAttended: initialAttendedRaw,
       initialTotal: initialTotalRaw,
     },
@@ -327,6 +360,8 @@ export function validateUserSettingsInput(
     fcmToken = cleaned || null;
   }
 
+  const cleanTimeZone = sanitizeText(input.timeZone ?? '', 64);
+
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
   }
@@ -347,6 +382,7 @@ export function validateUserSettingsInput(
       mobileLocalEnabled: Boolean(input.mobileLocalEnabled),
       pushEnabled: Boolean(input.pushEnabled),
       fcmToken,
+      ...(cleanTimeZone ? { timeZone: cleanTimeZone } : {}),
     },
   };
 }

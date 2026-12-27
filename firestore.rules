@@ -21,6 +21,7 @@ rules_version = '2';
 //   - semesterEndDate: string (required, YYYY-MM-DD, >= semesterStartDate)
 //   - academicYearEndDate: string (optional, YYYY-MM-DD, >= semesterStartDate)
 //   - avatarColor: string (optional, #RRGGBB)
+//   - avatarStyle: string (optional, boy-1..boy-4 | girl-1..girl-4)
 //   - onboardingCompleted: bool (required)
 //   - createdAt: timestamp (required, immutable)
 //   - updatedAt: timestamp (required, == request.time)
@@ -30,6 +31,7 @@ rules_version = '2';
 //   - code: string (required, 0..24)
 //   - color: string (required, #RRGGBB)
 //   - faculty: string (optional, 0..80)
+//   - targetPercentage: number (optional, 0..100)
 //   - initialAttended: int (required, 0..10000)
 //   - initialTotal: int (required, initialAttended..10000)
 //   - loggedAttended: int (required, >= 0)
@@ -71,6 +73,7 @@ rules_version = '2';
 //   - mobileLocalEnabled: bool (required)
 //   - pushEnabled: bool (required)
 //   - fcmToken: string | null (optional, 0..512)
+//   - timeZone: string (optional, 1..64 IANA timezone)
 //   - updatedAt: timestamp (required, == request.time)
 //
 // ===============================================================
@@ -167,6 +170,7 @@ service cloud.firestore {
           'semesterEndDate',
           'academicYearEndDate',
           'avatarColor',
+          'avatarStyle',
           'onboardingCompleted',
           'createdAt',
           'updatedAt'
@@ -196,6 +200,8 @@ service cloud.firestore {
           || (isValidDateKey(data.academicYearEndDate)
             && data.academicYearEndDate >= data.semesterStartDate))
         && (!('avatarColor' in data) || isValidHexColor(data.avatarColor))
+        && (!('avatarStyle' in data)
+          || data.avatarStyle in ['boy-1', 'boy-2', 'boy-3', 'boy-4', 'girl-1', 'girl-2', 'girl-3', 'girl-4'])
         && data.onboardingCompleted is bool;
     }
 
@@ -216,6 +222,7 @@ service cloud.firestore {
           'code',
           'color',
           'faculty',
+          'targetPercentage',
           'initialAttended',
           'initialTotal',
           'loggedAttended',
@@ -227,6 +234,10 @@ service cloud.firestore {
         && data.code is string && data.code.size() <= 24
         && isValidHexColor(data.color)
         && isOptionalString(data, 'faculty', 80)
+        && (!('targetPercentage' in data)
+          || ((data.targetPercentage is int || data.targetPercentage is float)
+            && data.targetPercentage >= 0
+            && data.targetPercentage <= 100))
         && data.initialAttended is int
         && data.initialAttended >= 0
         && data.initialAttended <= 10000
@@ -332,6 +343,7 @@ service cloud.firestore {
           'mobileLocalEnabled',
           'pushEnabled',
           'fcmToken',
+          'timeZone',
           'updatedAt'
         ])
         && data.theme in ['light', 'dark', 'system']
@@ -350,6 +362,8 @@ service cloud.firestore {
         && (!('fcmToken' in data)
           || data.fcmToken == null
           || (data.fcmToken is string && data.fcmToken.size() <= 512))
+        && (!('timeZone' in data)
+          || (data.timeZone is string && data.timeZone.size() >= 1 && data.timeZone.size() <= 64))
         && data.updatedAt == request.time;
     }
 

@@ -482,7 +482,7 @@ export function answerStudentQuestion(params: {
     });
     return summarizeSubjectAttendance({
       subject,
-      targetPct,
+      targetPct: subject.targetPercentage ?? targetPct,
       remainingToday: rem.remainingToday,
       remainingSemester: rem.remainingSemester,
       remainingYear: rem.remainingYear,

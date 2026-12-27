@@ -41,11 +41,15 @@ describe('validation — validateProfileInput', () => {
   };
 
   it('accepts valid profile data and enforces required AttendX fields', () => {
-    const res = validateProfileInput(validProfile);
+    const res = validateProfileInput({
+      ...validProfile,
+      avatarStyle: 'girl-2',
+    });
     expect(res.ok).toBe(true);
     expect(res.data?.collegeName).toBe('Bennett University');
     expect(res.data?.branch).toBe('Computer Science');
     expect(res.data?.workingDays).toEqual([1, 2, 3, 4, 5]);
+    expect(res.data?.avatarStyle).toBe('girl-2');
 
     const missing = validateProfileInput({
       ...validProfile,
@@ -71,9 +75,20 @@ describe('validation — subjects, slots, and user settings', () => {
       code: 'CS101',
       faculty: 'Dr. Rao',
       color: '#D7193F',
+      targetPercentage: 80,
     });
     expect(subOk.ok).toBe(true);
     expect(subOk.data?.faculty).toBe('Dr. Rao');
+    expect(subOk.data?.targetPercentage).toBe(80);
+
+    const subBadTarget = validateSubjectInput({
+      name: 'Programming',
+      code: 'CS101',
+      color: '#D7193F',
+      targetPercentage: 110,
+    });
+    expect(subBadTarget.ok).toBe(false);
+    expect(subBadTarget.errors.targetPercentage).toBeDefined();
 
     const subBad = validateSubjectInput({
       name: '',
@@ -118,8 +133,10 @@ describe('validation — subjects, slots, and user settings', () => {
       mobileLocalEnabled: true,
       pushEnabled: false,
       fcmToken: null,
+      timeZone: 'Asia/Kolkata',
     });
     expect(ok.ok).toBe(true);
+    expect(ok.data?.timeZone).toBe('Asia/Kolkata');
 
     const bad = validateUserSettingsInput({
       theme: 'dark',

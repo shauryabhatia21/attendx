@@ -1,6 +1,7 @@
 import type { UseAuthState } from '../hooks/useAuth';
 import type {
   AttendanceStatus,
+  AvatarStyleId,
   DayOfWeek,
   ThemeMode,
   TimetableSlot,
@@ -60,15 +61,7 @@ export const AVATAR_COLORS = [
   '#57534E',
 ] as const;
 
-export type AvatarStyleId =
-  | 'boy-1'
-  | 'boy-2'
-  | 'boy-3'
-  | 'boy-4'
-  | 'girl-1'
-  | 'girl-2'
-  | 'girl-3'
-  | 'girl-4';
+export type { AvatarStyleId };
 
 export interface CharacterAvatarSpec {
   id: AvatarStyleId;

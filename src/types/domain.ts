@@ -6,6 +6,16 @@ export type AttendanceStatus = 'attended' | 'absent' | 'cancelled';
 
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
+export type AvatarStyleId =
+  | 'boy-1'
+  | 'boy-2'
+  | 'boy-3'
+  | 'boy-4'
+  | 'girl-1'
+  | 'girl-2'
+  | 'girl-3'
+  | 'girl-4';
+
 export interface StudentProfile {
   uid: string;
   role: UserRole;
@@ -23,6 +33,7 @@ export interface StudentProfile {
   semesterEndDate: string;
   academicYearEndDate?: string;
   avatarColor?: string;
+  avatarStyle?: AvatarStyleId;
   onboardingCompleted: boolean;
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -42,6 +53,7 @@ export interface ProfileUpdateInput {
   semesterEndDate: string;
   academicYearEndDate?: string;
   avatarColor?: string;
+  avatarStyle?: AvatarStyleId;
   onboardingCompleted?: boolean;
 }
 
@@ -51,6 +63,7 @@ export interface Subject {
   code: string;
   color: string;
   faculty?: string;
+  targetPercentage?: number;
   initialAttended: number;
   initialTotal: number;
   loggedAttended: number;
@@ -64,6 +77,7 @@ export interface SubjectInput {
   code: string;
   color: string;
   faculty?: string;
+  targetPercentage?: number;
   initialAttended?: number;
   initialTotal?: number;
 }
@@ -116,6 +130,7 @@ export interface UserSettings {
   mobileLocalEnabled: boolean;
   pushEnabled: boolean;
   fcmToken?: string | null;
+  timeZone?: string;
   updatedAt?: unknown;
 }
 
