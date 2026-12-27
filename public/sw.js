@@ -1,9 +1,7 @@
-/* AttendX PWA Service Worker — offline shell & immutable static asset caching */
-const SHELL_CACHE = 'attendx-shell-v2';
-const ASSET_CACHE = 'attendx-assets-v2';
+/* AttendX PWA Service Worker — safe network-first navigation & verified static asset cache */
+const SHELL_CACHE = 'attendx-shell-v3';
+const ASSET_CACHE = 'attendx-assets-v3';
 const PRECACHE_URLS = [
-  '/',
-  '/index.html',
   '/manifest.webmanifest',
   '/health.json',
   '/assets/attendx-emblem.svg',
@@ -19,6 +17,15 @@ function isCacheableStaticAsset(url) {
     url.pathname === '/manifest.webmanifest' ||
     /\.(?:js|css|woff2?|svg|png)$/i.test(url.pathname)
   );
+}
+
+function isExpectedAssetMime(url, contentType) {
+  const ct = (contentType || '').toLowerCase();
+  if (!ct) return true;
+  if (url.pathname.endsWith('.js')) return ct.includes('javascript') || ct.includes('ecmascript');
+  if (url.pathname.endsWith('.css')) return ct.includes('text/css');
+  if (ct.includes('text/html')) return false;
+  return true;
 }
 
 self.addEventListener('install', (event) => {
@@ -72,17 +79,19 @@ self.addEventListener('fetch', (event) => {
   if (isCacheableStaticAsset(url)) {
     event.respondWith(
       caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
+        if (cached && isExpectedAssetMime(url, cached.headers.get('content-type'))) {
+          return cached;
+        }
+        return fetch(request)
           .then((response) => {
-            if (response.ok) {
+            const ct = response.headers.get('content-type');
+            if (response.ok && isExpectedAssetMime(url, ct)) {
               const copy = response.clone();
               caches.open(ASSET_CACHE).then((c) => c.put(request, copy)).catch(() => {});
             }
             return response;
           })
           .catch(() => cached || Response.error());
-
-        return cached || networkFetch;
       })
     );
   }

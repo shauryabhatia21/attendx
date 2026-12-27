@@ -6,11 +6,19 @@ import type {
   ThemeMode,
   TimetableSlot,
 } from '../types/domain';
-import type { createAttendanceRepo, DetailedHealthCheckResult } from '../services/firebase';
+import type {
+  createAttendanceRepo,
+  DetailedHealthCheckResult,
+  OtpBackendHealthStatus,
+  OtpClientService,
+  LoginActivityEvent,
+  TrackedUserAccount,
+} from '../services/firebase';
 
 export type AttendanceRepo = ReturnType<typeof createAttendanceRepo>;
+export type { DetailedHealthCheckResult };
 
-export type AppTab = 'home' | 'timetable' | 'bunk' | 'analytics' | 'settings';
+export type AppTab = 'home' | 'timetable' | 'bunk' | 'analytics' | 'backend' | 'settings';
 
 export interface ToastMessage {
   id: string;
@@ -25,6 +33,12 @@ export interface AppDependencies {
   authHook?: () => UseAuthState;
   clock?: () => Date;
   checkHealth?: (options?: { timeoutMs?: number }) => Promise<DetailedHealthCheckResult>;
+  otpClient?: OtpClientService;
+  checkOtpHealth?: () => Promise<OtpBackendHealthStatus>;
+  adminTracking?: {
+    users: TrackedUserAccount[];
+    events: LoginActivityEvent[];
+  };
   initialTab?: AppTab;
   initialTheme?: ThemeMode;
 }
@@ -76,14 +90,14 @@ export interface CharacterAvatarSpec {
   shirtTrim: string;
   lipColor?: string;
   hairVariant:
-    | 'crop-fade'
-    | 'tousled'
-    | 'cap'
-    | 'curly-taper'
-    | 'sleek-bob'
-    | 'long-wavy'
-    | 'top-bun'
-    | 'high-ponytail';
+  | 'crop-fade'
+  | 'tousled'
+  | 'cap'
+  | 'curly-taper'
+  | 'sleek-bob'
+  | 'long-wavy'
+  | 'top-bun'
+  | 'high-ponytail';
   hasBeard?: boolean;
   hasGlasses?: boolean;
   glassesTone?: string;

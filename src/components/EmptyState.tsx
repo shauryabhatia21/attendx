@@ -10,9 +10,8 @@ interface EmptyStateProps {
 export function EmptyState({ title, description, action, compact = false }: EmptyStateProps) {
   return (
     <div
-      className={`attendx-card animate-fade-slide flex flex-col items-center justify-center text-center ${
-        compact ? 'px-4 py-5 sm:px-5 sm:py-7' : 'px-5 py-9 sm:px-6 sm:py-10'
-      }`}
+      className={`attendx-card animate-fade-slide flex flex-col items-center justify-center text-center ${compact ? 'px-4 py-5 sm:px-5 sm:py-7' : 'px-5 py-9 sm:px-6 sm:py-10'
+        }`}
     >
       <div className={compact ? 'mb-2.5 w-28 sm:mb-3 sm:w-36' : 'mb-4 w-44 sm:w-48'}>
         {/* Theme-adaptive calendar illustration (harmonizes in both Light & Dark themes) */}

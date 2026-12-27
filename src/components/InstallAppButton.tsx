@@ -83,11 +83,10 @@ export function InstallAppButton({ compactOnMobile = false }: InstallAppButtonPr
         className="attendx-download-pill group font-display shrink-0 whitespace-nowrap"
       >
         <span
-          className={`attendx-download-inner gap-1.5 text-[11px] font-bold tracking-[-0.01em] sm:text-xs ${
-            compactOnMobile
-              ? 'p-1 min-[360px]:py-1 min-[360px]:pr-2.5 min-[360px]:pl-1 sm:py-1 sm:pr-3.5 sm:pl-1.5'
-              : 'py-1 pr-3 pl-1 sm:py-1.5 sm:pr-4 sm:pl-1.5'
-          }`}
+          className={`attendx-download-inner gap-1.5 text-[11px] font-bold tracking-[-0.01em] sm:text-xs ${compactOnMobile
+            ? 'p-1 min-[390px]:py-1 min-[390px]:pr-2.5 min-[390px]:pl-1 sm:py-1 sm:pr-3.5 sm:pl-1.5'
+            : 'py-1 pr-3 pl-1 sm:py-1.5 sm:pr-4 sm:pl-1.5'
+            }`}
         >
           <span
             aria-hidden="true"
@@ -96,9 +95,8 @@ export function InstallAppButton({ compactOnMobile = false }: InstallAppButtonPr
             <Download className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
           </span>
           <span
-            className={`text-[var(--text-primary)] transition-colors group-hover:text-white ${
-              compactOnMobile ? 'hidden min-[360px]:inline' : ''
-            }`}
+            className={`text-[var(--text-primary)] transition-colors group-hover:text-white ${compactOnMobile ? 'hidden min-[390px]:inline' : ''
+              }`}
           >
             Download
           </span>
@@ -107,89 +105,89 @@ export function InstallAppButton({ compactOnMobile = false }: InstallAppButtonPr
 
       {actionSheetOpen && typeof document !== 'undefined'
         ? createPortal(
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Install AttendX"
-              onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                  setActionSheetOpen(false);
-                }
-              }}
-              className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
-            >
-              <div className="attendx-card animate-modal-in max-h-[90dvh] w-full max-w-sm space-y-4 overflow-y-auto p-5 sm:p-6">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <AttendXLogo size={42} className="shrink-0" />
-                    <div>
-                      <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-                        Get AttendX App
-                      </h2>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Fast Home Screen launch &amp; auto updates
-                      </p>
-                    </div>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Install AttendX"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                setActionSheetOpen(false);
+              }
+            }}
+            className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          >
+            <div className="attendx-card animate-modal-in max-h-[90dvh] w-full max-w-sm space-y-4 overflow-y-auto p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <AttendXLogo size={42} className="shrink-0" />
+                  <div>
+                    <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                      Get AttendX App
+                    </h2>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Fast Home Screen launch &amp; auto updates
+                    </p>
                   </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActionSheetOpen(false)}
+                  aria-label="Close install dialog"
+                  className="rounded-lg p-1.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {hostedHttpsUrl && !isSecureContext ? (
+                  <a
+                    href={hostedHttpsUrl}
+                    className="attendx-pill-cta flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>Install App Now</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                ) : typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
                   <button
                     type="button"
-                    onClick={() => setActionSheetOpen(false)}
-                    aria-label="Close install dialog"
-                    className="rounded-lg p-1.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)]"
+                    onClick={() => {
+                      void navigator
+                        .share({
+                          title: 'AttendX',
+                          url: window.location.origin,
+                        })
+                        .then(() => setActionSheetOpen(false))
+                        .catch(() => { });
+                    }}
+                    className="attendx-pill-cta flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold"
                   >
-                    <X className="h-4 w-4" aria-hidden="true" />
+                    <Share className="h-4 w-4" aria-hidden="true" />
+                    <span>Add to Home Screen</span>
                   </button>
-                </div>
-
-                <div className="space-y-2.5">
-                  {hostedHttpsUrl && !isSecureContext ? (
-                    <a
-                      href={hostedHttpsUrl}
-                      className="attendx-pill-cta flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold"
-                    >
-                      <Download className="h-4 w-4" aria-hidden="true" />
-                      <span>Install App Now</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  ) : typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void navigator
-                          .share({
-                            title: 'AttendX',
-                            url: window.location.origin,
-                          })
-                          .then(() => setActionSheetOpen(false))
-                          .catch(() => {});
-                      }}
-                      className="attendx-pill-cta flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold"
-                    >
-                      <Share className="h-4 w-4" aria-hidden="true" />
-                      <span>Add to Home Screen</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void promptInstall().finally(() => setActionSheetOpen(false));
-                      }}
-                      className="attendx-pill-cta flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold"
-                    >
-                      <Download className="h-4 w-4" aria-hidden="true" />
-                      <span>Install Shortcut</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--status-safe)]">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Instant setup • No Play Store required</span>
-                </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void promptInstall().finally(() => setActionSheetOpen(false));
+                    }}
+                    className="attendx-pill-cta flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>Install Shortcut</span>
+                  </button>
+                )}
               </div>
-            </div>,
-            document.body
-          )
+
+              <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--status-safe)]">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Instant setup • No Play Store required</span>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
         : null}
     </>
   );

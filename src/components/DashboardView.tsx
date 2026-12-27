@@ -863,7 +863,7 @@ export function DashboardView({
                     ? classTiming.next.subject.name
                     : 'No more classes scheduled'}
               </p>
-              <p className="tabular-nums mt-0.5 truncate text-xs font-medium text-[var(--text-secondary)]">
+              <p className="tabular-nums mt-0.5 text-xs leading-snug font-medium text-[var(--text-secondary)]">
                 {classTiming.current
                   ? `${
                       classTiming.current.slot.room ? `${classTiming.current.slot.room} • ` : ''
@@ -942,8 +942,8 @@ export function DashboardView({
         style={{ '--stagger': 2 } as CSSProperties}
       >
         <div className="space-y-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
                   Mark Attendance
@@ -954,12 +954,12 @@ export function DashboardView({
                   </span>
                 ) : null}
               </div>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                 Tap Present, Absent, or Cancelled — saved automatically.
               </p>
             </div>
             {subjects.length > 0 ? (
-              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 {onMarkDateRange && slots.length > 0 ? (
                   <button
                     type="button"
@@ -982,11 +982,11 @@ export function DashboardView({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:justify-start sm:gap-2">
             <button
               type="button"
               onClick={() => onSelectDateKey(todayKey)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-bold transition-all sm:px-3.5 sm:text-xs ${
                 isViewingToday
                   ? 'bg-[var(--primary)] text-white shadow-xs'
                   : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -997,7 +997,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onSelectDateKey(yesterdayKey)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-bold transition-all sm:px-3.5 sm:text-xs ${
                 isViewingYesterday
                   ? 'bg-[var(--primary)] text-white shadow-xs'
                   : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -1005,21 +1005,21 @@ export function DashboardView({
             >
               Yesterday
             </button>
-            <div className="flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] px-1.5 py-1">
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] px-1 py-0.5 sm:flex-none sm:justify-start sm:gap-1 sm:px-1.5 sm:py-1">
               <button
                 type="button"
                 aria-label="Previous day"
                 onClick={() => onSelectDateKey(formatLocalDateKey(addLocalDays(selectedDate, -1)))}
-                className="rounded-full p-1 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                className="shrink-0 rounded-full p-1 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               >
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <label
                 htmlFor="schedule-date-picker"
-                className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+                className="relative inline-flex min-w-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 py-0.5 text-[11px] font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)] sm:gap-1.5 sm:px-2 sm:text-xs"
               >
-                <CalendarDays className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
-                <span>{selectedDayDisplay}</span>
+                <CalendarDays className="h-3 w-3 shrink-0 text-[var(--primary)] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                <span className="truncate">{selectedDayDisplay}</span>
                 <input
                   id="schedule-date-picker"
                   type="date"
@@ -1035,7 +1035,7 @@ export function DashboardView({
                 type="button"
                 aria-label="Next day"
                 onClick={() => onSelectDateKey(formatLocalDateKey(addLocalDays(selectedDate, 1)))}
-                className="rounded-full p-1 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                className="shrink-0 rounded-full p-1 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               >
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

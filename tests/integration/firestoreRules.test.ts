@@ -233,4 +233,57 @@ describe('firestore.rules — AttendX security, isolation, RBAC, and validation'
       setDoc(doc(aliceDb, 'users', 'alice', 'settings', 'default'), validSettings({ theme: 'neon' }))
     );
   });
+
+  it('tracks accountDirectory & loginEvents with strict student isolation and admin-only directory reads', async () => {
+    const aliceDb = asDb(testEnv.authenticatedContext('alice'));
+    const bobDb = asDb(testEnv.authenticatedContext('bob'));
+    const adminDb = asDb(testEnv.authenticatedContext('admin_user', { role: 'admin' }));
+
+    const aliceDirDoc = {
+      uid: 'alice',
+      email: 'alice@college.edu',
+      displayName: 'Alice',
+      authProvider: 'email_otp',
+      role: 'student',
+      emailVerified: true,
+      lastLoginStatus: 'verified',
+      onboardingCompleted: false,
+      loginCount: 1,
+      firstLoginAt: '2026-12-27T10:00:00.000Z',
+      lastLoginAt: '2026-12-27T10:00:00.000Z',
+      lastPlatform: 'web',
+      updatedAt: '2026-12-27T10:00:00.000Z',
+    };
+
+    const aliceEventDoc = {
+      uid: 'alice',
+      email: 'alice@college.edu',
+      displayName: 'Alice',
+      authProvider: 'email_otp',
+      eventType: 'otp_verified',
+      platform: 'web',
+      createdAt: '2026-12-27T10:00:00.000Z',
+    };
+
+    await assertSucceeds(setDoc(doc(aliceDb, 'accountDirectory', 'alice'), aliceDirDoc));
+    await assertSucceeds(getDoc(doc(aliceDb, 'accountDirectory', 'alice')));
+    await assertSucceeds(setDoc(doc(aliceDb, 'loginEvents', 'evt_alice_1'), aliceEventDoc));
+
+    // Students cannot read other students' accountDirectory or loginEvents
+    await assertFails(getDoc(doc(bobDb, 'accountDirectory', 'alice')));
+    await assertFails(getDoc(doc(bobDb, 'loginEvents', 'evt_alice_1')));
+
+    // Students cannot escalate role to admin or spoof another uid on loginEvents
+    await assertFails(
+      setDoc(doc(aliceDb, 'accountDirectory', 'alice'), { ...aliceDirDoc, role: 'admin' })
+    );
+    await assertFails(
+      setDoc(doc(bobDb, 'loginEvents', 'evt_spoof'), { ...aliceEventDoc, uid: 'alice' })
+    );
+    await assertFails(deleteDoc(doc(aliceDb, 'loginEvents', 'evt_alice_1')));
+
+    // Admin custom claim can inspect tracked accounts and login activity
+    await assertSucceeds(getDoc(doc(adminDb, 'accountDirectory', 'alice')));
+    await assertSucceeds(getDoc(doc(adminDb, 'loginEvents', 'evt_alice_1')));
+  });
 });

@@ -5,7 +5,7 @@ import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
-import { getAttendanceBarFill, type AttendanceRepo } from '../../src/components/uiTypes';
+import { AVATAR_COLORS, getAttendanceBarFill, type AttendanceRepo } from '../../src/components/uiTypes';
 import type { UseAuthState } from '../../src/hooks/useAuth';
 import { __resetPwaInstallForTest } from '../../src/hooks/usePwaInstall';
 import { DEFAULT_USER_SETTINGS } from '../../src/services/firebase/attendanceRepo';
@@ -1080,11 +1080,16 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
       );
     });
 
-    await user.click(within(avatarMenu).getByRole('button', { name: /Avatar color #3451D1/i }));
+    const targetAvatarColor = AVATAR_COLORS[4];
+    await user.click(
+      within(avatarMenu).getByRole('button', {
+        name: new RegExp(`Avatar color ${targetAvatarColor}`, 'i'),
+      })
+    );
     await waitFor(() => {
       expect(repo.updateProfile).toHaveBeenCalledWith(
         'user-1',
-        expect.objectContaining({ avatarColor: '#3451D1' })
+        expect.objectContaining({ avatarColor: targetAvatarColor })
       );
     });
 

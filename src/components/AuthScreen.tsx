@@ -366,6 +366,12 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
                 </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
+
+              {mode !== 'reset' ? (
+                <p className="text-center text-[11px] font-medium text-[var(--text-secondary)]">
+                  6-digit Email OTP verification applies to email sign-in &amp; sign-up.
+                </p>
+              ) : null}
             </form>
 
             {mode === 'reset' ? (

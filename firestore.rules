@@ -436,5 +436,120 @@ service cloud.firestore {
         allow delete: if isOwnerOrAdmin(userId) && settingsId == 'default';
       }
     }
+
+    function isValidAccountDirectory(userId, data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'authProvider',
+          'role',
+          'emailVerified',
+          'lastLoginStatus',
+          'onboardingCompleted',
+          'loginCount',
+          'firstLoginAt',
+          'lastLoginAt',
+          'lastPlatform',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'authProvider',
+          'role',
+          'emailVerified',
+          'otpVerifiedAt',
+          'lastLoginStatus',
+          'onboardingCompleted',
+          'collegeName',
+          'course',
+          'semesterLabel',
+          'loginCount',
+          'firstLoginAt',
+          'lastLoginAt',
+          'lastPlatform',
+          'userAgentSummary',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && isNonEmptyString(data.email, 254)
+        && isNonEmptyString(data.displayName, 100)
+        && data.authProvider in ['email_otp', 'google']
+        && data.role in ['student', 'admin']
+        && data.emailVerified is bool
+        && data.lastLoginStatus in ['verified', 'otp_pending']
+        && data.onboardingCompleted is bool
+        && data.loginCount is int
+        && data.loginCount >= 1
+        && data.loginCount <= 1000000
+        && isNonEmptyString(data.firstLoginAt, 64)
+        && isNonEmptyString(data.lastLoginAt, 64)
+        && isNonEmptyString(data.updatedAt, 64)
+        && data.lastPlatform in ['web', 'android', 'ios']
+        && isOptionalString(data, 'otpVerifiedAt', 64)
+        && isOptionalString(data, 'collegeName', 120)
+        && isOptionalString(data, 'course', 100)
+        && isOptionalString(data, 'semesterLabel', 40)
+        && isOptionalString(data, 'userAgentSummary', 120);
+    }
+
+    function isValidLoginEvent(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'authProvider',
+          'eventType',
+          'platform',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'authProvider',
+          'eventType',
+          'platform',
+          'userAgentSummary',
+          'createdAt'
+        ])
+        && isNonEmptyString(data.uid, 128)
+        && isNonEmptyString(data.email, 254)
+        && isNonEmptyString(data.displayName, 100)
+        && data.authProvider in ['email_otp', 'google']
+        && data.eventType in ['signup_otp_pending', 'login_otp_pending', 'otp_verified', 'google_login']
+        && data.platform in ['web', 'android', 'ios']
+        && isNonEmptyString(data.createdAt, 64)
+        && isOptionalString(data, 'userAgentSummary', 120);
+    }
+
+    match /accountDirectory/{userId} {
+      allow read: if isOwnerOrAdmin(userId);
+
+      allow create: if isOwner(userId)
+        && (request.resource.data.role == 'student' || isAdmin())
+        && isValidAccountDirectory(userId, request.resource.data);
+
+      allow update: if ((isOwner(userId)
+          && (request.resource.data.role == resource.data.role || isAdmin()))
+          || isAdmin())
+        && isValidAccountDirectory(userId, request.resource.data)
+        && request.resource.data.firstLoginAt == resource.data.firstLoginAt;
+
+      allow delete: if isOwnerOrAdmin(userId);
+    }
+
+    match /loginEvents/{eventId} {
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.uid == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && request.resource.data.uid == request.auth.uid
+        && isValidLoginEvent(request.resource.data);
+
+      allow update, delete: if isAdmin();
+    }
   }
 }

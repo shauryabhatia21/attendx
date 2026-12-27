@@ -9,11 +9,31 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'firebase-core': ['firebase/app', 'firebase/auth', 'firebase/app-check', 'firebase/messaging'],
-          'firebase-firestore': ['firebase/firestore'],
-          icons: ['lucide-react'],
-          vendor: ['react', 'react-dom'],
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('firebase/firestore') || id.includes('@firebase/firestore')) {
+              return 'firebase-firestore';
+            }
+            if (
+              id.includes('firebase/app') ||
+              id.includes('@firebase/app') ||
+              id.includes('firebase/auth') ||
+              id.includes('@firebase/auth') ||
+              id.includes('firebase/app-check') ||
+              id.includes('@firebase/app-check') ||
+              id.includes('firebase/messaging') ||
+              id.includes('@firebase/messaging')
+            ) {
+              return 'firebase-core';
+            }
+            if (id.includes('lucide-react')) {
+              return 'icons';
+            }
+            if (id.includes('/react/') || id.includes('\\react\\') || id.includes('react-dom')) {
+              return 'vendor';
+            }
+          }
+          return undefined;
         },
       },
     },

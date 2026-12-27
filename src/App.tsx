@@ -1,30 +1,94 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
+import { AnalyticsView } from './components/AnalyticsView';
 import { AppShell } from './components/AppShell';
 import { AttendXLogo, BrandFooter } from './components/AttendXLogo';
 import { AuthScreen } from './components/AuthScreen';
+import { BunkCalculatorCard } from './components/BunkCalculatorCard';
 import { DashboardView } from './components/DashboardView';
 import { OnboardingWizard } from './components/OnboardingWizard';
+import { OtpVerificationScreen } from './components/OtpVerificationScreen';
+import { SettingsView } from './components/SettingsView';
 import { SkeletonCard } from './components/SkeletonCard';
+import { TimetableView } from './components/TimetableView';
 
-const AnalyticsView = lazy(() =>
-  import('./components/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+function lazyModalWithRetry<P extends object>(
+  loader: () => Promise<{ default: ComponentType<P> }>
+) {
+  return lazy(() =>
+    loader().catch(async () => {
+      await new Promise((r) => setTimeout(r, 250));
+      return loader();
+    })
+  );
+}
+
+const BackendDashboardView = lazyModalWithRetry(() =>
+  import('./components/BackendDashboardView').then((m) => ({ default: m.BackendDashboardView }))
 );
-const BunkCalculatorCard = lazy(() =>
-  import('./components/BunkCalculatorCard').then((m) => ({ default: m.BunkCalculatorCard }))
-);
-const AiChatbotModal = lazy(() =>
+const AiChatbotModal = lazyModalWithRetry(() =>
   import('./components/AiChatbotModal').then((m) => ({ default: m.AiChatbotModal }))
 );
-const HistoryView = lazy(() =>
+const HistoryView = lazyModalWithRetry(() =>
   import('./components/HistoryView').then((m) => ({ default: m.HistoryView }))
 );
-const SettingsView = lazy(() =>
-  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
-);
-const TimetableView = lazy(() =>
-  import('./components/TimetableView').then((m) => ({ default: m.TimetableView }))
-);
+
+class ViewErrorBoundary extends Component<
+  { fallbackTitle?: string; onReset?: () => void; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="attendx-card space-y-3 p-6 text-center">
+          <p className="font-display text-base font-extrabold text-[var(--text-primary)]">
+            {this.props.fallbackTitle ?? 'Something needs a quick refresh'}
+          </p>
+          <p className="text-xs text-[var(--text-secondary)]">
+            A new update was just published. Reload to view this screen cleanly.
+          </p>
+          <div className="flex justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ hasError: false });
+                this.props.onReset?.();
+              }}
+              className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-primary)]"
+            >
+              Try Again
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="attendx-pill-cta px-4 py-2 text-xs font-bold"
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 import {
   SUBJECT_COLORS,
   type AppDependencies,
@@ -49,26 +113,35 @@ import {
   DEFAULT_USER_SETTINGS,
   addSubject,
   addTimetableSlot,
+  checkOtpBackendHealth,
   checkSystemHealth,
   deleteAllUserData,
   deleteSubject,
   deleteTimetableSlot,
+  deleteTrackedUserDirectoryEntry,
   exportAllUserData,
   fetchAttendanceHistoryPage,
   resetSemesterData,
   saveOnboardingSetup,
   saveUserSettings,
+  subscribeAdminLoginEvents,
+  subscribeAdminUserDirectory,
   subscribeAttendanceLogsByDate,
   subscribeProfile,
   subscribeSemesterAttendanceLogs,
   subscribeSettings,
   subscribeSubjects,
   subscribeTimetable,
+  syncTrackedProfileMetadata,
   toggleOrSetAttendance,
   updateProfile,
   updateSubject,
   updateTimetableSlot,
+  type DetailedHealthCheckResult,
+  type LoginActivityEvent,
   type OnboardingSetupInput,
+  type OtpBackendHealthStatus,
+  type TrackedUserAccount,
 } from './services/firebase';
 import type {
   AttendanceRecord,
@@ -183,6 +256,8 @@ export function App({
   authHook = useAuth,
   clock,
   checkHealth = checkSystemHealth,
+  checkOtpHealth = checkOtpBackendHealth,
+  adminTracking,
   initialTab = 'home',
   initialTheme,
 }: AppDependencies = {}) {
@@ -205,6 +280,24 @@ export function App({
     ...DEFAULT_USER_SETTINGS,
     ...(initialTheme ? { theme: initialTheme } : {}),
   });
+
+  const [trackedUsers, setTrackedUsers] = useState<TrackedUserAccount[]>(
+    adminTracking?.users ?? []
+  );
+  const [loginEvents, setLoginEvents] = useState<LoginActivityEvent[]>(
+    adminTracking?.events ?? []
+  );
+  const [adminTrackingLoading, setAdminTrackingLoading] = useState<boolean>(false);
+  const [adminTrackingError, setAdminTrackingError] = useState<string | null>(null);
+  const [adminSystemHealth, setAdminSystemHealth] = useState<DetailedHealthCheckResult | null>(
+    null
+  );
+  const [adminOtpHealth, setAdminOtpHealth] = useState<OtpBackendHealthStatus | null>(null);
+  const [adminCheckingHealth, setAdminCheckingHealth] = useState<boolean>(false);
+
+  const isAdminUser = Boolean(auth.isAdmin || profile?.role === 'admin');
+  const effectiveActiveTab: AppTab =
+    activeTab === 'backend' && !isAdminUser ? 'home' : activeTab;
 
   const { theme, isDark, setTheme } = useTheme(uid ? settings.theme : initialTheme);
 
@@ -342,6 +435,73 @@ export function App({
       unsubSettings();
     };
   }, [uid, repo, pushToast]);
+
+  const refreshAdminDiagnostics = useCallback(async () => {
+    setAdminCheckingHealth(true);
+    try {
+      const [sysResult, otpResult] = await Promise.all([
+        checkHealth({ timeoutMs: 4000 }).catch(() => null),
+        checkOtpHealth().catch(() => null),
+      ]);
+      if (sysResult) setAdminSystemHealth(sysResult);
+      if (otpResult) setAdminOtpHealth(otpResult);
+    } finally {
+      setAdminCheckingHealth(false);
+    }
+  }, [checkHealth, checkOtpHealth]);
+
+  useEffect(() => {
+    if (!uid || auth.otpRequired || !isAdminUser) {
+      if (!adminTracking) {
+        setTrackedUsers([]);
+        setLoginEvents([]);
+      }
+      setAdminTrackingLoading(false);
+      setAdminTrackingError(null);
+      return;
+    }
+
+    if (adminTracking) {
+      setTrackedUsers(adminTracking.users);
+      setLoginEvents(adminTracking.events);
+      setAdminTrackingLoading(false);
+      return;
+    }
+
+    setAdminTrackingLoading(true);
+    setAdminTrackingError(null);
+
+    const unsubUsers = subscribeAdminUserDirectory(
+      (users) => {
+        setTrackedUsers(users);
+        setAdminTrackingLoading(false);
+      },
+      (err) => {
+        setAdminTrackingLoading(false);
+        setAdminTrackingError(err.message);
+      }
+    );
+
+    const unsubEvents = subscribeAdminLoginEvents(
+      (events) => {
+        setLoginEvents(events);
+      },
+      (err) => {
+        setAdminTrackingError(err.message);
+      }
+    );
+
+    return () => {
+      unsubUsers();
+      unsubEvents();
+    };
+  }, [uid, auth.otpRequired, isAdminUser, adminTracking]);
+
+  useEffect(() => {
+    if (isAdminUser && effectiveActiveTab === 'backend' && !auth.otpRequired) {
+      void refreshAdminDiagnostics();
+    }
+  }, [isAdminUser, effectiveActiveTab, auth.otpRequired, refreshAdminDiagnostics]);
 
   useEffect(() => {
     if (!uid) {
@@ -627,6 +787,14 @@ export function App({
         ...payload,
         settings: { ...DEFAULT_USER_SETTINGS, theme },
       });
+      void syncTrackedProfileMetadata({
+        uid: payload.uid,
+        displayName: payload.profile.displayName,
+        collegeName: payload.profile.collegeName,
+        course: payload.profile.course,
+        semesterLabel: payload.profile.semesterLabel,
+        onboardingCompleted: true,
+      }).catch(() => {});
       pushToast('success', 'Welcome to AttendX! Your timetable is ready.');
     },
     [repo, theme, pushToast]
@@ -713,6 +881,13 @@ export function App({
     async (input: ProfileUpdateInput) => {
       if (!uid) return;
       await repo.updateProfile(uid, input);
+      void syncTrackedProfileMetadata({
+        uid,
+        displayName: input.displayName,
+        collegeName: input.collegeName,
+        course: input.course,
+        semesterLabel: input.semesterLabel,
+      }).catch(() => {});
       pushToast('success', 'Profile & target updated.');
     },
     [uid, repo, pushToast]
@@ -782,6 +957,7 @@ export function App({
 
   const handleDeleteAccount = useCallback(async () => {
     if (!uid) return;
+    await deleteTrackedUserDirectoryEntry(uid).catch(() => {});
     await repo.deleteAllUserData(uid);
     await auth.deleteAuthUser();
   }, [uid, repo, auth]);
@@ -917,13 +1093,34 @@ export function App({
     return <AuthScreen auth={auth} isDark={isDark} onToggleTheme={handleThemeToggle} />;
   }
 
+  if (auth.otpRequired) {
+    return (
+      <OtpVerificationScreen
+        email={auth.user.email ?? ''}
+        displayName={auth.user.displayName}
+        mode={auth.otpMode ?? 'signin'}
+        sending={Boolean(auth.otpSending)}
+        verifying={Boolean(auth.otpVerifying)}
+        challenge={auth.otpChallenge ?? null}
+        error={auth.otpError ?? null}
+        onSendOtp={() => (auth.sendLoginOtp ? auth.sendLoginOtp() : Promise.resolve())}
+        onVerifyOtp={(otp) =>
+          auth.verifyLoginOtp ? auth.verifyLoginOtp(otp) : Promise.resolve()
+        }
+        onCancel={() => auth.signOut()}
+        onClearError={() => auth.clearOtpError?.()}
+      />
+    );
+  }
+
   const isProfileLoading = Boolean(uid) && (profileLoading || profileLoadedUid !== uid);
 
   if (isProfileLoading) {
     return (
       <AppShell
         profile={null}
-        activeTab={activeTab}
+        isAdmin={isAdminUser}
+        activeTab={effectiveActiveTab}
         onSelectTab={setActiveTab}
         onSignOut={() => void auth.signOut()}
         authBusy={auth.busy}
@@ -962,7 +1159,8 @@ export function App({
   return (
     <AppShell
       profile={profile}
-      activeTab={activeTab}
+      isAdmin={isAdminUser}
+      activeTab={effectiveActiveTab}
       onSelectTab={setActiveTab}
       onSignOut={() => void auth.signOut()}
       authBusy={auth.busy}
@@ -976,41 +1174,38 @@ export function App({
       onUpdateAvatarColor={handleUpdateAvatarColor}
       onUpdateAvatarStyle={handleUpdateAvatarStyle}
     >
-      <div key={activeTab} className="animate-page-enter">
-        {activeTab === 'home' ? (
-          <DashboardView
-            profile={profile}
-            subjects={effectiveSubjects}
-            slots={slots}
-            semesterLogs={semesterLogs}
-            todayLogs={effectiveTodayLogs}
-            selectedDateLogs={effectiveSelectedDateLogs}
-            selectedDateKey={selectedDateKey}
-            onSelectDateKey={setSelectedDateKey}
-            onToggleAttendance={handleToggleAttendance}
-            onUndoLastAttendance={handleUndoLastAttendance}
-            canUndo={undoStack.length > 0}
-            onOpenTimetable={() => setActiveTab('timetable')}
-            onOpenAnalytics={() => setActiveTab('analytics')}
-            onOpenBunkCalc={() => setActiveTab('bunk')}
-            onOpenHistory={() => setHistoryOpen(true)}
-            onUpdateSubject={handleUpdateSubject}
-            onMarkDateRange={handleMarkDateRange}
-            isDateSynced={isNetworkSynced}
-            loading={dataLoading}
-            clock={effectiveClock}
-          />
-        ) : null}
+      <ViewErrorBoundary
+        key={effectiveActiveTab}
+        fallbackTitle="Unable to display this tab"
+        onReset={() => setActiveTab('home')}
+      >
+        <div className="animate-page-enter">
+          {effectiveActiveTab === 'home' ? (
+            <DashboardView
+              profile={profile}
+              subjects={effectiveSubjects}
+              slots={slots}
+              semesterLogs={semesterLogs}
+              todayLogs={effectiveTodayLogs}
+              selectedDateLogs={effectiveSelectedDateLogs}
+              selectedDateKey={selectedDateKey}
+              onSelectDateKey={setSelectedDateKey}
+              onToggleAttendance={handleToggleAttendance}
+              onUndoLastAttendance={handleUndoLastAttendance}
+              canUndo={undoStack.length > 0}
+              onOpenTimetable={() => setActiveTab('timetable')}
+              onOpenAnalytics={() => setActiveTab('analytics')}
+              onOpenBunkCalc={() => setActiveTab('bunk')}
+              onOpenHistory={() => setHistoryOpen(true)}
+              onUpdateSubject={handleUpdateSubject}
+              onMarkDateRange={handleMarkDateRange}
+              isDateSynced={isNetworkSynced}
+              loading={dataLoading}
+              clock={effectiveClock}
+            />
+          ) : null}
 
-        {activeTab === 'timetable' ? (
-          <Suspense
-            fallback={
-              <div className="space-y-6">
-                <SkeletonCard variant="subject" count={3} />
-                <SkeletonCard variant="schedule" count={4} />
-              </div>
-            }
-          >
+          {effectiveActiveTab === 'timetable' ? (
             <TimetableView
               profile={profile}
               subjects={effectiveSubjects}
@@ -1025,11 +1220,9 @@ export function App({
               onMarkHolidayRange={handleMarkHolidayRange}
               clock={effectiveClock}
             />
-          </Suspense>
-        ) : null}
+          ) : null}
 
-        {activeTab === 'bunk' ? (
-          <Suspense fallback={<SkeletonCard variant="bunk" />}>
+          {effectiveActiveTab === 'bunk' ? (
             <BunkCalculatorCard
               profile={profile}
               subjects={effectiveSubjects}
@@ -1038,11 +1231,9 @@ export function App({
               onUpdateSubject={handleUpdateSubject}
               clock={effectiveClock}
             />
-          </Suspense>
-        ) : null}
+          ) : null}
 
-        {activeTab === 'analytics' ? (
-          <Suspense fallback={<SkeletonCard variant="analytics" />}>
+          {effectiveActiveTab === 'analytics' ? (
             <AnalyticsView
               profile={profile}
               subjects={effectiveSubjects}
@@ -1053,11 +1244,24 @@ export function App({
               onUpdateSubject={handleUpdateSubject}
               clock={effectiveClock}
             />
-          </Suspense>
-        ) : null}
+          ) : null}
 
-        {activeTab === 'settings' ? (
-          <Suspense fallback={<SkeletonCard variant="subject" count={3} />}>
+          {isAdminUser && effectiveActiveTab === 'backend' ? (
+            <Suspense fallback={<SkeletonCard variant="analytics" />}>
+              <BackendDashboardView
+                trackedUsers={trackedUsers}
+                loginEvents={loginEvents}
+                loading={adminTrackingLoading}
+                error={adminTrackingError}
+                systemHealth={adminSystemHealth}
+                checkingHealth={adminCheckingHealth}
+                otpHealth={adminOtpHealth}
+                onRefreshDiagnostics={() => void refreshAdminDiagnostics()}
+              />
+            </Suspense>
+          ) : null}
+
+          {effectiveActiveTab === 'settings' ? (
             <SettingsView
               profile={profile}
               isAdmin={Boolean(auth.isAdmin || profile.role === 'admin')}
@@ -1081,41 +1285,45 @@ export function App({
               onSignOut={() => void auth.signOut()}
               checkHealth={checkHealth}
             />
-          </Suspense>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      </ViewErrorBoundary>
 
       {historyOpen ? (
-        <Suspense fallback={null}>
-          <HistoryView
-            open={historyOpen}
-            onClose={() => setHistoryOpen(false)}
-            uid={uid}
-            subjects={effectiveSubjects}
-            fetchHistoryPage={repo.fetchAttendanceHistoryPage}
-            onUpdateLogStatus={handleHistoryInlineUpdate}
-            onNotifyError={handleNotifyError}
-          />
-        </Suspense>
+        <ViewErrorBoundary onReset={() => setHistoryOpen(false)}>
+          <Suspense fallback={null}>
+            <HistoryView
+              open={historyOpen}
+              onClose={() => setHistoryOpen(false)}
+              uid={uid}
+              subjects={effectiveSubjects}
+              fetchHistoryPage={repo.fetchAttendanceHistoryPage}
+              onUpdateLogStatus={handleHistoryInlineUpdate}
+              onNotifyError={handleNotifyError}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
       ) : null}
 
       {aiChatOpen ? (
-        <Suspense fallback={null}>
-          <AiChatbotModal
-            open={aiChatOpen}
-            onClose={() => setAiChatOpen(false)}
-            uid={uid}
-            fetchDatabase={repo.exportAllUserData}
-            fallbackData={{
-              profile,
-              subjects: effectiveSubjects,
-              slots,
-              logs: semesterLogs,
-            }}
-            onExecuteAction={handleExecuteAiAction}
-            clock={effectiveClock}
-          />
-        </Suspense>
+        <ViewErrorBoundary onReset={() => setAiChatOpen(false)}>
+          <Suspense fallback={null}>
+            <AiChatbotModal
+              open={aiChatOpen}
+              onClose={() => setAiChatOpen(false)}
+              uid={uid}
+              fetchDatabase={repo.exportAllUserData}
+              fallbackData={{
+                profile,
+                subjects: effectiveSubjects,
+                slots,
+                logs: semesterLogs,
+              }}
+              onExecuteAction={handleExecuteAiAction}
+              clock={effectiveClock}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
       ) : null}
     </AppShell>
   );

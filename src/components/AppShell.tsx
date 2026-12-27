@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Database,
   Home,
   LayoutDashboard,
   LogOut,
@@ -30,6 +31,7 @@ import {
 
 interface AppShellProps {
   profile: StudentProfile | null;
+  isAdmin?: boolean;
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
   onSignOut: () => void;
@@ -52,16 +54,15 @@ const DESKTOP_NAV: ReadonlyArray<{
   mobileLabel: string;
   icon: typeof LayoutDashboard;
   mobileIcon: typeof Home;
+  adminOnly?: boolean;
 }> = [
-  { id: 'home', label: 'Dashboard', mobileLabel: 'Home', icon: LayoutDashboard, mobileIcon: Home },
-  { id: 'bunk', label: 'Safe Bunk', mobileLabel: 'Safe Bunk', icon: Calculator, mobileIcon: Calculator },
-  { id: 'timetable', label: 'Timetable', mobileLabel: 'Timetable', icon: CalendarDays, mobileIcon: CalendarDays },
-  { id: 'analytics', label: 'Analytics', mobileLabel: 'Analytics', icon: BarChart3, mobileIcon: BarChart3 },
-  { id: 'settings', label: 'Settings', mobileLabel: 'Settings', icon: Settings, mobileIcon: Settings },
-];
-
-// Bottom taskbar omits Settings so it lives inside the top-right Avatar (SB) menu.
-const MOBILE_NAV = DESKTOP_NAV.filter((item) => item.id !== 'settings');
+    { id: 'home', label: 'Dashboard', mobileLabel: 'Home', icon: LayoutDashboard, mobileIcon: Home },
+    { id: 'bunk', label: 'Safe Bunk', mobileLabel: 'Safe Bunk', icon: Calculator, mobileIcon: Calculator },
+    { id: 'timetable', label: 'Timetable', mobileLabel: 'Timetable', icon: CalendarDays, mobileIcon: CalendarDays },
+    { id: 'analytics', label: 'Analytics', mobileLabel: 'Analytics', icon: BarChart3, mobileIcon: BarChart3 },
+    { id: 'backend', label: 'Backend', mobileLabel: 'Backend', icon: Database, mobileIcon: Database, adminOnly: true },
+    { id: 'settings', label: 'Settings', mobileLabel: 'Settings', icon: Settings, mobileIcon: Settings },
+  ];
 
 function avatarStyleStorageKey(uid: string): string {
   return `attendx_avatar_style_${uid}`;
@@ -91,6 +92,7 @@ function saveStoredAvatarStyle(uid: string, style: AvatarStyleId): void {
 
 export function AppShell({
   profile,
+  isAdmin = false,
   activeTab,
   onSelectTab,
   onSignOut,
@@ -107,8 +109,11 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const firstName = profile?.displayName?.trim().split(/\s+/)[0] || 'Student';
+  const visibleDesktopNav = DESKTOP_NAV.filter((item) => !item.adminOnly || isAdmin);
+  // Bottom taskbar omits Settings so it lives inside the top-right Avatar (SB) menu.
+  const visibleMobileNav = visibleDesktopNav.filter((item) => item.id !== 'settings');
   const activeTabTitle =
-    DESKTOP_NAV.find((item) => item.id === activeTab)?.label ?? 'Dashboard';
+    visibleDesktopNav.find((item) => item.id === activeTab)?.label ?? 'Dashboard';
 
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [avatarStyleOverride, setAvatarStyleOverride] = useState<{
@@ -203,7 +208,7 @@ export function AppShell({
           </div>
 
           <nav aria-label="Primary navigation" className="space-y-1.5">
-            {DESKTOP_NAV.map((item) => {
+            {visibleDesktopNav.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
@@ -212,16 +217,14 @@ export function AppShell({
                   type="button"
                   onClick={() => onSelectTab(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`font-display group relative flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm tracking-[-0.01em] transition-all duration-200 ${
-                    isActive
-                      ? 'bg-gradient-to-r from-[#D7193F] to-[#E51D45] font-bold text-white shadow-lg shadow-[#D7193F]/30'
-                      : 'font-medium text-neutral-400 hover:bg-white/[0.07] hover:text-white'
-                  }`}
+                  className={`font-display group relative flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm tracking-[-0.01em] transition-all duration-200 ${isActive
+                    ? 'bg-gradient-to-r from-[#D7193F] to-[#E51D45] font-bold text-white shadow-lg shadow-[#D7193F]/30'
+                    : 'font-medium text-neutral-400 hover:bg-white/[0.07] hover:text-white'
+                    }`}
                 >
                   <Icon
-                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                      isActive ? 'animate-icon-spring scale-105' : 'group-hover:translate-x-0.5'
-                    }`}
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isActive ? 'animate-icon-spring scale-105' : 'group-hover:translate-x-0.5'
+                      }`}
                     aria-hidden="true"
                   />
                   <span>{item.label}</span>
@@ -265,14 +268,14 @@ export function AppShell({
       </aside>
 
       {/* Main Content Area (no z-index trap so z-50 modals cleanly cover fixed navbars) */}
-      <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col pb-28 lg:pb-0">
         {/* Top Bar (Desktop header & Mobile greeting bar) */}
         <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-xl">
-          <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-4.5 lg:px-8">
-            {/* Mobile Title (Avoid clipping user name on narrow phones) */}
-            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5 lg:hidden">
-              <AttendXLogo size={30} className="shrink-0 sm:h-[34px] sm:w-[34px]" />
-              <h1 className="font-display text-[16px] leading-tight font-extrabold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
+          <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-1.5 px-3 py-2.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-4.5 lg:px-8">
+            {/* Mobile Title (Single-line compact greeting without wrapping or ellipsis truncation) */}
+            <div className="flex min-w-0 items-center gap-2 lg:hidden">
+              <AttendXLogo size={28} className="shrink-0 sm:h-[34px] sm:w-[34px]" />
+              <h1 className="font-display whitespace-nowrap text-[14.5px] leading-tight font-extrabold tracking-tight text-[var(--text-primary)] min-[400px]:text-[17px] sm:text-[19px]">
                 {activeTab === 'home' && profile ? `Hi, ${firstName}` : activeTabTitle}
               </h1>
             </div>
@@ -290,7 +293,7 @@ export function AppShell({
             </div>
 
             {/* Right Controls: Download + Theme Toggle Pill + Profile Avatar */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
               <InstallAppButton compactOnMobile />
 
               <div
@@ -303,11 +306,10 @@ export function AppShell({
                   onClick={() => onToggleTheme('light')}
                   aria-label="Switch to Light theme"
                   aria-pressed={!isDark}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
-                    !isDark
-                      ? 'bg-[var(--primary)] text-white shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${!isDark
+                    ? 'bg-[var(--primary)] text-white shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
                 >
                   <Sun className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Light</span>
@@ -317,11 +319,10 @@ export function AppShell({
                   onClick={() => onToggleTheme('dark')}
                   aria-label="Switch to Dark theme"
                   aria-pressed={isDark}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
-                    isDark
-                      ? 'bg-[var(--primary)] text-white shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${isDark
+                    ? 'bg-[var(--primary)] text-white shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
                 >
                   <Moon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Dark</span>
@@ -337,11 +338,10 @@ export function AppShell({
                     aria-haspopup="menu"
                     aria-expanded={avatarMenuOpen}
                     aria-label={`Account and avatar menu for ${profile.displayName}`}
-                    className={`flex items-center gap-2 rounded-full border p-0.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 sm:py-1 sm:pr-3 sm:pl-1 ${
-                      avatarMenuOpen || activeTab === 'settings'
-                        ? 'border-[var(--primary-border)] bg-[var(--bg-surface)] ring-2 ring-[var(--primary)]/25'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
-                    }`}
+                    className={`flex items-center gap-2 rounded-full border p-0.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 sm:py-1 sm:pr-3 sm:pl-1 ${avatarMenuOpen || activeTab === 'settings'
+                      ? 'border-[var(--primary-border)] bg-[var(--bg-surface)] ring-2 ring-[var(--primary)]/25'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
+                      }`}
                   >
                     <ProfileAvatarBadge
                       color={activeAvatarColor}
@@ -394,11 +394,10 @@ export function AppShell({
                                 onClick={() => void handleSelectAvatarStyle(opt.id)}
                                 aria-pressed={isSelected}
                                 aria-label={opt.accessibleLabel}
-                                className={`flex items-center justify-center rounded-full p-1 transition-all active:scale-95 ${
-                                  isSelected
-                                    ? 'bg-[var(--primary-soft)] ring-2 ring-[var(--primary)] shadow-xs'
-                                    : 'hover:bg-[var(--bg-subtle)]'
-                                }`}
+                                className={`flex items-center justify-center rounded-full p-1 transition-all active:scale-95 ${isSelected
+                                  ? 'bg-[var(--primary-soft)] ring-2 ring-[var(--primary)] shadow-xs'
+                                  : 'hover:bg-[var(--bg-subtle)]'
+                                  }`}
                               >
                                 <ProfileAvatarBadge
                                   color={activeAvatarColor}
@@ -425,11 +424,10 @@ export function AppShell({
                                 onClick={() => void handleSelectAvatarColor(hex)}
                                 aria-pressed={isSelected}
                                 aria-label={`Avatar color ${hex}`}
-                                className={`flex h-6 w-6 items-center justify-center rounded-full border border-white/25 transition-transform hover:scale-110 ${
-                                  isSelected
-                                    ? 'ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-surface)]'
-                                    : ''
-                                }`}
+                                className={`flex h-6 w-6 items-center justify-center rounded-full border border-white/25 transition-transform hover:scale-110 ${isSelected
+                                  ? 'ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-surface)]'
+                                  : ''
+                                  }`}
                                 style={{ backgroundColor: hex }}
                               >
                                 {isSelected ? (
@@ -449,11 +447,10 @@ export function AppShell({
                             setAvatarMenuOpen(false);
                             onSelectTab('settings');
                           }}
-                          className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left transition ${
-                            activeTab === 'settings'
-                              ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                              : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
-                          }`}
+                          className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left transition ${activeTab === 'settings'
+                            ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                            : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                            }`}
                         >
                           <span className="flex items-center gap-2.5">
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--primary)]">
@@ -617,9 +614,10 @@ export function AppShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/96 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden"
+        className={`fixed inset-x-0 bottom-0 z-30 grid ${visibleMobileNav.length >= 5 ? 'grid-cols-5' : 'grid-cols-4'
+          } border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/96 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden`}
       >
-        {MOBILE_NAV.map((item) => {
+        {visibleMobileNav.map((item) => {
           const Icon = item.mobileIcon;
           const isActive = activeTab === item.id;
           return (
@@ -628,16 +626,14 @@ export function AppShell({
               type="button"
               onClick={() => onSelectTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`font-display relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-[10.5px] leading-tight tracking-[-0.01em] transition-all duration-200 sm:text-[11px] ${
-                isActive
-                  ? 'font-bold text-[var(--primary)]'
-                  : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+              className={`font-display relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-[10.5px] leading-tight tracking-[-0.01em] transition-all duration-200 sm:text-[11px] ${isActive
+                ? 'font-bold text-[var(--primary)]'
+                : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
             >
               <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  isActive ? 'bg-[var(--primary-soft)] shadow-xs' : ''
-                }`}
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-[var(--primary-soft)] shadow-xs' : ''
+                  }`}
               >
                 <Icon
                   className={`h-[18px] w-[18px] ${isActive ? 'animate-icon-spring' : ''}`}

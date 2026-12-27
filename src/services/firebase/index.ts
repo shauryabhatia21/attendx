@@ -64,3 +64,33 @@ export {
   checkSystemHealth,
   type DetailedHealthCheckResult,
 } from './healthService';
+
+export {
+  checkOtpBackendHealth,
+  clearVerifiedOtpSession,
+  defaultOtpClientService,
+  getSignInKey,
+  readVerifiedOtpSession,
+  saveVerifiedOtpSession,
+  sendEmailOtpRequest,
+  verifyEmailOtpRequest,
+  type OtpBackendHealthStatus,
+  type OtpChallengeState,
+  type OtpClientService,
+  type OtpFlowMode,
+  type VerifiedOtpSessionRecord,
+} from './otpService';
+
+export {
+  deleteTrackedUserDirectoryEntry,
+  recordAuthActivity,
+  subscribeAdminLoginEvents,
+  subscribeAdminUserDirectory,
+  syncTrackedProfileMetadata,
+  type ClientPlatform,
+  type LoginActivityEvent,
+  type TrackedAuthProvider,
+  type TrackedLoginEventType,
+  type TrackedLoginStatus,
+  type TrackedUserAccount,
+} from './trackingRepo';
