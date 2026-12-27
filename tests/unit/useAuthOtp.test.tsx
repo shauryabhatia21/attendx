@@ -263,47 +263,43 @@ describe('useAuth Email OTP & Login Tracking state machine', () => {
     );
   });
 
-  it('uses free Firebase Email Verification link for any email when only Resend sandbox is active', async () => {
-    let verified = false;
-    const newStudent = {
+  it('enforces the 6-digit OTP gate whenever OTP backend is configured (never swaps to link verification)', async () => {
+    const newStudent = makeFirebaseUser({
       uid: 'u_new_student',
       email: 'friend@bennett.edu.in',
-      displayName: 'Friend',
-      get emailVerified() {
-        return verified;
-      },
-      isAnonymous: false,
-      metadata: { lastSignInTime: 'signup-1' } as User['metadata'],
-      providerData: [{ providerId: 'password' }] as User['providerData'],
-      getIdToken: vi.fn(async () => 'firebase-id-token'),
-      getIdTokenResult: vi.fn(async () => ({
-        claims: { role: 'student' },
-        signInProvider: 'password',
-      })) as unknown as User['getIdTokenResult'],
-    } as unknown as User;
+      provider: 'password',
+      lastSignInTime: 'signup-1',
+    });
 
     mocks.mockSignUpWithEmail.mockImplementation(async () => {
       mocks.emitAuth(newStudent);
       return newStudent;
     });
-    mocks.mockReloadFirebaseUser.mockImplementation(async () => {
-      verified = true;
-      return newStudent;
-    });
 
-    const sandboxOtpClient: OtpClientService = {
+    const configuredOtpClient: OtpClientService = {
       getSignInKey: (u) => u.metadata?.lastSignInTime ?? 'default',
       readVerifiedSession: () => null,
       saveVerifiedSession: vi.fn(),
       clearVerifiedSession: vi.fn(),
-      sendOtp: vi.fn(),
-      verifyOtp: vi.fn(),
+      sendOtp: vi.fn(async (_t, mode) => ({
+        challengeToken: 'v1.chal.sig',
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+        cooldownSeconds: 25,
+        maskedEmail: 'fr***@bennett.edu.in',
+        sentAtMs: Date.now(),
+        mode,
+      })),
+      verifyOtp: vi.fn(async () => ({
+        verifiedAt: '2026-12-27T17:00:00.000Z',
+        proofToken: 'v1.proof.sig',
+        email: 'friend@bennett.edu.in',
+      })),
       checkBackendHealth: vi.fn(async () => ({
         ok: true,
         configured: true,
-        universalDelivery: false,
-        provider: 'resend' as const,
-        hasResendKey: true,
+        universalDelivery: true,
+        provider: 'gmail-smtp' as const,
+        hasResendKey: false,
         hasSigningSecret: true,
         hasProjectId: true,
         fromEmailConfigured: true,
@@ -311,7 +307,7 @@ describe('useAuth Email OTP & Login Tracking state machine', () => {
       })),
     };
 
-    const { result } = renderHook(() => useAuth(sandboxOtpClient));
+    const { result } = renderHook(() => useAuth(configuredOtpClient));
     act(() => {
       mocks.emitAuth(null);
     });
@@ -322,22 +318,10 @@ describe('useAuth Email OTP & Login Tracking state machine', () => {
     });
 
     expect(result.current.otpRequired).toBe(true);
-    expect(result.current.otpChannel).toBe('firebase-link');
-
+    expect(result.current.otpMode).toBe('signup');
     await act(async () => {
-      await result.current.sendVerificationLink?.();
+      await result.current.sendLoginOtp?.();
     });
-    expect(mocks.mockSendFirebaseEmailVerification).toHaveBeenCalledWith(newStudent);
-
-    await act(async () => {
-      await result.current.checkVerificationLink?.();
-    });
-    expect(result.current.otpRequired).toBe(false);
-    expect(sandboxOtpClient.saveVerifiedSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        uid: 'u_new_student',
-        email: 'friend@bennett.edu.in',
-      })
-    );
+    expect(configuredOtpClient.sendOtp).toHaveBeenCalledWith('firebase-id-token', 'signup');
   });
 });

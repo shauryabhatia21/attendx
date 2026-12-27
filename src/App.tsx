@@ -1120,8 +1120,6 @@ export function App({
         email={auth.user.email ?? ''}
         displayName={auth.user.displayName}
         mode={auth.otpMode ?? 'signin'}
-        channel={auth.otpChannel ?? 'code'}
-        linkSent={Boolean(auth.firebaseLinkSent)}
         sending={Boolean(auth.otpSending)}
         verifying={Boolean(auth.otpVerifying)}
         challenge={auth.otpChallenge ?? null}
@@ -1129,12 +1127,6 @@ export function App({
         onSendOtp={() => (auth.sendLoginOtp ? auth.sendLoginOtp() : Promise.resolve())}
         onVerifyOtp={(otp) =>
           auth.verifyLoginOtp ? auth.verifyLoginOtp(otp) : Promise.resolve()
-        }
-        onSendVerificationLink={() =>
-          auth.sendVerificationLink ? auth.sendVerificationLink() : Promise.resolve()
-        }
-        onCheckVerificationLink={() =>
-          auth.checkVerificationLink ? auth.checkVerificationLink() : Promise.resolve()
         }
         onCancel={() => auth.signOut()}
         onClearError={() => auth.clearOtpError?.()}

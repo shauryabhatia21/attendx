@@ -12,9 +12,7 @@ import {
   mapAuthErrorMessage,
   readStoredAdminSession,
   recordAuthActivity,
-  reloadFirebaseUser,
   saveStoredAdminSession,
-  sendFirebaseEmailVerification,
   sendPasswordReset,
   signInWithEmail,
   signInWithGoogle,
@@ -29,8 +27,6 @@ import {
   type OtpFlowMode,
 } from '../services/firebase';
 
-export type OtpVerificationChannel = 'code' | 'firebase-link';
-
 export interface UseAuthState {
   user: User | null;
   isAdmin: boolean;
@@ -39,8 +35,6 @@ export interface UseAuthState {
   configured: boolean;
   error: string | null;
   otpRequired?: boolean;
-  otpChannel?: OtpVerificationChannel;
-  firebaseLinkSent?: boolean;
   otpMode?: OtpFlowMode;
   otpChallenge?: OtpChallengeState | null;
   otpSending?: boolean;
@@ -56,8 +50,6 @@ export interface UseAuthState {
   clearError: () => void;
   sendLoginOtp?: () => Promise<void>;
   verifyLoginOtp?: (otp: string) => Promise<void>;
-  sendVerificationLink?: () => Promise<void>;
-  checkVerificationLink?: () => Promise<void>;
   clearOtpError?: () => void;
 }
 
@@ -129,8 +121,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
   const [error, setError] = useState<string | null>(null);
 
   const [otpRequired, setOtpRequired] = useState<boolean>(false);
-  const [otpChannel, setOtpChannel] = useState<OtpVerificationChannel>('code');
-  const [firebaseLinkSent, setFirebaseLinkSent] = useState<boolean>(false);
   const [otpMode, setOtpMode] = useState<OtpFlowMode>('signin');
   const [otpChallenge, setOtpChallenge] = useState<OtpChallengeState | null>(null);
   const [otpSending, setOtpSending] = useState<boolean>(false);
@@ -140,22 +130,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
   const forceFreshOtpForEmailRef = useRef<string | null>(null);
   const authActionInFlightRef = useRef<boolean>(false);
 
-  const resolveEmailVerificationRequirement = useCallback(
-    async (
-      targetUser: User
-    ): Promise<{ needsOtp: boolean; channel: OtpVerificationChannel }> => {
-      const health = await otpClient.checkBackendHealth().catch(() => null);
-      if (health?.configured && health.universalDelivery !== false) {
-        return { needsOtp: true, channel: 'code' };
-      }
-      if (!targetUser.emailVerified) {
-        return { needsOtp: true, channel: 'firebase-link' };
-      }
-      return { needsOtp: false, channel: 'code' };
-    },
-    [otpClient]
-  );
-
   const evaluateUserSession = useCallback(
     async (
       nextUser: User | null
@@ -163,7 +137,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
       resolvedUser: User | null;
       admin: boolean;
       needsOtp: boolean;
-      channel: OtpVerificationChannel;
     }> => {
       if (!nextUser) {
         const storedAdmin = readStoredAdminSession();
@@ -174,12 +147,11 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
               resolvedUser: buildFallbackAdminUser(storedAdmin),
               admin: true,
               needsOtp: false,
-              channel: 'code',
             };
           }
           clearStoredAdminSession();
         }
-        return { resolvedUser: null, admin: false, needsOtp: false, channel: 'code' };
+        return { resolvedUser: null, admin: false, needsOtp: false };
       }
 
       let admin = false;
@@ -230,7 +202,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
       }
 
       if (admin || signInProvider !== 'password') {
-        return { resolvedUser: nextUser, admin, needsOtp: false, channel: 'code' };
+        return { resolvedUser: nextUser, admin, needsOtp: false };
       }
 
       const existing = otpClient.readVerifiedSession(
@@ -238,18 +210,17 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         otpClient.getSignInKey(nextUser)
       );
       if (forceFreshOtpForEmailRef.current !== normalizedEmail && existing) {
-        return { resolvedUser: nextUser, admin: false, needsOtp: false, channel: 'code' };
+        return { resolvedUser: nextUser, admin: false, needsOtp: false };
       }
 
-      const requirement = await resolveEmailVerificationRequirement(nextUser);
+      const health = await otpClient.checkBackendHealth().catch(() => null);
       return {
         resolvedUser: nextUser,
         admin: false,
-        needsOtp: requirement.needsOtp,
-        channel: requirement.channel,
+        needsOtp: Boolean(health?.configured),
       };
     },
-    [otpClient, resolveEmailVerificationRequirement]
+    [otpClient]
   );
 
   useEffect(() => {
@@ -283,21 +254,18 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         if (authActionInFlightRef.current) {
           return;
         }
-        void evaluateUserSession(nextUser).then(({ resolvedUser, admin, needsOtp, channel }) => {
+        void evaluateUserSession(nextUser).then(({ resolvedUser, admin, needsOtp }) => {
           if (!mounted || authActionInFlightRef.current) return;
           if (!resolvedUser) {
             setUser(null);
             setIsAdmin(false);
             setOtpRequired(false);
-            setOtpChannel('code');
-            setFirebaseLinkSent(false);
             setOtpChallenge(null);
             setOtpError(null);
             setLoading(false);
             return;
           }
           setIsAdmin(admin);
-          setOtpChannel(channel);
           setOtpRequired(needsOtp);
           setUser(resolvedUser);
           setLoading(false);
@@ -329,8 +297,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
       setError(null);
       setOtpError(null);
       setOtpChallenge(null);
-      setFirebaseLinkSent(false);
-      setOtpChannel('code');
       setOtpMode('signin');
       setBusy(true);
       authActionInFlightRef.current = true;
@@ -391,7 +357,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
             forceFreshOtpForEmailRef.current = null;
             otpClient.clearVerifiedSession(signedInUser.uid);
             setOtpRequired(false);
-            setOtpChannel('code');
             setIsAdmin(true);
             setUser(signedInUser);
             void recordAuthActivity({
@@ -405,14 +370,13 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
             return signedInUser;
           }
 
-          const requirement = await resolveEmailVerificationRequirement(signedInUser);
-          const otpActive = requirement.needsOtp;
+          const health = await otpClient.checkBackendHealth().catch(() => null);
+          const otpActive = Boolean(health?.configured);
           otpClient.clearVerifiedSession(signedInUser.uid);
           if (!otpActive) {
             forceFreshOtpForEmailRef.current = null;
           }
           setIsAdmin(false);
-          setOtpChannel(requirement.channel);
           setOtpRequired(otpActive);
           setUser(signedInUser);
           void recordAuthActivity({
@@ -445,7 +409,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
           forceFreshOtpForEmailRef.current = null;
           const activeUser = firebaseAdminUser ?? buildFallbackAdminUser(adminSession);
           setOtpRequired(false);
-          setOtpChannel('code');
           setIsAdmin(true);
           setUser(activeUser);
 
@@ -472,7 +435,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         setBusy(false);
       }
     },
-    [otpClient, resolveEmailVerificationRequirement]
+    [otpClient]
   );
 
   const signUp = useCallback(
@@ -480,8 +443,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
       setError(null);
       setOtpError(null);
       setOtpChallenge(null);
-      setFirebaseLinkSent(false);
-      setOtpChannel('code');
       setOtpMode('signup');
       setBusy(true);
       authActionInFlightRef.current = true;
@@ -496,14 +457,13 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
           password,
           displayName?.trim() || created.displayName
         );
-        const requirement = await resolveEmailVerificationRequirement(created);
-        const otpActive = requirement.needsOtp;
+        const health = await otpClient.checkBackendHealth().catch(() => null);
+        const otpActive = Boolean(health?.configured);
         otpClient.clearVerifiedSession(created.uid);
         if (!otpActive) {
           forceFreshOtpForEmailRef.current = null;
         }
         setIsAdmin(false);
-        setOtpChannel(requirement.channel);
         setOtpRequired(otpActive);
         setUser(created);
         void recordAuthActivity({
@@ -523,15 +483,13 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         setBusy(false);
       }
     },
-    [otpClient, resolveEmailVerificationRequirement]
+    [otpClient]
   );
 
   const signInGoogle = useCallback(async (): Promise<User> => {
     setError(null);
     setOtpError(null);
     setOtpChallenge(null);
-    setFirebaseLinkSent(false);
-    setOtpChannel('code');
     forceFreshOtpForEmailRef.current = null;
     clearStoredAdminSession();
     setBusy(true);
@@ -584,66 +542,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
     }
   }, []);
 
-  const sendVerificationLink = useCallback(async (): Promise<void> => {
-    if (!user || !user.email) {
-      setOtpError('No active email account found for verification.');
-      return;
-    }
-    setOtpError(null);
-    setOtpSending(true);
-    try {
-      await sendFirebaseEmailVerification(user);
-      setFirebaseLinkSent(true);
-    } catch (err) {
-      setOtpError(mapAuthErrorMessage(err));
-    } finally {
-      setOtpSending(false);
-    }
-  }, [user]);
-
-  const checkVerificationLink = useCallback(async (): Promise<void> => {
-    if (!user) {
-      setOtpError('No active email session found.');
-      return;
-    }
-    setOtpError(null);
-    setOtpVerifying(true);
-    try {
-      const refreshed = await reloadFirebaseUser(user);
-      if (refreshed?.emailVerified) {
-        const verifiedAt = new Date().toISOString();
-        forceFreshOtpForEmailRef.current = null;
-        otpClient.saveVerifiedSession({
-          uid: refreshed.uid,
-          email: refreshed.email || user.email || '',
-          signInKey: otpClient.getSignInKey(refreshed),
-          verifiedAt,
-          proofToken: `firebase-verified:${verifiedAt}`,
-        });
-        setOtpRequired(false);
-        setOtpChallenge(null);
-        setFirebaseLinkSent(false);
-        void recordAuthActivity({
-          uid: refreshed.uid,
-          email: refreshed.email || user.email || '',
-          displayName: refreshed.displayName,
-          authProvider: 'email_otp',
-          eventType: 'otp_verified',
-          isAdmin,
-          verifiedAt,
-        }).catch(() => {});
-      } else {
-        setOtpError(
-          `Your email (${user.email}) is not verified yet. Open the verification email in your inbox, click the link, then tap Check Verification & Continue.`
-        );
-      }
-    } catch (err) {
-      setOtpError(mapAuthErrorMessage(err));
-    } finally {
-      setOtpVerifying(false);
-    }
-  }, [user, otpClient, isAdmin]);
-
   const sendLoginOtp = useCallback(async (): Promise<void> => {
     if (!user || !user.email) {
       setOtpError('No active email account found for OTP verification.');
@@ -652,41 +550,17 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
     setOtpError(null);
     setOtpSending(true);
     try {
-      if (otpChannel === 'firebase-link') {
-        await sendFirebaseEmailVerification(user);
-        setFirebaseLinkSent(true);
-        return;
-      }
       const idToken = await user.getIdToken(true);
       const nextChallenge = await otpClient.sendOtp(idToken, otpMode);
       setOtpChallenge(nextChallenge);
     } catch (err) {
-      const errCode =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code)
-          : '';
-      if (
-        (errCode === 'RESEND_DOMAIN_REQUIRED' || errCode === 'OTP_EMAIL_NOT_CONFIGURED') &&
-        !user.emailVerified
-      ) {
-        try {
-          setOtpChannel('firebase-link');
-          await sendFirebaseEmailVerification(user);
-          setFirebaseLinkSent(true);
-          setOtpError(null);
-          return;
-        } catch (linkErr) {
-          setOtpError(mapAuthErrorMessage(linkErr));
-          return;
-        }
-      }
       setOtpError(
         err instanceof Error ? err.message : 'Unable to send 6-digit OTP email.'
       );
     } finally {
       setOtpSending(false);
     }
-  }, [user, otpClient, otpMode, otpChannel]);
+  }, [user, otpClient, otpMode]);
 
   const verifyLoginOtp = useCallback(
     async (otp: string): Promise<void> => {
@@ -812,8 +686,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
     configured,
     error,
     otpRequired,
-    otpChannel,
-    firebaseLinkSent,
     otpMode,
     otpChallenge,
     otpSending,
@@ -829,8 +701,6 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
     clearError,
     sendLoginOtp,
     verifyLoginOtp,
-    sendVerificationLink,
-    checkVerificationLink,
     clearOtpError,
   };
 }

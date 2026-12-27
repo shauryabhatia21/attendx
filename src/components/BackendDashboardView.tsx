@@ -280,7 +280,7 @@ export function BackendDashboardView({
           <p className="text-xs text-[var(--text-secondary)]">
             {otpHealth?.configured
               ? otpHealth.universalDelivery === false
-                ? 'Resend onboarding@resend.dev only delivers to the Resend owner email. Add GMAIL_USER + GMAIL_APP_PASSWORD or BREVO_API_KEY + BREVO_SENDER_EMAIL in Vercel for free all-email 6-digit OTPs; Firebase free email verification stays active in the meantime.'
+                ? 'Resend onboarding@resend.dev only delivers 6-digit OTPs to the Resend owner email. Add GMAIL_USER + GMAIL_APP_PASSWORD or BREVO_API_KEY + BREVO_SENDER_EMAIL in Vercel for free all-email 6-digit OTP delivery.'
                 : `Active provider: ${otpHealth.provider} (free all-email delivery), HMAC signing secret, and Firebase check ready.`
               : otpHealth?.missing.length
                 ? `Missing: ${otpHealth.missing.join(', ')}`

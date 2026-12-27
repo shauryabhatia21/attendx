@@ -101,10 +101,12 @@ export {
 
 export {
   clearStoredAdminSession,
+  fetchAdminFirebaseOverview,
   readStoredAdminSession,
   saveStoredAdminSession,
   verifyAdminCredentials,
   verifyAdminSession,
+  type AdminFirebaseOverviewResult,
   type AdminSessionCheckResult,
   type AdminSessionRecord,
 } from './adminAuthService';

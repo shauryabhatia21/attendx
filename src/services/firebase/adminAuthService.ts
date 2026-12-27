@@ -1,9 +1,23 @@
+import type { LoginActivityEvent, TrackedUserAccount } from './trackingRepo';
+
 export interface AdminSessionRecord {
   email: string;
   displayName: string;
   uid: string;
   adminToken: string;
   expiresAt?: string;
+}
+
+export interface AdminFirebaseOverviewResult {
+  ok: boolean;
+  firebaseAdminConnected: boolean;
+  projectId: string | null;
+  authUserCount: number;
+  firestoreDirectoryCount: number;
+  users: TrackedUserAccount[];
+  events: LoginActivityEvent[];
+  missing: string[];
+  warning?: string;
 }
 
 export interface AdminSessionCheckResult {
@@ -151,5 +165,32 @@ export async function verifyAdminSession(params?: {
     };
   } catch {
     return { isAdmin: false };
+  }
+}
+
+export async function fetchAdminFirebaseOverview(params?: {
+  adminToken?: string;
+  idToken?: string;
+}): Promise<AdminFirebaseOverviewResult | null> {
+  if (typeof fetch !== 'function') return null;
+  const token = params?.adminToken || params?.idToken;
+  if (!token) return null;
+
+  try {
+    const response = await fetch(buildApiUrl('/api/admin/overview'), {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json().catch(() => null)) as
+      | AdminFirebaseOverviewResult
+      | null;
+    if (!payload?.ok) return null;
+    return payload;
+  } catch {
+    return null;
   }
 }
