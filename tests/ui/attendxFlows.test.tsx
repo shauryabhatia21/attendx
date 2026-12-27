@@ -1191,13 +1191,26 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     const user = userEvent.setup();
     const fixedMonday = new Date(2026, 3, 6, 9, 30, 0);
 
-    // 1. Go straight to App after Name + College (skipping timetable for later)
+    // 1. Require Profile + Subject Count + Subject Names first before "Do it later" appears on Timetable
     const expressMock = createMockRepo({ profile: null });
     const { unmount } = render(
       <App repo={expressMock.repo} authHook={() => makeAuthState()} clock={() => fixedMonday} />
     );
+    expect(screen.queryByRole('button', { name: /Go to App|Do it later/i })).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/College Name/i), 'Bennett University');
-    await user.click(screen.getByRole('button', { name: /Go to App \(Setup Timetable Later\)/i }));
+    await user.type(screen.getByLabelText(/^Course/i), 'B.Tech');
+    await user.type(screen.getByLabelText(/^Branch/i), 'Computer Science');
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
+
+    expect(screen.queryByRole('button', { name: /Do it later/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '1', exact: true }));
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
+
+    expect(screen.queryByRole('button', { name: /Do it later/i })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Subject Name/i), 'Algorithms');
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
+
+    await user.click(await screen.findByRole('button', { name: /Do it later/i }));
     await waitFor(() => {
       expect(expressMock.spies.saveOnboardingSetup).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1457,32 +1470,26 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
 
     render(<App repo={repo} authHook={() => makeAuthState()} clock={() => fixedMonday} />);
 
-    // Enter app right after Name + College
+    // Complete Profile -> Subject Count -> Subject Names before "Do it later" is offered
     await user.type(screen.getByLabelText(/College Name/i), 'Bennett University');
-    await user.click(screen.getByRole('button', { name: /Go to App \(Setup Timetable Later\)/i }));
-
-    expect(await screen.findByText(/Set up your subjects & timetable/i)).toBeInTheDocument();
-
-    // Open Timetable tab -> opens exact same guided setup interface
-    const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
-    await user.click(within(nav).getByRole('button', { name: /Timetable/i }));
+    await user.type(screen.getByLabelText(/^Course/i), 'B.Tech');
+    await user.type(screen.getByLabelText(/^Branch/i), 'Computer Science');
+    await user.click(screen.getByRole('button', { name: /^Continue$/i }));
 
     expect(await screen.findByRole('heading', { name: /How many subjects do you have/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Do it later/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '2', exact: true }));
     await user.click(screen.getByRole('button', { name: /^Continue$/i }));
 
     expect(screen.getByText(/Your Semester Subjects \(2\)/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Do it later/i })).not.toBeInTheDocument();
     const nameInputs = screen.getAllByLabelText(/Subject Name/i);
     await user.type(nameInputs[0], 'Physics');
     await user.type(nameInputs[1], 'Chemistry');
     await user.click(screen.getByRole('button', { name: /^Continue$/i }));
 
-    // Strict day lock: Tuesday cannot be opened until Monday has classes or Holiday
+    // Save mid-way after entering subject names using "Do it later" on Monday Schedule
     expect(screen.getByRole('heading', { name: /Monday Schedule/i })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Next: Tue/i }));
-    expect(screen.getByRole('heading', { name: /Tuesday Schedule/i })).toBeInTheDocument();
-
-    // Save mid-way using "Do it later"
     await user.click(screen.getByRole('button', { name: /Do it later/i }));
     await waitFor(() => {
       expect(repo.saveSetupDraft).toHaveBeenCalled();
@@ -1493,9 +1500,15 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     expect(screen.queryByTestId('subject-card-sub_1')).not.toBeInTheDocument();
     expect(screen.queryByText('Physics')).not.toBeInTheDocument();
 
-    // Re-open Timetable tab -> resumes right on Tuesday Schedule with draft preserved!
+    // Open Timetable tab -> resumes directly on Monday Schedule with Physics & Chemistry preserved!
+    const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
     await user.click(within(nav).getByRole('button', { name: /Timetable/i }));
-    expect(await screen.findByRole('heading', { name: /Tuesday Schedule/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Monday Schedule/i })).toBeInTheDocument();
+    const dayStepper = screen.getByTestId('guided-day-stepper');
+    expect(within(dayStepper).getByRole('button', { name: /Tuesday/i })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /Next: Tue/i }));
+    expect(screen.getByRole('heading', { name: /Tuesday Schedule/i })).toBeInTheDocument();
 
     // Finish Tue..Sun
     await user.click(screen.getByRole('button', { name: /Next: Wed/i }));

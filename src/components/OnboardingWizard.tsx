@@ -6,7 +6,6 @@ import {
   LogOut,
   Moon,
   Pencil,
-  Sparkles,
   Sun,
   Umbrella,
 } from 'lucide-react';
@@ -276,29 +275,6 @@ export function OnboardingWizard({
     }
     setError(null);
     setStage('guided');
-  }
-
-  async function handleEnterAppDirectly() {
-    const check = validateProfile(true);
-    if (!check.ok || !check.data) {
-      setError(Object.values(check.errors)[0] ?? 'Enter your name and college to start.');
-      return;
-    }
-    setError(null);
-    setSubmitting(true);
-    try {
-      await onComplete({
-        uid,
-        email,
-        profile: check.data,
-        subjects: [],
-      });
-      clearProfileDraft(uid);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save setup.');
-    } finally {
-      setSubmitting(false);
-    }
   }
 
   async function handleDoItLater(draft: SetupDraftData) {
@@ -812,30 +788,20 @@ export function OnboardingWizard({
               </div>
 
               <div className="mt-7 space-y-2 border-t border-[var(--border-subtle)] pt-5">
-                <div className="grid grid-cols-1 gap-2.5 sm:flex sm:items-center sm:justify-between">
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void handleEnterAppDirectly()}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-xs font-bold text-[var(--text-primary)] transition hover:border-[var(--primary-border)] hover:text-[var(--primary)] disabled:opacity-60"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
-                    <span>{submitting ? 'Opening App...' : 'Go to App (Setup Timetable Later)'}</span>
-                  </button>
-
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    Next: select subject count &amp; add subject names. You can skip timetable for later after naming subjects.
+                  </p>
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={handleContinueFromProfile}
-                    className="attendx-pill-cta inline-flex min-h-[46px] items-center justify-center gap-2 px-7 py-2.5 text-sm font-bold"
+                    className="attendx-pill-cta inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 px-7 py-2.5 text-sm font-bold"
                   >
                     <span>Continue</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
-                <p className="text-center text-[11px] text-[var(--text-secondary)] sm:text-left">
-                  Fill Name &amp; College to enter the app immediately — add subjects &amp; timetable anytime from the Timetable tab.
-                </p>
               </div>
             </div>
           ) : (

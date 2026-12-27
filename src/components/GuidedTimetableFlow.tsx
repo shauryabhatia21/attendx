@@ -1563,8 +1563,8 @@ export function GuidedTimetableFlow({
         )}
       </div>
 
-      {/* Bottom Do It Later Bar */}
-      {onDoItLater ? (
+      {/* Bottom Do It Later Bar (shown once subject names are completed) */}
+      {onDoItLater && (stage === 'day' || mode === 'timetable') ? (
         <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-subtle)]/45 px-4 py-3 text-center">
           <button
             type="button"
