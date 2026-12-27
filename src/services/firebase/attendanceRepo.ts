@@ -492,56 +492,18 @@ export function createAttendanceRepo(
       'Check student profile'
     );
 
-    const batch = writeBatch(db);
     const cleanProfile = profileCheck.data;
-
-    if (existingProfileSnap.exists()) {
-      batch.update(profileRef, {
-        displayName: cleanProfile.displayName,
-        collegeName: cleanProfile.collegeName,
-        course: cleanProfile.course,
-        branch: cleanProfile.branch,
-        semesterLabel: cleanProfile.semesterLabel,
-        academicSession: cleanProfile.academicSession,
-        collegeCriteriaPercentage:
-          cleanProfile.collegeCriteriaPercentage ?? cleanProfile.targetPercentage,
-        targetPercentage: cleanProfile.targetPercentage,
-        workingDays: cleanProfile.workingDays,
-        semesterStartDate: cleanProfile.semesterStartDate,
-        semesterEndDate: cleanProfile.semesterEndDate,
-        academicYearEndDate: cleanProfile.academicYearEndDate
-          ? cleanProfile.academicYearEndDate
-          : deleteField(),
-        avatarColor: cleanProfile.avatarColor ? cleanProfile.avatarColor : deleteField(),
-        onboardingCompleted: true,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      batch.set(profileRef, {
-        uid: input.uid,
-        role: 'student',
-        email: sanitizeText(input.email, 160),
-        ...cleanProfile,
-        collegeCriteriaPercentage:
-          cleanProfile.collegeCriteriaPercentage ?? cleanProfile.targetPercentage,
-        onboardingCompleted: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
     const cleanSettings = {
       ...settingsCheck.data,
       timeZone: settingsCheck.data.timeZone || resolveLocalTimeZone(),
     };
-    batch.set(settingsRef, {
-      ...cleanSettings,
-      fcmToken: cleanSettings.fcmToken ?? null,
-      updatedAt: serverTimestamp(),
-    });
 
-    const createdSubjects: Subject[] = [];
-    const createdSlots: TimetableSlot[] = [];
+    const preparedSubjects: Array<{
+      subRef: ReturnType<typeof doc>;
+      subject: Subject;
+      cleanSub: NonNullable<ReturnType<typeof validateSubjectInput>['data']>;
+      cleanSlots: Array<Required<TimetableSlotInput>>;
+    }> = [];
 
     for (const draft of input.subjects) {
       const subjectCheck = validateSubjectInput(draft);
@@ -553,37 +515,7 @@ export function createAttendanceRepo(
       const cleanSub = subjectCheck.data;
       const subRef = doc(subjectsCol);
 
-      batch.set(subRef, {
-        name: cleanSub.name,
-        code: cleanSub.code,
-        color: cleanSub.color,
-        ...(cleanSub.faculty ? { faculty: cleanSub.faculty } : {}),
-        ...(cleanSub.targetPercentage !== undefined
-          ? { targetPercentage: cleanSub.targetPercentage }
-          : {}),
-        initialAttended: cleanSub.initialAttended,
-        initialTotal: cleanSub.initialTotal,
-        loggedAttended: 0,
-        loggedTotal: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      createdSubjects.push({
-        id: subRef.id,
-        name: cleanSub.name,
-        code: cleanSub.code,
-        color: cleanSub.color,
-        ...(cleanSub.faculty ? { faculty: cleanSub.faculty } : {}),
-        ...(cleanSub.targetPercentage !== undefined
-          ? { targetPercentage: cleanSub.targetPercentage }
-          : {}),
-        initialAttended: cleanSub.initialAttended,
-        initialTotal: cleanSub.initialTotal,
-        loggedAttended: 0,
-        loggedTotal: 0,
-      });
-
+      const cleanSlots: Array<Required<TimetableSlotInput>> = [];
       for (const slotDraft of draft.slots) {
         const slotCheck = validateTimetableSlotInput({
           ...slotDraft,
@@ -597,40 +529,175 @@ export function createAttendanceRepo(
             )
           );
         }
-        const cleanSlot = slotCheck.data;
-        const slotRef = doc(timetableCol);
-
-        batch.set(slotRef, {
-          subjectId: subRef.id,
-          dayOfWeek: cleanSlot.dayOfWeek,
-          startTime: cleanSlot.startTime,
-          endTime: cleanSlot.endTime,
-          ...(cleanSlot.room ? { room: cleanSlot.room } : {}),
-          ...(cleanSlot.faculty ? { faculty: cleanSlot.faculty } : {}),
-          active: cleanSlot.active,
-        });
-
-        createdSlots.push({
-          id: slotRef.id,
-          subjectId: subRef.id,
-          dayOfWeek: cleanSlot.dayOfWeek,
-          startTime: cleanSlot.startTime,
-          endTime: cleanSlot.endTime,
-          ...(cleanSlot.room ? { room: cleanSlot.room } : {}),
-          ...(cleanSlot.faculty ? { faculty: cleanSlot.faculty } : {}),
-          active: cleanSlot.active,
-        });
+        cleanSlots.push(slotCheck.data);
       }
+
+      preparedSubjects.push({
+        subRef,
+        cleanSub,
+        cleanSlots,
+        subject: {
+          id: subRef.id,
+          name: cleanSub.name,
+          code: cleanSub.code,
+          color: cleanSub.color,
+          ...(cleanSub.faculty ? { faculty: cleanSub.faculty } : {}),
+          ...(cleanSub.targetPercentage !== undefined
+            ? { targetPercentage: cleanSub.targetPercentage }
+            : {}),
+          initialAttended: cleanSub.initialAttended,
+          initialTotal: cleanSub.initialTotal,
+          loggedAttended: 0,
+          loggedTotal: 0,
+        },
+      });
     }
 
-    await withTimeout(batch.commit(), REPO_TIMEOUT_MS, 'Save onboarding setup');
-    logger.info('repo.onboarding.saved', {
-      uid: input.uid,
-      subjectCount: createdSubjects.length,
-      slotCount: createdSlots.length,
-    });
+    const commitSetup = async (includeExtendedSchema: boolean): Promise<OnboardingSetupResult> => {
+      const batch = writeBatch(db);
+      const profilePayloadBase = {
+        displayName: cleanProfile.displayName,
+        collegeName: cleanProfile.collegeName,
+        course: cleanProfile.course,
+        branch: cleanProfile.branch,
+        semesterLabel: cleanProfile.semesterLabel,
+        academicSession: cleanProfile.academicSession,
+        collegeCriteriaPercentage:
+          cleanProfile.collegeCriteriaPercentage ?? cleanProfile.targetPercentage,
+        targetPercentage: cleanProfile.targetPercentage,
+        workingDays: cleanProfile.workingDays,
+        semesterStartDate: cleanProfile.semesterStartDate,
+        semesterEndDate: cleanProfile.semesterEndDate,
+        onboardingCompleted: true,
+        updatedAt: serverTimestamp(),
+      };
 
-    return { subjects: createdSubjects, slots: createdSlots };
+      if (existingProfileSnap.exists()) {
+        batch.update(profileRef, {
+          ...profilePayloadBase,
+          academicYearEndDate: cleanProfile.academicYearEndDate
+            ? cleanProfile.academicYearEndDate
+            : deleteField(),
+          avatarColor: cleanProfile.avatarColor ? cleanProfile.avatarColor : deleteField(),
+          ...(includeExtendedSchema && cleanProfile.avatarStyle
+            ? { avatarStyle: cleanProfile.avatarStyle }
+            : {}),
+        });
+      } else {
+        batch.set(profileRef, {
+          uid: input.uid,
+          role: 'student',
+          email: sanitizeText(input.email, 160),
+          ...profilePayloadBase,
+          ...(cleanProfile.academicYearEndDate
+            ? { academicYearEndDate: cleanProfile.academicYearEndDate }
+            : {}),
+          ...(cleanProfile.avatarColor ? { avatarColor: cleanProfile.avatarColor } : {}),
+          ...(includeExtendedSchema && cleanProfile.avatarStyle
+            ? { avatarStyle: cleanProfile.avatarStyle }
+            : {}),
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      const settingsPayload = {
+        theme: cleanSettings.theme,
+        enabled: cleanSettings.enabled,
+        leadMinutes: cleanSettings.leadMinutes,
+        classRemindersEnabled: cleanSettings.classRemindersEnabled,
+        attendanceAlertsEnabled: cleanSettings.attendanceAlertsEnabled,
+        dailySummaryEnabled: cleanSettings.dailySummaryEnabled,
+        dailySummaryTime: cleanSettings.dailySummaryTime,
+        weeklyReportEnabled: cleanSettings.weeklyReportEnabled,
+        webEnabled: cleanSettings.webEnabled,
+        mobileLocalEnabled: cleanSettings.mobileLocalEnabled,
+        pushEnabled: cleanSettings.pushEnabled,
+        fcmToken: cleanSettings.fcmToken ?? null,
+        ...(includeExtendedSchema && cleanSettings.timeZone
+          ? { timeZone: cleanSettings.timeZone }
+          : {}),
+        updatedAt: serverTimestamp(),
+      };
+      batch.set(settingsRef, settingsPayload);
+
+      const createdSubjects: Subject[] = [];
+      const createdSlots: TimetableSlot[] = [];
+
+      for (const item of preparedSubjects) {
+        const { subRef, cleanSub, cleanSlots } = item;
+        const includeTarget = includeExtendedSchema && cleanSub.targetPercentage !== undefined;
+        batch.set(subRef, {
+          name: cleanSub.name,
+          code: cleanSub.code,
+          color: cleanSub.color,
+          ...(cleanSub.faculty ? { faculty: cleanSub.faculty } : {}),
+          ...(includeTarget ? { targetPercentage: cleanSub.targetPercentage } : {}),
+          initialAttended: cleanSub.initialAttended,
+          initialTotal: cleanSub.initialTotal,
+          loggedAttended: 0,
+          loggedTotal: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        createdSubjects.push(
+          includeTarget
+            ? item.subject
+            : (() => {
+                const rest = { ...item.subject };
+                delete rest.targetPercentage;
+                return rest;
+              })()
+        );
+
+        for (const cleanSlot of cleanSlots) {
+          const slotRef = doc(timetableCol);
+          batch.set(slotRef, {
+            subjectId: subRef.id,
+            dayOfWeek: cleanSlot.dayOfWeek,
+            startTime: cleanSlot.startTime,
+            endTime: cleanSlot.endTime,
+            ...(cleanSlot.room ? { room: cleanSlot.room } : {}),
+            ...(cleanSlot.faculty ? { faculty: cleanSlot.faculty } : {}),
+            active: cleanSlot.active,
+          });
+
+          createdSlots.push({
+            id: slotRef.id,
+            subjectId: subRef.id,
+            dayOfWeek: cleanSlot.dayOfWeek,
+            startTime: cleanSlot.startTime,
+            endTime: cleanSlot.endTime,
+            ...(cleanSlot.room ? { room: cleanSlot.room } : {}),
+            ...(cleanSlot.faculty ? { faculty: cleanSlot.faculty } : {}),
+            active: cleanSlot.active,
+          });
+        }
+      }
+
+      await withTimeout(batch.commit(), REPO_TIMEOUT_MS * 2, 'Save onboarding setup');
+      return { subjects: createdSubjects, slots: createdSlots };
+    };
+
+    try {
+      const res = await commitSetup(true);
+      logger.info('repo.onboarding.saved', {
+        uid: input.uid,
+        subjectCount: res.subjects.length,
+        slotCount: res.slots.length,
+      });
+      return res;
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        const res = await commitSetup(false);
+        logger.info('repo.onboarding.saved_core_schema', {
+          uid: input.uid,
+          subjectCount: res.subjects.length,
+          slotCount: res.slots.length,
+        });
+        return res;
+      }
+      throw err;
+    }
   }
 
   async function updateProfile(uid: string, input: ProfileUpdateInput): Promise<void> {
@@ -702,25 +769,39 @@ export function createAttendanceRepo(
     const clean = validation.data;
     const ref = doc(collection(db, 'users', uid, 'subjects'));
 
-    await withTimeout(
-      setDoc(ref, {
-        name: clean.name,
-        code: clean.code,
-        color: clean.color,
-        ...(clean.faculty ? { faculty: clean.faculty } : {}),
-        ...(clean.targetPercentage !== undefined
-          ? { targetPercentage: clean.targetPercentage }
-          : {}),
-        initialAttended: clean.initialAttended,
-        initialTotal: clean.initialTotal,
-        loggedAttended: 0,
-        loggedTotal: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }),
-      REPO_TIMEOUT_MS,
-      'Add subject'
-    );
+    const baseSubjectDoc = {
+      name: clean.name,
+      code: clean.code,
+      color: clean.color,
+      ...(clean.faculty ? { faculty: clean.faculty } : {}),
+      initialAttended: clean.initialAttended,
+      initialTotal: clean.initialTotal,
+      loggedAttended: 0,
+      loggedTotal: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    let includedCustomTarget = clean.targetPercentage !== undefined;
+    try {
+      await withTimeout(
+        setDoc(ref, {
+          ...baseSubjectDoc,
+          ...(clean.targetPercentage !== undefined
+            ? { targetPercentage: clean.targetPercentage }
+            : {}),
+        }),
+        REPO_TIMEOUT_MS,
+        'Add subject'
+      );
+    } catch (err) {
+      if (includedCustomTarget && isPermissionDeniedError(err)) {
+        includedCustomTarget = false;
+        await withTimeout(setDoc(ref, baseSubjectDoc), REPO_TIMEOUT_MS, 'Add subject');
+      } else {
+        throw err;
+      }
+    }
 
     logger.info('repo.subject.added', { uid, subjectId: ref.id });
 
@@ -730,7 +811,7 @@ export function createAttendanceRepo(
       code: clean.code,
       color: clean.color,
       ...(clean.faculty ? { faculty: clean.faculty } : {}),
-      ...(clean.targetPercentage !== undefined
+      ...(includedCustomTarget && clean.targetPercentage !== undefined
         ? { targetPercentage: clean.targetPercentage }
         : {}),
       initialAttended: clean.initialAttended,
@@ -755,21 +836,33 @@ export function createAttendanceRepo(
     const clean = validation.data;
     const ref = doc(db, 'users', uid, 'subjects', subjectId);
 
-    await withTimeout(
-      updateDoc(ref, {
-        name: clean.name,
-        code: clean.code,
-        color: clean.color,
-        faculty: clean.faculty ? clean.faculty : deleteField(),
-        targetPercentage:
-          clean.targetPercentage !== undefined ? clean.targetPercentage : deleteField(),
-        initialAttended: clean.initialAttended,
-        initialTotal: clean.initialTotal,
-        updatedAt: serverTimestamp(),
-      }),
-      REPO_TIMEOUT_MS,
-      'Update subject'
-    );
+    const baseUpdate = {
+      name: clean.name,
+      code: clean.code,
+      color: clean.color,
+      faculty: clean.faculty ? clean.faculty : deleteField(),
+      initialAttended: clean.initialAttended,
+      initialTotal: clean.initialTotal,
+      updatedAt: serverTimestamp(),
+    };
+
+    try {
+      await withTimeout(
+        updateDoc(ref, {
+          ...baseUpdate,
+          targetPercentage:
+            clean.targetPercentage !== undefined ? clean.targetPercentage : deleteField(),
+        }),
+        REPO_TIMEOUT_MS,
+        'Update subject'
+      );
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        await withTimeout(updateDoc(ref, baseUpdate), REPO_TIMEOUT_MS, 'Update subject');
+      } else {
+        throw err;
+      }
+    }
 
     logger.info('repo.subject.updated', { uid, subjectId });
   }

@@ -487,6 +487,16 @@ export function AppShell({
                     </div>
                   ) : null}
                 </div>
+              ) : isAdmin ? (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  disabled={authBusy}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--primary-border)] bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] transition hover:opacity-90 disabled:opacity-50 lg:hidden"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Logout</span>
+                </button>
               ) : null}
             </div>
           </div>

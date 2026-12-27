@@ -1,10 +1,36 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { handleAdminLoginRequest } from './api/admin/login.ts';
+import { handleAdminSessionRequest } from './api/admin/session.ts';
+import { handleOtpSendRequest } from './api/otp/send.ts';
+import { handleOtpVerifyRequest } from './api/otp/verify.ts';
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  build: {
+function attendxLocalApiPlugin(env: Record<string, string>): Plugin {
+  return {
+    name: 'attendx-local-api',
+    configureServer(server) {
+      server.middlewares.use('/api/otp/send', (req, res) => {
+        void handleOtpSendRequest(req, res, env);
+      });
+      server.middlewares.use('/api/otp/verify', (req, res) => {
+        void handleOtpVerifyRequest(req, res, env);
+      });
+      server.middlewares.use('/api/admin/login', (req, res) => {
+        void handleAdminLoginRequest(req, res, env);
+      });
+      server.middlewares.use('/api/admin/session', (req, res) => {
+        void handleAdminSessionRequest(req, res, env);
+      });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const serverEnv = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [react(), tailwindcss(), attendxLocalApiPlugin(serverEnv)],
+    build: {
     outDir: 'dist',
     sourcemap: false,
     rollupOptions: {
@@ -38,4 +64,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });

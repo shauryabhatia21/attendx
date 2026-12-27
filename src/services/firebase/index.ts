@@ -12,9 +12,13 @@ export {
 } from './config';
 
 export {
+  GoogleRedirectStartedError,
   changeUserPassword,
+  consumeGoogleRedirectResult,
   deleteCurrentAuthUser,
   mapAuthErrorMessage,
+  reloadFirebaseUser,
+  sendFirebaseEmailVerification,
   sendPasswordReset,
   signInWithEmail,
   signInWithGoogle,
@@ -94,3 +98,13 @@ export {
   type TrackedLoginStatus,
   type TrackedUserAccount,
 } from './trackingRepo';
+
+export {
+  clearStoredAdminSession,
+  readStoredAdminSession,
+  saveStoredAdminSession,
+  verifyAdminCredentials,
+  verifyAdminSession,
+  type AdminSessionCheckResult,
+  type AdminSessionRecord,
+} from './adminAuthService';

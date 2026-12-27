@@ -59,7 +59,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname === '/sw.js' || url.pathname === '/firebase-messaging-sw.js') return;
+  if (
+    url.pathname === '/sw.js' ||
+    url.pathname === '/firebase-messaging-sw.js' ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/__/')
+  ) {
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

@@ -258,14 +258,15 @@ export function App({
   checkHealth = checkSystemHealth,
   checkOtpHealth = checkOtpBackendHealth,
   adminTracking,
-  initialTab = 'home',
+  initialTab,
   initialTheme,
 }: AppDependencies = {}) {
   const auth = authHook();
   const uid = auth.user?.uid ?? '';
   const { clock: effectiveClock, isNetworkSynced } = useNetworkClock(clock);
+  const hasExplicitInitialTab = initialTab !== undefined;
 
-  const [activeTab, setActiveTab] = useState<AppTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<AppTab>(initialTab ?? 'home');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [aiChatOpen, setAiChatOpen] = useState(false);
 
@@ -298,6 +299,26 @@ export function App({
   const isAdminUser = Boolean(auth.isAdmin || profile?.role === 'admin');
   const effectiveActiveTab: AppTab =
     activeTab === 'backend' && !isAdminUser ? 'home' : activeTab;
+
+  const sawUnauthedOrPendingRef = useRef<boolean>(!uid || Boolean(auth.otpRequired));
+  useEffect(() => {
+    if (!uid || auth.otpRequired) {
+      sawUnauthedOrPendingRef.current = true;
+      return;
+    }
+    const adminNeedsOnboardingBypass =
+      !profileLoading && (!profile || !profile.onboardingCompleted);
+    if (
+      isAdminUser &&
+      !hasExplicitInitialTab &&
+      (sawUnauthedOrPendingRef.current || adminNeedsOnboardingBypass)
+    ) {
+      sawUnauthedOrPendingRef.current = false;
+      setActiveTab('backend');
+    } else if (uid && !auth.otpRequired) {
+      sawUnauthedOrPendingRef.current = false;
+    }
+  }, [uid, auth.otpRequired, isAdminUser, hasExplicitInitialTab, profileLoading, profile]);
 
   const { theme, isDark, setTheme } = useTheme(uid ? settings.theme : initialTheme);
 
@@ -1099,6 +1120,8 @@ export function App({
         email={auth.user.email ?? ''}
         displayName={auth.user.displayName}
         mode={auth.otpMode ?? 'signin'}
+        channel={auth.otpChannel ?? 'code'}
+        linkSent={Boolean(auth.firebaseLinkSent)}
         sending={Boolean(auth.otpSending)}
         verifying={Boolean(auth.otpVerifying)}
         challenge={auth.otpChallenge ?? null}
@@ -1106,6 +1129,12 @@ export function App({
         onSendOtp={() => (auth.sendLoginOtp ? auth.sendLoginOtp() : Promise.resolve())}
         onVerifyOtp={(otp) =>
           auth.verifyLoginOtp ? auth.verifyLoginOtp(otp) : Promise.resolve()
+        }
+        onSendVerificationLink={() =>
+          auth.sendVerificationLink ? auth.sendVerificationLink() : Promise.resolve()
+        }
+        onCheckVerificationLink={() =>
+          auth.checkVerificationLink ? auth.checkVerificationLink() : Promise.resolve()
         }
         onCancel={() => auth.signOut()}
         onClearError={() => auth.clearOtpError?.()}
@@ -1115,7 +1144,7 @@ export function App({
 
   const isProfileLoading = Boolean(uid) && (profileLoading || profileLoadedUid !== uid);
 
-  if (isProfileLoading) {
+  if (!isAdminUser && isProfileLoading) {
     return (
       <AppShell
         profile={null}
@@ -1139,7 +1168,7 @@ export function App({
     );
   }
 
-  if (!profile || !profile.onboardingCompleted) {
+  if (!isAdminUser && (!profile || !profile.onboardingCompleted)) {
     return (
       <OnboardingWizard
         uid={auth.user.uid}
@@ -1155,6 +1184,22 @@ export function App({
   }
 
   const dataLoading = subjectsLoading || slotsLoading;
+  const studentSetupIncomplete = !profile || !profile.onboardingCompleted;
+
+  if (isAdminUser && studentSetupIncomplete && effectiveActiveTab !== 'backend') {
+    return (
+      <OnboardingWizard
+        uid={auth.user.uid}
+        email={auth.user.email ?? ''}
+        initialDisplayName={auth.user.displayName ?? ''}
+        isDark={isDark}
+        onToggleTheme={handleThemeToggle}
+        onComplete={handleCompleteOnboarding}
+        onSignOut={() => void auth.signOut()}
+        clock={effectiveClock}
+      />
+    );
+  }
 
   return (
     <AppShell
@@ -1170,17 +1215,17 @@ export function App({
       onDismissReminder={dismissReminder}
       toasts={toasts}
       onDismissToast={dismissToast}
-      onOpenAiChat={() => setAiChatOpen(true)}
+      onOpenAiChat={studentSetupIncomplete ? undefined : () => setAiChatOpen(true)}
       onUpdateAvatarColor={handleUpdateAvatarColor}
       onUpdateAvatarStyle={handleUpdateAvatarStyle}
     >
       <ViewErrorBoundary
         key={effectiveActiveTab}
         fallbackTitle="Unable to display this tab"
-        onReset={() => setActiveTab('home')}
+        onReset={() => setActiveTab(isAdminUser ? 'backend' : 'home')}
       >
         <div className="animate-page-enter">
-          {effectiveActiveTab === 'home' ? (
+          {profile && effectiveActiveTab === 'home' ? (
             <DashboardView
               profile={profile}
               subjects={effectiveSubjects}
@@ -1205,7 +1250,7 @@ export function App({
             />
           ) : null}
 
-          {effectiveActiveTab === 'timetable' ? (
+          {profile && effectiveActiveTab === 'timetable' ? (
             <TimetableView
               profile={profile}
               subjects={effectiveSubjects}
@@ -1222,7 +1267,7 @@ export function App({
             />
           ) : null}
 
-          {effectiveActiveTab === 'bunk' ? (
+          {profile && effectiveActiveTab === 'bunk' ? (
             <BunkCalculatorCard
               profile={profile}
               subjects={effectiveSubjects}
@@ -1233,7 +1278,7 @@ export function App({
             />
           ) : null}
 
-          {effectiveActiveTab === 'analytics' ? (
+          {profile && effectiveActiveTab === 'analytics' ? (
             <AnalyticsView
               profile={profile}
               subjects={effectiveSubjects}
@@ -1261,7 +1306,7 @@ export function App({
             </Suspense>
           ) : null}
 
-          {effectiveActiveTab === 'settings' ? (
+          {profile && effectiveActiveTab === 'settings' ? (
             <SettingsView
               profile={profile}
               isAdmin={Boolean(auth.isAdmin || profile.role === 'admin')}

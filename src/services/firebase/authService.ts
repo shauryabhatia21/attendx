@@ -3,11 +3,14 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
+  getRedirectResult,
   onAuthStateChanged,
   reauthenticateWithCredential,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updatePassword,
   updateProfile,
@@ -50,8 +53,13 @@ export function mapAuthErrorMessage(error: unknown): string {
         return 'Pop-up was blocked by your browser. Please allow pop-ups and try again.';
       case 'auth/network-request-failed':
         return 'Network error. Please check your internet connection.';
-      case 'auth/unauthorized-domain':
-        return 'Google sign-in is not yet authorized on this web address. Use Email Sign In, or add this domain in Authentication settings.';
+      case 'auth/unauthorized-domain': {
+        const host =
+          typeof window !== 'undefined' && window.location?.hostname
+            ? window.location.hostname
+            : 'this domain';
+        return `Google sign-in requires "${host}" to be listed in Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+      }
       default:
         break;
     }
@@ -128,10 +136,67 @@ export async function signInWithEmail(email: string, password: string): Promise<
   }
 }
 
+export class GoogleRedirectStartedError extends Error {
+  constructor() {
+    super('Redirecting to Google Sign-In...');
+    this.name = 'GoogleRedirectStartedError';
+  }
+}
+
+function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return (
+    Boolean(nav.standalone) ||
+    Boolean(window.matchMedia?.('(display-mode: standalone)').matches)
+  );
+}
+
+function shouldFallbackToRedirect(error: unknown): boolean {
+  if (error instanceof TimeoutError) {
+    return true;
+  }
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = String((error as { code: unknown }).code);
+    return (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment' ||
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/internal-error'
+    );
+  }
+  return false;
+}
+
+export async function consumeGoogleRedirectResult(): Promise<User | null> {
+  const auth = getFirebaseAuth();
+  if (!auth) return null;
+  try {
+    const result = await withTimeout(
+      getRedirectResult(auth),
+      AUTH_TIMEOUT_MS,
+      'Google redirect completion'
+    );
+    if (result?.user) {
+      logger.info('auth.google.redirect_success', { uid: result.user.uid });
+      return result.user;
+    }
+    return null;
+  } catch (error) {
+    logger.warn('auth.google.redirect_failed', { error });
+    throw new Error(mapAuthErrorMessage(error));
+  }
+}
+
 export async function signInWithGoogle(): Promise<User> {
   const auth = requireFirebaseAuth();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
+
+  if (isStandalonePwa()) {
+    await signInWithRedirect(auth, provider);
+    throw new GoogleRedirectStartedError();
+  }
 
   try {
     const credential = await withTimeout(
@@ -142,9 +207,43 @@ export async function signInWithGoogle(): Promise<User> {
     logger.info('auth.google.success', { uid: credential.user.uid });
     return credential.user;
   } catch (error) {
+    if (shouldFallbackToRedirect(error)) {
+      logger.info('auth.google.redirect_fallback');
+      await signInWithRedirect(auth, provider);
+      throw new GoogleRedirectStartedError();
+    }
     logger.warn('auth.google.failed', { error });
     throw new Error(mapAuthErrorMessage(error));
   }
+}
+
+export async function sendFirebaseEmailVerification(targetUser?: User | null): Promise<void> {
+  const auth = requireFirebaseAuth();
+  const activeUser = targetUser ?? auth.currentUser;
+  if (!activeUser || !activeUser.email) {
+    throw new Error('No email account found to verify.');
+  }
+  try {
+    await withTimeout(
+      sendEmailVerification(activeUser),
+      AUTH_TIMEOUT_MS,
+      'Send email verification'
+    );
+    logger.info('auth.email_verification.sent', { uid: activeUser.uid });
+  } catch (error) {
+    logger.warn('auth.email_verification.failed', { error });
+    throw new Error(mapAuthErrorMessage(error));
+  }
+}
+
+export async function reloadFirebaseUser(targetUser?: User | null): Promise<User | null> {
+  const auth = getFirebaseAuth();
+  const activeUser = targetUser ?? auth?.currentUser ?? null;
+  if (!activeUser) return null;
+  if (typeof activeUser.reload === 'function') {
+    await withTimeout(activeUser.reload(), AUTH_TIMEOUT_MS, 'Refresh verification status');
+  }
+  return activeUser;
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {

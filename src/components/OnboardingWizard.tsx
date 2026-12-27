@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -132,6 +132,50 @@ function summarizeDayList(days: DayOfWeek[]): string {
   return active.map((d) => labels[d]).join(', ');
 }
 
+const DRAFT_STORAGE_PREFIX = 'attendx_onboarding_draft_v1:';
+
+interface OnboardingDraftSnapshot {
+  uid: string;
+  step: 1 | 2 | 3;
+  displayName: string;
+  collegeName: string;
+  course: string;
+  branch: string;
+  semesterLabel: string;
+  academicSessionDraft: string | null;
+  targetPercentage: string;
+  workingDays: DayOfWeek[];
+  avatarColor: string;
+  semesterStartDraft: string | null;
+  semesterEndDraft: string | null;
+  subjects: DraftSubject[];
+  slots: DraftSlot[];
+}
+
+function readOnboardingDraft(uid: string): OnboardingDraftSnapshot | null {
+  if (import.meta.env.MODE === 'test' || typeof window === 'undefined' || !uid) return null;
+  try {
+    const raw = window.sessionStorage.getItem(`${DRAFT_STORAGE_PREFIX}${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<OnboardingDraftSnapshot>;
+    if (parsed.uid !== uid || !Array.isArray(parsed.subjects) || parsed.subjects.length === 0) {
+      return null;
+    }
+    return parsed as OnboardingDraftSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+function clearOnboardingDraft(uid: string): void {
+  if (typeof window === 'undefined' || !uid) return;
+  try {
+    window.sessionStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${uid}`);
+  } catch {
+    // Ignore storage quota / privacy mode errors.
+  }
+}
+
 export function OnboardingWizard({
   uid,
   email,
@@ -145,26 +189,46 @@ export function OnboardingWizard({
   const now = clock();
   const defaultStart = formatLocalDateKey(now);
   const defaultEnd = formatLocalDateKey(addLocalDays(now, 120));
+  const [savedDraft] = useState<OnboardingDraftSnapshot | null>(() => readOnboardingDraft(uid));
+  const errorBannerRef = useRef<HTMLDivElement | null>(null);
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(savedDraft?.step ?? 1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Step 1: Create Your Profile (matching reference phone #1)
-  const [displayName, setDisplayName] = useState(initialDisplayName);
-  const [collegeName, setCollegeName] = useState('');
-  const [course, setCourse] = useState('');
-  const [branch, setBranch] = useState('');
-  const [semesterLabel, setSemesterLabel] = useState('Semester 1');
+  const [displayName, setDisplayName] = useState(
+    savedDraft?.displayName || initialDisplayName
+  );
+  const [collegeName, setCollegeName] = useState(savedDraft?.collegeName ?? '');
+  const [course, setCourse] = useState(savedDraft?.course ?? '');
+  const [branch, setBranch] = useState(savedDraft?.branch ?? '');
+  const [semesterLabel, setSemesterLabel] = useState(
+    savedDraft?.semesterLabel || 'Semester 1'
+  );
   const defaultSession = `${now.getFullYear()}-${now.getFullYear() + 1}`;
-  const [academicSessionDraft, setAcademicSessionDraft] = useState<string | null>(null);
+  const [academicSessionDraft, setAcademicSessionDraft] = useState<string | null>(
+    savedDraft?.academicSessionDraft ?? null
+  );
   const academicSession = academicSessionDraft ?? defaultSession;
-  const [targetPercentage, setTargetPercentage] = useState('75');
-  const [workingDays, setWorkingDays] = useState<DayOfWeek[]>([1, 2, 3, 4, 5]);
-  const [avatarColor, setAvatarColor] = useState<string>(AVATAR_COLORS[0]);
+  const [targetPercentage, setTargetPercentage] = useState(
+    savedDraft?.targetPercentage ?? '75'
+  );
+  const [workingDays, setWorkingDays] = useState<DayOfWeek[]>(
+    savedDraft?.workingDays && savedDraft.workingDays.length > 0
+      ? savedDraft.workingDays
+      : [1, 2, 3, 4, 5]
+  );
+  const [avatarColor, setAvatarColor] = useState<string>(
+    savedDraft?.avatarColor || AVATAR_COLORS[0]
+  );
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
-  const [semesterStartDraft, setSemesterStartDraft] = useState<string | null>(null);
-  const [semesterEndDraft, setSemesterEndDraft] = useState<string | null>(null);
+  const [semesterStartDraft, setSemesterStartDraft] = useState<string | null>(
+    savedDraft?.semesterStartDraft ?? null
+  );
+  const [semesterEndDraft, setSemesterEndDraft] = useState<string | null>(
+    savedDraft?.semesterEndDraft ?? null
+  );
   const semesterStartDate = semesterStartDraft ?? defaultStart;
   const semesterEndDate = semesterEndDraft ?? defaultEnd;
   const [showDates, setShowDates] = useState(false);
@@ -173,31 +237,83 @@ export function OnboardingWizard({
   const [bulkSubjectInput, setBulkSubjectInput] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const [expandedDetailsIds, setExpandedDetailsIds] = useState<string[]>(['sub_1']);
-  const [subjects, setSubjects] = useState<DraftSubject[]>([
-    {
-      tempId: 'sub_1',
-      name: '',
-      code: '',
-      faculty: '',
-      color: SUBJECT_COLORS[0],
-      initialAttended: '0',
-      initialTotal: '0',
-    },
-  ]);
+  const [subjects, setSubjects] = useState<DraftSubject[]>(
+    savedDraft?.subjects ?? [
+      {
+        tempId: 'sub_1',
+        name: '',
+        code: '',
+        faculty: '',
+        color: SUBJECT_COLORS[0],
+        initialAttended: '0',
+        initialTotal: '0',
+      },
+    ]
+  );
 
   // Step 3: Timetable (matching reference phone #2)
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>(1);
-  const [slots, setSlots] = useState<DraftSlot[]>([
-    {
-      tempId: 'slot_1',
-      subjectTempId: 'sub_1',
-      dayOfWeek: 1,
-      startTime: '09:00',
-      endTime: '10:00',
-      room: '',
-      faculty: '',
-    },
+  const [slots, setSlots] = useState<DraftSlot[]>(
+    savedDraft?.slots ?? [
+      {
+        tempId: 'slot_1',
+        subjectTempId: 'sub_1',
+        dayOfWeek: 1,
+        startTime: '09:00',
+        endTime: '10:00',
+        room: '',
+        faculty: '',
+      },
+    ]
+  );
+
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test' || typeof window === 'undefined' || !uid) return;
+    try {
+      const snapshot: OnboardingDraftSnapshot = {
+        uid,
+        step,
+        displayName,
+        collegeName,
+        course,
+        branch,
+        semesterLabel,
+        academicSessionDraft,
+        targetPercentage,
+        workingDays,
+        avatarColor,
+        semesterStartDraft,
+        semesterEndDraft,
+        subjects,
+        slots,
+      };
+      window.sessionStorage.setItem(`${DRAFT_STORAGE_PREFIX}${uid}`, JSON.stringify(snapshot));
+    } catch {
+      // Ignore storage quota errors cleanly.
+    }
+  }, [
+    uid,
+    step,
+    displayName,
+    collegeName,
+    course,
+    branch,
+    semesterLabel,
+    academicSessionDraft,
+    targetPercentage,
+    workingDays,
+    avatarColor,
+    semesterStartDraft,
+    semesterEndDraft,
+    subjects,
+    slots,
   ]);
+
+  useEffect(() => {
+    if (error && typeof errorBannerRef.current?.scrollIntoView === 'function') {
+      errorBannerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error]);
 
   const targetNum = Number(targetPercentage);
   const sliderVal = Number.isFinite(targetNum) ? Math.min(100, Math.max(0, targetNum)) : 75;
@@ -494,6 +610,7 @@ export function OnboardingWizard({
         profile: check.data,
         subjects: [],
       });
+      clearOnboardingDraft(uid);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save express setup.');
     } finally {
@@ -502,7 +619,12 @@ export function OnboardingWizard({
   }
 
   async function handleFinish() {
-    if (!validateStep1() || !validateStep2()) {
+    if (!validateStep1()) {
+      setStep(1);
+      return;
+    }
+    if (!validateStep2()) {
+      setStep(2);
       return;
     }
 
@@ -573,6 +695,7 @@ export function OnboardingWizard({
         },
         subjects: onboardingSubjects,
       });
+      clearOnboardingDraft(uid);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save onboarding setup.');
     } finally {
@@ -634,7 +757,10 @@ export function OnboardingWizard({
 
             <button
               type="button"
-              onClick={onSignOut}
+              onClick={() => {
+                clearOnboardingDraft(uid);
+                onSignOut();
+              }}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -685,6 +811,7 @@ export function OnboardingWizard({
         <div className="attendx-card animate-page-enter p-4 sm:p-8">
           {error ? (
             <div
+              ref={errorBannerRef}
               role="alert"
               className="mb-5 rounded-2xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-4 py-3 text-xs font-bold text-[var(--primary)]"
             >
@@ -1610,6 +1737,12 @@ export function OnboardingWizard({
                   ))}
                 </div>
               )}
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className="mt-5 rounded-2xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-4 py-3 text-xs font-bold text-[var(--primary)]">
+              {error}
             </div>
           ) : null}
 

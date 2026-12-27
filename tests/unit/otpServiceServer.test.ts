@@ -9,6 +9,12 @@ import {
   type OtpEnvConfig,
   type VerifiedFirebaseCaller,
 } from '../../api/_lib/otpService';
+import {
+  hashAdminPassword,
+  verifyAdminCredentialsLogin,
+  verifyAdminSessionRequest,
+  type AdminEnvConfig,
+} from '../../api/_lib/adminService';
 
 const TEST_ENV: OtpEnvConfig = {
   resendApiKey: 're_test_key_123456',
@@ -41,13 +47,73 @@ describe('Email OTP server service (Resend + HMAC)', () => {
   it('reports missing environment configuration honestly without fake OTP fallback', async () => {
     const health = getOtpBackendHealth({});
     expect(health.configured).toBe(false);
-    expect(health.missing).toContain('RESEND_API_KEY');
+    expect(health.universalDelivery).toBe(false);
+    expect(health.missing.join(' ')).toMatch(/GMAIL_USER|BREVO_API_KEY/i);
     expect(health.missing).toContain('OTP_SIGNING_SECRET');
 
     await expect(issueAndSendEmailOtp(TEST_CALLER, 'signin', {})).rejects.toMatchObject({
       status: 503,
       code: 'OTP_EMAIL_NOT_CONFIGURED',
     });
+  });
+
+  it('delivers 6-digit OTP to any email via free Gmail SMTP and Brevo API ahead of Resend sandbox', async () => {
+    const gmailEnv: OtpEnvConfig = {
+      ...TEST_ENV,
+      resendFromEmail: 'AttendX <onboarding@resend.dev>',
+      gmailUser: 'attendx.sender@gmail.com',
+      gmailAppPassword: 'abcd efgh ijkl mnop',
+    };
+    const gmailHealth = getOtpBackendHealth(gmailEnv);
+    expect(gmailHealth.configured).toBe(true);
+    expect(gmailHealth.universalDelivery).toBe(true);
+    expect(gmailHealth.provider).toBe('gmail-smtp');
+
+    const sendSmtpSpy = vi.fn(async () => ({ messageId: 'smtp_msg_1' }));
+    const gmailIssued = await issueAndSendEmailOtp(TEST_CALLER, 'signup', gmailEnv, {
+      sendSmtpMail: sendSmtpSpy,
+      nowMs: () => 1_700_000_000_000,
+      randomOtp: () => '739104',
+    });
+    expect(gmailIssued.provider).toBe('gmail-smtp');
+    expect(gmailIssued.messageId).toBe('smtp_msg_1');
+    expect(sendSmtpSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        host: 'smtp.gmail.com',
+        port: 465,
+        user: 'attendx.sender@gmail.com',
+        pass: 'abcdefghijklmnop',
+        to: 'shaurya@college.edu',
+      })
+    );
+
+    const brevoEnv: OtpEnvConfig = {
+      signingSecret: TEST_ENV.signingSecret,
+      firebaseProjectId: TEST_ENV.firebaseProjectId,
+      brevoApiKey: 'xkeysib-free-test',
+      brevoSenderEmail: 'attendx@gmail.com',
+    };
+    expect(getOtpBackendHealth(brevoEnv)).toMatchObject({
+      configured: true,
+      universalDelivery: true,
+      provider: 'brevo',
+    });
+
+    const brevoFetchSpy = vi.fn(async () => {
+      return new Response(JSON.stringify({ messageId: '<brevo-1>' }), { status: 201 });
+    });
+    const brevoIssued = await issueAndSendEmailOtp(
+      { ...TEST_CALLER, uid: 'student_uid_2', email: 'friend@bennett.edu.in' },
+      'signin',
+      brevoEnv,
+      {
+        fetchImpl: brevoFetchSpy as unknown as typeof fetch,
+        nowMs: () => 1_700_000_000_000,
+        randomOtp: () => '551920',
+      }
+    );
+    expect(brevoIssued.provider).toBe('brevo');
+    expect(brevoIssued.messageId).toBe('<brevo-1>');
   });
 
   it('issues a 6-digit OTP via Resend API and verifies valid submission', async () => {
@@ -208,5 +274,59 @@ describe('Email OTP server service (Resend + HMAC)', () => {
         allowEmulatorAuth: false,
       })
     ).rejects.toMatchObject({ status: 401, code: 'INVALID_TOKEN' });
+  });
+
+  it('verifies admin login credentials via scrypt hash, issues HMAC admin session, and blocks unverified self-signup spoofing', async () => {
+    const adminEnv: AdminEnvConfig = {
+      ...TEST_ENV,
+      adminEmail: 'attendxbyshaurya@gmail.com',
+      adminPasswordHash: hashAdminPassword('SampleAdminPass#1', '0123456789abcdef0123456789abcdef'),
+    };
+
+    const loggedIn = verifyAdminCredentialsLogin(
+      'AttendXByShaurya@gmail.com ',
+      'SampleAdminPass#1',
+      adminEnv,
+      1_700_000_000_000
+    );
+    expect(loggedIn.isAdmin).toBe(true);
+    expect(loggedIn.email).toBe('attendxbyshaurya@gmail.com');
+    expect(loggedIn.adminToken.startsWith('v1.')).toBe(true);
+
+    expect(() =>
+      verifyAdminCredentialsLogin('attendxbyshaurya@gmail.com', 'wrongpass', adminEnv)
+    ).toThrowError(/Invalid admin credentials/i);
+
+    const sessionValid = await verifyAdminSessionRequest(
+      { adminToken: loggedIn.adminToken },
+      adminEnv,
+      1_700_000_100_000
+    );
+    expect(sessionValid.isAdmin).toBe(true);
+
+    const expired = await verifyAdminSessionRequest(
+      { adminToken: loggedIn.adminToken },
+      adminEnv,
+      1_700_000_000_000 + 13 * 60 * 60 * 1000
+    );
+    expect(expired.isAdmin).toBe(false);
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const unverifiedSelfSignupJwt = makeUnsignedJwt({
+      aud: 'attendx-14a0c',
+      iss: 'https://securetoken.google.com/attendx-14a0c',
+      sub: 'spoof_uid',
+      email: 'attendxbyshaurya@gmail.com',
+      email_verified: false,
+      auth_time: nowSec - 10,
+      iat: nowSec - 10,
+      exp: nowSec + 3600,
+    });
+    const unverifiedRes = await verifyAdminSessionRequest(
+      { authorizationHeader: `Bearer ${unverifiedSelfSignupJwt}` },
+      adminEnv
+    );
+    expect(unverifiedRes.isAdmin).toBe(false);
+    expect(unverifiedRes.needsPasswordCheck).toBe(true);
   });
 });

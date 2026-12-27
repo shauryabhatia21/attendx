@@ -1,0 +1,155 @@
+export interface AdminSessionRecord {
+  email: string;
+  displayName: string;
+  uid: string;
+  adminToken: string;
+  expiresAt?: string;
+}
+
+export interface AdminSessionCheckResult {
+  isAdmin: boolean;
+  needsPasswordCheck?: boolean;
+  email?: string;
+  displayName?: string;
+  adminToken?: string;
+}
+
+const ADMIN_SESSION_STORAGE_KEY = 'attendx_admin_session_v1';
+
+function buildApiUrl(path: string): string {
+  const env = import.meta.env as Record<string, string | undefined> | undefined;
+  const base = (env?.VITE_OTP_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  return base ? `${base}${path}` : path;
+}
+
+export function readStoredAdminSession(): AdminSessionRecord | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AdminSessionRecord>;
+    if (
+      typeof parsed.email === 'string' &&
+      parsed.email.length > 0 &&
+      typeof parsed.adminToken === 'string' &&
+      parsed.adminToken.length > 0
+    ) {
+      if (parsed.expiresAt && Date.now() > new Date(parsed.expiresAt).getTime()) {
+        window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+        return null;
+      }
+      return {
+        email: parsed.email,
+        displayName: parsed.displayName || 'Shaurya Bhatia (Admin)',
+        uid: parsed.uid || 'admin_shaurya',
+        adminToken: parsed.adminToken,
+        expiresAt: parsed.expiresAt,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredAdminSession(record: AdminSessionRecord): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(record));
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}
+
+export function clearStoredAdminSession(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}
+
+export async function verifyAdminCredentials(
+  email: string,
+  password: string
+): Promise<AdminSessionRecord | null> {
+  if (typeof fetch !== 'function') return null;
+  try {
+    const response = await fetch(buildApiUrl('/api/admin/login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json().catch(() => null)) as {
+      ok?: boolean;
+      isAdmin?: boolean;
+      email?: string;
+      displayName?: string;
+      uid?: string;
+      adminToken?: string;
+      expiresAt?: string;
+    } | null;
+    if (!payload?.ok || !payload.isAdmin || !payload.adminToken || !payload.email) {
+      return null;
+    }
+    return {
+      email: payload.email,
+      displayName: payload.displayName || 'Shaurya Bhatia (Admin)',
+      uid: payload.uid || 'admin_shaurya',
+      adminToken: payload.adminToken,
+      expiresAt: payload.expiresAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyAdminSession(params?: {
+  adminToken?: string;
+  idToken?: string;
+}): Promise<AdminSessionCheckResult> {
+  if (typeof fetch !== 'function') return { isAdmin: false };
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (params?.idToken) {
+      headers.Authorization = `Bearer ${params.idToken}`;
+    }
+    const response = await fetch(buildApiUrl('/api/admin/session'), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        ...(params?.adminToken ? { adminToken: params.adminToken } : {}),
+      }),
+    });
+    if (!response.ok) return { isAdmin: false };
+    const payload = (await response.json().catch(() => null)) as {
+      ok?: boolean;
+      isAdmin?: boolean;
+      needsPasswordCheck?: boolean;
+      email?: string;
+      displayName?: string;
+      adminToken?: string;
+    } | null;
+    if (!payload?.ok) {
+      return { isAdmin: false };
+    }
+    if (!payload.isAdmin) {
+      return {
+        isAdmin: false,
+        needsPasswordCheck: Boolean(payload.needsPasswordCheck),
+      };
+    }
+    return {
+      isAdmin: true,
+      email: payload.email,
+      displayName: payload.displayName,
+      adminToken: payload.adminToken,
+    };
+  } catch {
+    return { isAdmin: false };
+  }
+}

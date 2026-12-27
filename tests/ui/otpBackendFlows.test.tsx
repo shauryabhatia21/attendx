@@ -441,4 +441,141 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
     expect(screen.getByText('OTP Verified Login')).toBeInTheDocument();
     expect(screen.getByText('Signup · OTP Pending')).toBeInTheDocument();
   });
+
+  it('opens Backend Dashboard directly upon admin login even without student onboarding profile', async () => {
+    const signOut = vi.fn(async () => undefined);
+    const user = userEvent.setup();
+    render(
+      <App
+        repo={makeMinimalRepo(null)}
+        authHook={() =>
+          makeAuth({
+            isAdmin: true,
+            user: makeAuthUser('admin_uid', 'attendxbyshaurya@gmail.com'),
+            signOut,
+          })
+        }
+        checkHealth={async () => ({
+          ok: true,
+          service: 'attendx',
+          version: '1.0.0',
+          firestoreReachable: true,
+          authReady: true,
+          firebaseConfigured: true,
+          emulatorMode: false,
+          staticHealthOk: true,
+          latencyMs: 18,
+          timestamp: '2026-12-27T16:15:00.000Z',
+          detail: 'Connected to AttendX backend',
+        })}
+        checkOtpHealth={async () => ({
+          ok: true,
+          configured: true,
+          provider: 'resend',
+          hasResendKey: true,
+          hasSigningSecret: true,
+          hasProjectId: true,
+          fromEmailConfigured: true,
+          missing: [],
+        })}
+        adminTracking={{ users: [], events: [] }}
+      />
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /User Emails & Login Activity/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Create Your Profile/i })).not.toBeInTheDocument();
+
+    const logoutBtns = screen.getAllByRole('button', { name: /Logout/i });
+    await user.click(logoutBtns[0]);
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('auto-navigates directly to Backend Dashboard when transitioning from AuthScreen login as admin', async () => {
+    const user = userEvent.setup();
+    let currentAuth = makeAuth({
+      user: null,
+      isAdmin: false,
+      signIn: vi.fn(async (email) => {
+        const adminUser = makeAuthUser('admin_uid', email);
+        currentAuth = { ...currentAuth, user: adminUser, isAdmin: true };
+        return adminUser;
+      }),
+    });
+
+    const { rerender } = render(
+      <App
+        repo={makeMinimalRepo(makeStudentProfile('admin'))}
+        authHook={() => currentAuth}
+        checkHealth={async () => ({
+          ok: true,
+          service: 'attendx',
+          version: '1.0.0',
+          firestoreReachable: true,
+          authReady: true,
+          firebaseConfigured: true,
+          emulatorMode: false,
+          staticHealthOk: true,
+          latencyMs: 12,
+          timestamp: '2026-12-27T16:15:00.000Z',
+          detail: 'Connected',
+        })}
+        checkOtpHealth={async () => ({
+          ok: true,
+          configured: true,
+          provider: 'resend',
+          hasResendKey: true,
+          hasSigningSecret: true,
+          hasProjectId: true,
+          fromEmailConfigured: true,
+          missing: [],
+        })}
+        adminTracking={{ users: [], events: [] }}
+      />
+    );
+
+    await user.type(screen.getByLabelText(/Email Address/i), 'attendxbyshaurya@gmail.com');
+    await user.type(screen.getByLabelText('Password', { selector: 'input' }), '123Kanak456@#');
+    const submitSignInBtn = screen
+      .getAllByRole('button', { name: /Sign In/i })
+      .find((btn) => btn.getAttribute('type') === 'submit');
+    expect(submitSignInBtn).toBeDefined();
+    await user.click(submitSignInBtn!);
+
+    rerender(
+      <App
+        repo={makeMinimalRepo(makeStudentProfile('admin'))}
+        authHook={() => currentAuth}
+        checkHealth={async () => ({
+          ok: true,
+          service: 'attendx',
+          version: '1.0.0',
+          firestoreReachable: true,
+          authReady: true,
+          firebaseConfigured: true,
+          emulatorMode: false,
+          staticHealthOk: true,
+          latencyMs: 12,
+          timestamp: '2026-12-27T16:15:00.000Z',
+          detail: 'Connected',
+        })}
+        checkOtpHealth={async () => ({
+          ok: true,
+          configured: true,
+          provider: 'resend',
+          hasResendKey: true,
+          hasSigningSecret: true,
+          hasProjectId: true,
+          fromEmailConfigured: true,
+          missing: [],
+        })}
+        adminTracking={{ users: [], events: [] }}
+      />
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /User Emails & Login Activity/i })
+    ).toBeInTheDocument();
+  });
 });

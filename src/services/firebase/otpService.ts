@@ -2,6 +2,8 @@ import type { User } from 'firebase/auth';
 
 export type OtpFlowMode = 'signup' | 'signin';
 
+export type OtpEmailProvider = 'gmail-smtp' | 'smtp' | 'brevo' | 'resend' | 'none';
+
 export interface OtpChallengeState {
   challengeToken: string;
   expiresAt: string;
@@ -9,6 +11,7 @@ export interface OtpChallengeState {
   maskedEmail: string;
   sentAtMs: number;
   mode: OtpFlowMode;
+  provider?: OtpEmailProvider;
 }
 
 export interface VerifiedOtpSessionRecord {
@@ -22,7 +25,10 @@ export interface VerifiedOtpSessionRecord {
 export interface OtpBackendHealthStatus {
   ok: boolean;
   configured: boolean;
-  provider: 'resend';
+  universalDelivery?: boolean;
+  provider: OtpEmailProvider;
+  hasSmtp?: boolean;
+  hasBrevo?: boolean;
   hasResendKey: boolean;
   hasSigningSecret: boolean;
   hasProjectId: boolean;
@@ -125,16 +131,20 @@ export async function sendEmailOtpRequest(
   const payload = (await response.json().catch(() => ({}))) as {
     ok?: boolean;
     error?: string;
+    code?: string;
     challengeToken?: string;
     expiresAt?: string;
     cooldownSeconds?: number;
     maskedEmail?: string;
+    provider?: OtpEmailProvider;
   };
 
   if (!response.ok || !payload.ok || !payload.challengeToken || !payload.expiresAt) {
-    throw new Error(
+    const err = new Error(
       payload.error || `Unable to send OTP verification email (HTTP ${response.status}).`
-    );
+    ) as Error & { code?: string };
+    if (payload.code) err.code = payload.code;
+    throw err;
   }
 
   return {
@@ -144,6 +154,7 @@ export async function sendEmailOtpRequest(
     maskedEmail: payload.maskedEmail ?? '',
     sentAtMs: Date.now(),
     mode,
+    provider: payload.provider,
   };
 }
 
@@ -191,7 +202,10 @@ export async function checkOtpBackendHealth(): Promise<OtpBackendHealthStatus> {
       return {
         ok: false,
         configured: false,
-        provider: 'resend',
+        universalDelivery: false,
+        provider: 'none',
+        hasSmtp: false,
+        hasBrevo: false,
         hasResendKey: false,
         hasSigningSecret: false,
         hasProjectId: false,
@@ -204,7 +218,10 @@ export async function checkOtpBackendHealth(): Promise<OtpBackendHealthStatus> {
     return {
       ok: false,
       configured: false,
-      provider: 'resend',
+      universalDelivery: false,
+      provider: 'none',
+      hasSmtp: false,
+      hasBrevo: false,
       hasResendKey: false,
       hasSigningSecret: false,
       hasProjectId: false,

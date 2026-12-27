@@ -291,7 +291,8 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
                 <input
                   id="auth-email"
                   type="email"
-                  autoComplete="email"
+                  name="username"
+                  autoComplete="username"
                   required
                   placeholder="student@college.edu"
                   value={email}

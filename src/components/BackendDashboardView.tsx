@@ -261,21 +261,27 @@ export function BackendDashboardView({
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2 font-semibold text-sm">
               <Mail className="w-4 h-4 text-[var(--primary)]" />
-              Resend Email OTP Service
+              Email OTP Delivery Service
             </div>
             <span
               className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                otpHealth?.configured
+                otpHealth?.configured && otpHealth?.universalDelivery !== false
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
               }`}
             >
-              {otpHealth?.configured ? 'Configured' : 'Needs Env Setup'}
+              {otpHealth?.configured
+                ? otpHealth.universalDelivery === false
+                  ? 'Resend Sandbox Only'
+                  : 'Configured'
+                : 'Needs Env Setup'}
             </span>
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
             {otpHealth?.configured
-              ? 'Resend API key, HMAC signing secret, and Firebase project check are active.'
+              ? otpHealth.universalDelivery === false
+                ? 'Resend onboarding@resend.dev only delivers to the Resend owner email. Add GMAIL_USER + GMAIL_APP_PASSWORD or BREVO_API_KEY + BREVO_SENDER_EMAIL in Vercel for free all-email 6-digit OTPs; Firebase free email verification stays active in the meantime.'
+                : `Active provider: ${otpHealth.provider} (free all-email delivery), HMAC signing secret, and Firebase check ready.`
               : otpHealth?.missing.length
                 ? `Missing: ${otpHealth.missing.join(', ')}`
                 : 'Checking /api/otp/send configuration...'}
@@ -312,10 +318,20 @@ export function BackendDashboardView({
       {error ? (
         <div
           role="alert"
-          className="attendx-card p-4 border-red-500/30 bg-red-500/10 text-xs sm:text-sm font-medium text-red-600 dark:text-red-300 flex items-start gap-2.5"
+          className="attendx-card p-4 border-red-500/30 bg-red-500/10 text-xs sm:text-sm font-medium text-red-600 dark:text-red-300 space-y-1.5"
         >
-          <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
-          <span>{error}</span>
+          <div className="flex items-start gap-2.5">
+            <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+          {/permission|insufficient/i.test(error) ? (
+            <p className="pl-6.5 text-[11px] text-[var(--text-secondary)]">
+              Live cross-user directory reads require deploying updated{' '}
+              <code>firestore.rules</code> to Firebase project <code>attendx-14a0c</code> and
+              granting the Firebase Auth <code>role: &apos;admin&apos;</code> claim (via{' '}
+              <code>scripts/set-admin-claim.mjs</code> or signing in once with verified admin email).
+            </p>
+          ) : null}
         </div>
       ) : null}
 

@@ -5,7 +5,15 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|icons/|manifest\\.webmanifest|sw\\.js|firebase-messaging-sw\\.js|health\\.json).*)",
+      "source": "/__/auth/:path*",
+      "destination": "https://attendx-14a0c.firebaseapp.com/__/auth/:path*"
+    },
+    {
+      "source": "/__/firebase/:path*",
+      "destination": "https://attendx-14a0c.firebaseapp.com/__/firebase/:path*"
+    },
+    {
+      "source": "/((?!api/|assets/|icons/|__/auth/|__/firebase/|manifest\\.webmanifest|sw\\.js|firebase-messaging-sw\\.js|health\\.json).*)",
       "destination": "/index.html"
     }
   ],
