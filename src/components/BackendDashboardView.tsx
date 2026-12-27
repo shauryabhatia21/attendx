@@ -57,6 +57,10 @@ function escapeCsvCell(value: string | number | boolean | undefined): string {
   return str;
 }
 
+function isUnregisteredUser(user: TrackedUserAccount): boolean {
+  return !user.emailVerified && user.authProvider !== 'google';
+}
+
 function formatEventLabel(eventType: LoginActivityEvent['eventType']): {
   label: string;
   tone: string;
@@ -111,15 +115,19 @@ export function BackendDashboardView({
   const filteredUsers = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return trackedUsers.filter((user) => {
+      const unregistered = isUnregisteredUser(user);
       if (filter === 'verified' && !user.emailVerified) return false;
-      if (filter === 'pending' && user.lastLoginStatus !== 'otp_pending') return false;
+      if (filter === 'pending' && user.lastLoginStatus !== 'otp_pending' && !unregistered) {
+        return false;
+      }
       if (filter === 'email_otp' && user.authProvider !== 'email_otp') return false;
       if (filter === 'google' && user.authProvider !== 'google') return false;
       if (!q) return true;
+      const visibleName = (unregistered ? 'Not Registered User' : user.displayName).toLowerCase();
       return (
         user.email.toLowerCase().includes(q) ||
-        user.displayName.toLowerCase().includes(q) ||
-        (user.collegeName ?? '').toLowerCase().includes(q) ||
+        visibleName.includes(q) ||
+        (!unregistered && (user.collegeName ?? '').toLowerCase().includes(q)) ||
         user.uid.toLowerCase().includes(q)
       );
     });
@@ -156,28 +164,29 @@ export function BackendDashboardView({
       'First Login',
       'Last Login',
     ];
-    const rows = filteredUsers.map((u) =>
-      [
+    const rows = filteredUsers.map((u) => {
+      const unregistered = isUnregisteredUser(u);
+      return [
         u.uid,
-        u.displayName,
+        unregistered ? 'Not Registered User' : u.displayName,
         u.email,
         u.authProvider,
         u.emailVerified,
-        u.lastLoginStatus,
+        unregistered ? 'not_registered_user' : u.lastLoginStatus,
         u.role,
         u.loginCount,
-        u.onboardingCompleted,
-        u.collegeName ?? '',
-        u.course ?? '',
-        u.semesterLabel ?? '',
+        unregistered ? false : u.onboardingCompleted,
+        unregistered ? '' : (u.collegeName ?? ''),
+        unregistered ? '' : (u.course ?? ''),
+        unregistered ? '' : (u.semesterLabel ?? ''),
         u.lastPlatform,
         u.userAgentSummary ?? '',
         u.firstLoginAt,
         u.lastLoginAt,
       ]
         .map(escapeCsvCell)
-        .join(',')
-    );
+        .join(',');
+    });
     const csv = [headers.join(','), ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -237,7 +246,7 @@ export function BackendDashboardView({
           </div>
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-              <span>Verified Accounts</span>
+              <span>Registered Users</span>
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
             </div>
             <p className="text-2xl font-bold tabular-nums mt-1">{stats.verifiedUsers}</p>
@@ -251,7 +260,7 @@ export function BackendDashboardView({
           </div>
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-              <span>OTP Pending</span>
+              <span>Not Registered</span>
               <Clock className="w-4 h-4 text-amber-500" />
             </div>
             <p className="text-2xl font-bold tabular-nums mt-1">{stats.pendingUsers}</p>
@@ -457,93 +466,117 @@ export function BackendDashboardView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)]">
-                      {filteredUsers.map((user) => (
-                        <tr key={user.uid} className="hover:bg-[var(--bg-surface-2)]/70">
-                          <td className="py-3 pr-3">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-sm text-[var(--text-primary)]">
-                                {user.displayName}
-                              </span>
-                              {user.role === 'admin' ? (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--primary-soft)] text-[var(--primary)]">
-                                  ADMIN
+                      {filteredUsers.map((user) => {
+                        const unregistered = isUnregisteredUser(user);
+                        return (
+                          <tr key={user.uid} className="hover:bg-[var(--bg-surface-2)]/70">
+                            <td className="py-3 pr-3">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-sm text-[var(--text-primary)]">
+                                  {unregistered ? 'Not Registered User' : user.displayName}
                                 </span>
-                              ) : null}
-                            </div>
-                            <div className="text-[var(--text-secondary)]">{user.email}</div>
-                          </td>
-                          <td className="py-3 px-3">
-                            <div className="font-medium">
-                              {user.authProvider === 'google' ? 'Google OAuth' : 'Email + 6-Digit OTP'}
-                            </div>
-                            <span
-                              className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                user.lastLoginStatus === 'verified'
-                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                              }`}
-                            >
-                              {user.lastLoginStatus === 'verified' ? 'Verified' : 'OTP Pending'}
-                            </span>
-                          </td>
-                          <td className="py-3 px-3 font-semibold tabular-nums">
-                            {user.loginCount}
-                          </td>
-                          <td className="py-3 px-3">
-                            <div>{user.collegeName || 'Profile not finished'}</div>
-                            <div className="text-[var(--text-secondary)]">
-                              {user.onboardingCompleted ? 'Onboarding done' : 'Onboarding pending'}
-                            </div>
-                          </td>
-                          <td className="py-3 px-3">
-                            <div className="capitalize">{user.lastPlatform}</div>
-                            <div className="text-[var(--text-secondary)]">
-                              {user.userAgentSummary || '—'}
-                            </div>
-                          </td>
-                          <td className="py-3 pl-3 tabular-nums">
-                            <div>{formatTimestamp(user.lastLoginAt)}</div>
-                            <div className="text-[var(--text-secondary)]">
-                              Joined {formatTimestamp(user.firstLoginAt)}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                                {user.role === 'admin' ? (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--primary-soft)] text-[var(--primary)]">
+                                    ADMIN
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="text-[var(--text-secondary)]">{user.email}</div>
+                            </td>
+                            <td className="py-3 px-3">
+                              <div className="font-medium">
+                                {user.authProvider === 'google' ? 'Google OAuth' : 'Email + 6-Digit OTP'}
+                              </div>
+                              <span
+                                className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  user.lastLoginStatus === 'verified'
+                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                }`}
+                              >
+                                {unregistered
+                                  ? 'Not Registered User'
+                                  : user.lastLoginStatus === 'verified'
+                                    ? 'Verified'
+                                    : 'OTP Pending'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 font-semibold tabular-nums">
+                              {user.loginCount}
+                            </td>
+                            <td className="py-3 px-3">
+                              <div>
+                                {unregistered
+                                  ? 'Not Registered User'
+                                  : user.collegeName || 'Profile not finished'}
+                              </div>
+                              <div className="text-[var(--text-secondary)]">
+                                {unregistered
+                                  ? 'OTP pending — no backend details'
+                                  : user.onboardingCompleted
+                                    ? 'Onboarding done'
+                                    : 'Onboarding pending'}
+                              </div>
+                            </td>
+                            <td className="py-3 px-3">
+                              <div className="capitalize">{user.lastPlatform}</div>
+                              <div className="text-[var(--text-secondary)]">
+                                {user.userAgentSummary || '—'}
+                              </div>
+                            </td>
+                            <td className="py-3 pl-3 tabular-nums">
+                              <div>{formatTimestamp(user.lastLoginAt)}</div>
+                              <div className="text-[var(--text-secondary)]">
+                                Joined {formatTimestamp(user.firstLoginAt)}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:hidden">
-                  {filteredUsers.map((user) => (
-                    <div
-                      key={user.uid}
-                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5 space-y-2 text-xs"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-bold text-sm truncate">{user.displayName}</div>
-                          <div className="text-[var(--text-secondary)] truncate">{user.email}</div>
+                  {filteredUsers.map((user) => {
+                    const unregistered = isUnregisteredUser(user);
+                    return (
+                      <div
+                        key={user.uid}
+                        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5 space-y-2 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm truncate">
+                              {unregistered ? 'Not Registered User' : user.displayName}
+                            </div>
+                            <div className="text-[var(--text-secondary)] truncate">{user.email}</div>
+                          </div>
+                          <span
+                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              user.lastLoginStatus === 'verified'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {unregistered
+                              ? 'Not Registered User'
+                              : user.lastLoginStatus === 'verified'
+                                ? 'Verified'
+                                : 'OTP Pending'}
+                          </span>
                         </div>
-                        <span
-                          className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            user.lastLoginStatus === 'verified'
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                          }`}
-                        >
-                          {user.lastLoginStatus === 'verified' ? 'Verified' : 'OTP Pending'}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--text-secondary)]">
+                          <span>{user.authProvider === 'google' ? 'Google' : 'Email OTP'}</span>
+                          <span>· {user.loginCount} login(s)</span>
+                          <span>· {user.lastPlatform}</span>
+                        </div>
+                        <div className="text-[11px] text-[var(--text-secondary)]">
+                          Last login: {formatTimestamp(user.lastLoginAt)}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--text-secondary)]">
-                        <span>{user.authProvider === 'google' ? 'Google' : 'Email OTP'}</span>
-                        <span>· {user.loginCount} login(s)</span>
-                        <span>· {user.lastPlatform}</span>
-                      </div>
-                      <div className="text-[11px] text-[var(--text-secondary)]">
-                        Last login: {formatTimestamp(user.lastLoginAt)}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </>
             )}

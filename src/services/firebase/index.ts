@@ -25,6 +25,7 @@ export {
   signOutUser,
   signUpWithEmail,
   subscribeAuthState,
+  updateAuthDisplayName,
 } from './authService';
 
 export {

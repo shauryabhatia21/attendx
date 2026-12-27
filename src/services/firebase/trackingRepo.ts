@@ -118,8 +118,6 @@ export async function recordAuthActivity(params: {
   const platform = detectClientPlatform();
   const userAgentSummary = summarizeUserAgent();
   const normalizedEmail = params.email.trim().toLowerCase();
-  const cleanName =
-    params.displayName?.trim() || normalizedEmail.split('@')[0] || 'Student';
   const isCompletedLogin =
     params.eventType === 'otp_verified' || params.eventType === 'google_login';
 
@@ -128,6 +126,20 @@ export async function recordAuthActivity(params: {
   const existing = existingSnap.exists()
     ? (existingSnap.data() as Partial<TrackedUserAccount>)
     : null;
+
+  const isRegistered =
+    isCompletedLogin || Boolean(existing?.emailVerified) || params.authProvider === 'google';
+
+  const rawName = params.displayName?.trim() || '';
+  const sanitizedExistingName =
+    existing?.displayName && existing.displayName !== 'Not Registered User'
+      ? existing.displayName
+      : '';
+  const resolvedName = isRegistered
+    ? (rawName && rawName !== 'Not Registered User' ? rawName : sanitizedExistingName) ||
+      normalizedEmail.split('@')[0] ||
+      'Student'
+    : 'Not Registered User';
 
   const nextLoginCount = isCompletedLogin
     ? Math.max(1, Number(existing?.loginCount ?? 0) + 1)
@@ -142,23 +154,20 @@ export async function recordAuthActivity(params: {
   const payload: TrackedUserAccount = {
     uid: params.uid,
     email: normalizedEmail,
-    displayName: cleanName || existing?.displayName || 'Student',
+    displayName: resolvedName,
     authProvider: params.authProvider,
     role: nextRole,
-    emailVerified:
-      params.authProvider === 'google' ||
-      params.eventType === 'otp_verified' ||
-      Boolean(existing?.emailVerified),
-    ...(params.verifiedAt
+    emailVerified: isRegistered,
+    ...(isRegistered && params.verifiedAt
       ? { otpVerifiedAt: params.verifiedAt }
-      : existing?.otpVerifiedAt
+      : isRegistered && existing?.otpVerifiedAt
         ? { otpVerifiedAt: existing.otpVerifiedAt }
         : {}),
     lastLoginStatus: isCompletedLogin ? 'verified' : 'otp_pending',
-    onboardingCompleted: Boolean(existing?.onboardingCompleted),
-    ...(existing?.collegeName ? { collegeName: existing.collegeName } : {}),
-    ...(existing?.course ? { course: existing.course } : {}),
-    ...(existing?.semesterLabel ? { semesterLabel: existing.semesterLabel } : {}),
+    onboardingCompleted: isRegistered ? Boolean(existing?.onboardingCompleted) : false,
+    ...(isRegistered && existing?.collegeName ? { collegeName: existing.collegeName } : {}),
+    ...(isRegistered && existing?.course ? { course: existing.course } : {}),
+    ...(isRegistered && existing?.semesterLabel ? { semesterLabel: existing.semesterLabel } : {}),
     loginCount: nextLoginCount,
     firstLoginAt: existing?.firstLoginAt || nowIso,
     lastLoginAt: nowIso,
@@ -172,7 +181,7 @@ export async function recordAuthActivity(params: {
   await addDoc(collection(db, 'loginEvents'), {
     uid: params.uid,
     email: normalizedEmail,
-    displayName: cleanName,
+    displayName: resolvedName,
     authProvider: params.authProvider,
     eventType: params.eventType,
     platform,
@@ -196,6 +205,10 @@ export async function syncTrackedProfileMetadata(params: {
   const accountRef = doc(db, 'accountDirectory', params.uid);
   const existing = await getDoc(accountRef);
   if (!existing.exists()) return;
+  const existingData = existing.data() as Partial<TrackedUserAccount>;
+  if (!existingData.emailVerified && existingData.authProvider !== 'google') {
+    return;
+  }
 
   await setDoc(
     accountRef,

@@ -249,9 +249,10 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
       signOut,
     });
 
+    const repo = makeMinimalRepo(makeStudentProfile('student'));
     render(
       <App
-        repo={makeMinimalRepo(makeStudentProfile('student'))}
+        repo={repo}
         authHook={() => authState}
       />
     );
@@ -259,6 +260,9 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
     expect(screen.getByRole('heading', { name: /Verify your email/i })).toBeInTheDocument();
     expect(screen.getByText(/2FA Email OTP/i)).toBeInTheDocument();
     expect(screen.queryByTestId('overall-percentage')).not.toBeInTheDocument();
+    expect(repo.subscribeProfile).not.toHaveBeenCalled();
+    expect(repo.subscribeSubjects).not.toHaveBeenCalled();
+    expect(repo.subscribeTimetable).not.toHaveBeenCalled();
 
     const firstDigit = screen.getByLabelText('Digit 1 of 6');
     await user.click(firstDigit);
@@ -282,9 +286,10 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
       sendLoginOtp,
     });
 
+    const repo = makeMinimalRepo(null);
     render(
       <App
-        repo={makeMinimalRepo(makeStudentProfile('student'))}
+        repo={repo}
         authHook={() => authState}
       />
     );
@@ -293,6 +298,7 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
       expect(sendLoginOtp).toHaveBeenCalledTimes(1);
     });
     expect(screen.getByText(/New Account OTP/i)).toBeInTheDocument();
+    expect(repo.subscribeProfile).not.toHaveBeenCalled();
   });
 
   it('hides Backend tab completely from regular students even if initialTab is backend', () => {
@@ -423,11 +429,14 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
     expect(screen.getByText('Configured')).toBeInTheDocument();
     expect(screen.getAllByText('shaurya@bennett.edu').length).toBeGreaterThan(0);
     expect(screen.getAllByText('rohan@college.edu').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Not Registered User').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Rohan Mehta')).not.toBeInTheDocument();
 
     // Filter to OTP Pending accounts
     await user.click(screen.getByRole('button', { name: 'OTP Pending' }));
     expect(screen.queryByText('shaurya@bennett.edu')).not.toBeInTheDocument();
     expect(screen.getAllByText('rohan@college.edu').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Not Registered User').length).toBeGreaterThan(0);
 
     // Search and switch to Login History feed
     await user.click(screen.getByRole('button', { name: 'All Users' }));

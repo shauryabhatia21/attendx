@@ -41,6 +41,7 @@ const mocks = vi.hoisted(() => {
     authCallback?.(null);
   });
   const mockRecordAuthActivity = vi.fn(async () => undefined);
+  const mockUpdateAuthDisplayName = vi.fn(async () => undefined);
 
   const mockConsumeGoogleRedirectResult = vi.fn(async () => null);
   const mockSendFirebaseEmailVerification = vi.fn(async () => undefined);
@@ -58,6 +59,7 @@ const mocks = vi.hoisted(() => {
     mockSignInWithGoogle,
     mockSignOutUser,
     mockRecordAuthActivity,
+    mockUpdateAuthDisplayName,
     mockConsumeGoogleRedirectResult,
     mockSendFirebaseEmailVerification,
     mockReloadFirebaseUser,
@@ -80,6 +82,7 @@ vi.mock('../../src/services/firebase', async (importOriginal) => {
     consumeGoogleRedirectResult: mocks.mockConsumeGoogleRedirectResult,
     sendFirebaseEmailVerification: mocks.mockSendFirebaseEmailVerification,
     reloadFirebaseUser: mocks.mockReloadFirebaseUser,
+    updateAuthDisplayName: mocks.mockUpdateAuthDisplayName,
     signOutUser: mocks.mockSignOutUser,
     recordAuthActivity: mocks.mockRecordAuthActivity,
   };
@@ -317,11 +320,42 @@ describe('useAuth Email OTP & Login Tracking state machine', () => {
       await result.current.signUp('friend@bennett.edu.in', 'Secret123!', 'Friend');
     });
 
+    expect(mocks.mockSignUpWithEmail).toHaveBeenCalledWith('friend@bennett.edu.in', 'Secret123!', undefined);
     expect(result.current.otpRequired).toBe(true);
     expect(result.current.otpMode).toBe('signup');
+    expect(result.current.pendingDisplayName).toBe('Friend');
+    expect(mocks.mockRecordAuthActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        uid: 'u_new_student',
+        displayName: 'Not Registered User',
+        eventType: 'signup_otp_pending',
+      })
+    );
+    expect(mocks.mockUpdateAuthDisplayName).not.toHaveBeenCalled();
+
     await act(async () => {
       await result.current.sendLoginOtp?.();
     });
     expect(configuredOtpClient.sendOtp).toHaveBeenCalledWith('firebase-id-token', 'signup');
+
+    await act(async () => {
+      await result.current.verifyLoginOtp?.('482915');
+    });
+
+    expect(result.current.otpRequired).toBe(false);
+    expect(result.current.pendingDisplayName).toBe('Friend');
+    expect(mocks.mockUpdateAuthDisplayName).toHaveBeenCalledWith(newStudent, 'Friend');
+    expect(mocks.mockRecordAuthActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        uid: 'u_new_student',
+        displayName: 'Friend',
+        eventType: 'otp_verified',
+      })
+    );
+
+    await act(async () => {
+      await result.current.signOut();
+    });
+    expect(result.current.pendingDisplayName).toBe('');
   });
 });

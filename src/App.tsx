@@ -267,6 +267,7 @@ export function App({
 }: AppDependencies = {}) {
   const auth = authHook();
   const uid = auth.user?.uid ?? '';
+  const activeUid = uid && !auth.otpRequired ? uid : '';
   const { clock: effectiveClock, isNetworkSynced } = useNetworkClock(clock);
   const hasExplicitInitialTab = initialTab !== undefined;
 
@@ -275,12 +276,12 @@ export function App({
   const [aiChatOpen, setAiChatOpen] = useState(false);
 
   const [profile, setProfile] = useState<StudentProfile | null>(null);
-  const [profileLoading, setProfileLoading] = useState<boolean>(Boolean(uid));
+  const [profileLoading, setProfileLoading] = useState<boolean>(Boolean(activeUid));
   const [profileLoadedUid, setProfileLoadedUid] = useState<string | null>(null);
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [subjectsLoading, setSubjectsLoading] = useState<boolean>(Boolean(uid));
+  const [subjectsLoading, setSubjectsLoading] = useState<boolean>(Boolean(activeUid));
   const [slots, setSlots] = useState<TimetableSlot[]>([]);
-  const [slotsLoading, setSlotsLoading] = useState<boolean>(Boolean(uid));
+  const [slotsLoading, setSlotsLoading] = useState<boolean>(Boolean(activeUid));
   const [settings, setSettings] = useState<UserSettings>({
     ...DEFAULT_USER_SETTINGS,
     ...(initialTheme ? { theme: initialTheme } : {}),
@@ -400,7 +401,7 @@ export function App({
   }, []);
 
   useEffect(() => {
-    if (!uid) {
+    if (!activeUid) {
       setProfile(null);
       setProfileLoading(false);
       setProfileLoadedUid(null);
@@ -418,10 +419,10 @@ export function App({
       return;
     }
 
-    if (uid === 'admin_shaurya') {
+    if (activeUid === 'admin_shaurya') {
       setProfile(null);
       setProfileLoading(false);
-      setProfileLoadedUid(uid);
+      setProfileLoadedUid(activeUid);
       setSubjects([]);
       setSubjectsLoading(false);
       setSlots([]);
@@ -434,14 +435,14 @@ export function App({
     setSlotsLoading(true);
 
     const unsubProfile = repo.subscribeProfile(
-      uid,
+      activeUid,
       (nextProfile) => {
         setProfile(nextProfile);
-        setProfileLoadedUid(uid);
+        setProfileLoadedUid(activeUid);
         setProfileLoading(false);
       },
       (err) => {
-        setProfileLoadedUid(uid);
+        setProfileLoadedUid(activeUid);
         setProfileLoading(false);
         if (!isAdminUser) {
           pushToast('error', err.message || 'Unable to load student profile.');
@@ -450,7 +451,7 @@ export function App({
     );
 
     const unsubSubjects = repo.subscribeSubjects(
-      uid,
+      activeUid,
       (nextSubjects) => {
         setSubjects(nextSubjects);
         setSubjectsLoading(false);
@@ -464,7 +465,7 @@ export function App({
     );
 
     const unsubTimetable = repo.subscribeTimetable(
-      uid,
+      activeUid,
       (nextSlots) => {
         setSlots(nextSlots);
         setSlotsLoading(false);
@@ -477,7 +478,7 @@ export function App({
       }
     );
 
-    const unsubSettings = repo.subscribeSettings(uid, (nextSettings) => {
+    const unsubSettings = repo.subscribeSettings(activeUid, (nextSettings) => {
       setSettings(nextSettings);
     });
 
@@ -487,7 +488,7 @@ export function App({
       unsubTimetable();
       unsubSettings();
     };
-  }, [uid, repo, pushToast, isAdminUser]);
+  }, [activeUid, repo, pushToast, isAdminUser]);
 
   const refreshAdminDiagnostics = useCallback(async () => {
     setAdminCheckingHealth(true);
@@ -621,36 +622,36 @@ export function App({
   }, [isAdminUser, effectiveActiveTab, auth.otpRequired, refreshAdminDiagnostics]);
 
   useEffect(() => {
-    if (!uid) {
+    if (!activeUid) {
       setTodayLogs([]);
       return;
     }
-    return repo.subscribeAttendanceLogsByDate(uid, todayKey, (logs) => {
+    return repo.subscribeAttendanceLogsByDate(activeUid, todayKey, (logs) => {
       setTodayLogs(logs);
     });
-  }, [uid, todayKey, repo]);
+  }, [activeUid, todayKey, repo]);
 
   useEffect(() => {
     setSelectedDateLogs([]);
-    if (!uid || selectedDateKey === todayKey) return;
-    return repo.subscribeAttendanceLogsByDate(uid, selectedDateKey, (logs) => {
+    if (!activeUid || selectedDateKey === todayKey) return;
+    return repo.subscribeAttendanceLogsByDate(activeUid, selectedDateKey, (logs) => {
       setSelectedDateLogs(logs);
     });
-  }, [uid, selectedDateKey, todayKey, repo]);
+  }, [activeUid, selectedDateKey, todayKey, repo]);
 
   useEffect(() => {
-    if (!uid) {
+    if (!activeUid) {
       setSemesterLogs([]);
       return;
     }
     return repo.subscribeSemesterAttendanceLogs(
-      uid,
+      activeUid,
       profile?.semesterStartDate,
       (logs) => {
         setSemesterLogs(logs);
       }
     );
-  }, [uid, profile?.semesterStartDate, repo]);
+  }, [activeUid, profile?.semesterStartDate, repo]);
 
   const effectiveSubjects = useMemo(() => {
     if (optimisticOps.length === 0) return subjects;
@@ -1260,7 +1261,7 @@ export function App({
       <OnboardingWizard
         uid={auth.user.uid}
         email={auth.user.email ?? ''}
-        initialDisplayName={auth.user.displayName ?? ''}
+        initialDisplayName={auth.pendingDisplayName || auth.user.displayName || ''}
         isDark={isDark}
         onToggleTheme={handleThemeToggle}
         onComplete={handleCompleteOnboarding}
@@ -1278,7 +1279,7 @@ export function App({
       <OnboardingWizard
         uid={auth.user.uid}
         email={auth.user.email ?? ''}
-        initialDisplayName={auth.user.displayName ?? ''}
+        initialDisplayName={auth.pendingDisplayName || auth.user.displayName || ''}
         isDark={isDark}
         onToggleTheme={handleThemeToggle}
         onComplete={handleCompleteOnboarding}

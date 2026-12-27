@@ -19,6 +19,7 @@ import {
   signOutUser,
   signUpWithEmail,
   subscribeAuthState,
+  updateAuthDisplayName,
   verifyAdminCredentials,
   verifyAdminSession,
   type AdminSessionRecord,
@@ -27,8 +28,47 @@ import {
   type OtpFlowMode,
 } from '../services/firebase';
 
+const PENDING_SIGNUP_NAME_PREFIX = 'attendx_pending_signup_name_v1:';
+
+function readPendingSignupName(uid?: string): string {
+  if (typeof window === 'undefined' || !uid) return '';
+  try {
+    return window.sessionStorage?.getItem(`${PENDING_SIGNUP_NAME_PREFIX}${uid}`)?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
+function savePendingSignupName(uid: string, name: string): void {
+  if (typeof window === 'undefined' || !uid || !name.trim()) return;
+  try {
+    window.sessionStorage?.setItem(`${PENDING_SIGNUP_NAME_PREFIX}${uid}`, name.trim());
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}
+
+function clearPendingSignupName(uid?: string): void {
+  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  try {
+    if (uid) {
+      window.sessionStorage.removeItem(`${PENDING_SIGNUP_NAME_PREFIX}${uid}`);
+      return;
+    }
+    for (let i = window.sessionStorage.length - 1; i >= 0; i -= 1) {
+      const key = window.sessionStorage.key(i);
+      if (key?.startsWith(PENDING_SIGNUP_NAME_PREFIX)) {
+        window.sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}
+
 export interface UseAuthState {
   user: User | null;
+  pendingDisplayName?: string;
   isAdmin: boolean;
   loading: boolean;
   busy: boolean;
@@ -126,9 +166,11 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
   const [otpSending, setOtpSending] = useState<boolean>(false);
   const [otpVerifying, setOtpVerifying] = useState<boolean>(false);
   const [otpError, setOtpError] = useState<string | null>(null);
+  const [pendingDisplayName, setPendingDisplayName] = useState<string>('');
 
   const forceFreshOtpForEmailRef = useRef<string | null>(null);
   const authActionInFlightRef = useRef<boolean>(false);
+  const pendingSignupNameRef = useRef<{ uid: string; name: string } | null>(null);
 
   const evaluateUserSession = useCallback(
     async (
@@ -382,7 +424,10 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
           void recordAuthActivity({
             uid: signedInUser.uid,
             email: signedInUser.email ?? normalizedEmail,
-            displayName: signedInUser.displayName,
+            displayName:
+              otpActive && !signedInUser.emailVerified
+                ? 'Not Registered User'
+                : signedInUser.displayName,
             authProvider: 'email_otp',
             eventType: otpActive ? 'login_otp_pending' : 'otp_verified',
           }).catch(() => {});
@@ -447,21 +492,38 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
       setBusy(true);
       authActionInFlightRef.current = true;
       const normalizedEmail = email.trim().toLowerCase();
+      const cleanName = displayName?.trim() || '';
       forceFreshOtpForEmailRef.current = normalizedEmail;
       otpClient.clearVerifiedSession();
       clearStoredAdminSession();
       try {
-        const created = await signUpWithEmail(email, password, displayName);
+        const health = await otpClient.checkBackendHealth().catch(() => null);
+        const otpActive = Boolean(health?.configured);
+        // Defer saving user displayName to backend until OTP verification finishes.
+        const created = await signUpWithEmail(
+          email,
+          password,
+          otpActive ? undefined : cleanName
+        );
         await saveBrowserCredentialHint(
           created.email ?? normalizedEmail,
           password,
-          displayName?.trim() || created.displayName
+          cleanName || created.displayName
         );
-        const health = await otpClient.checkBackendHealth().catch(() => null);
-        const otpActive = Boolean(health?.configured);
         otpClient.clearVerifiedSession(created.uid);
-        if (!otpActive) {
+        if (otpActive) {
+          pendingSignupNameRef.current = cleanName
+            ? { uid: created.uid, name: cleanName }
+            : null;
+          if (cleanName) {
+            savePendingSignupName(created.uid, cleanName);
+          }
+          setPendingDisplayName(cleanName);
+        } else {
           forceFreshOtpForEmailRef.current = null;
+          pendingSignupNameRef.current = null;
+          clearPendingSignupName(created.uid);
+          setPendingDisplayName('');
         }
         setIsAdmin(false);
         setOtpRequired(otpActive);
@@ -469,13 +531,17 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         void recordAuthActivity({
           uid: created.uid,
           email: created.email ?? normalizedEmail,
-          displayName: displayName?.trim() || created.displayName,
+          displayName: otpActive
+            ? 'Not Registered User'
+            : cleanName || created.displayName,
           authProvider: 'email_otp',
           eventType: otpActive ? 'signup_otp_pending' : 'otp_verified',
         }).catch(() => {});
         return created;
       } catch (err) {
         forceFreshOtpForEmailRef.current = null;
+        pendingSignupNameRef.current = null;
+        setPendingDisplayName('');
         setError(mapAuthErrorMessage(err));
         throw err;
       } finally {
@@ -577,6 +643,19 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
           otp,
           otpChallenge.challengeToken
         );
+        const pendingName =
+          (pendingSignupNameRef.current?.uid === user.uid
+            ? pendingSignupNameRef.current.name
+            : '') ||
+          readPendingSignupName(user.uid) ||
+          pendingDisplayName;
+        const resolvedName = pendingName || user.displayName || '';
+        if (pendingName) {
+          await updateAuthDisplayName(user, pendingName);
+          pendingSignupNameRef.current = null;
+          clearPendingSignupName(user.uid);
+        }
+
         forceFreshOtpForEmailRef.current = null;
         otpClient.saveVerifiedSession({
           uid: user.uid,
@@ -590,7 +669,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         void recordAuthActivity({
           uid: user.uid,
           email: verified.email || user.email || '',
-          displayName: user.displayName,
+          displayName: resolvedName,
           authProvider: 'email_otp',
           eventType: 'otp_verified',
           isAdmin,
@@ -604,7 +683,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         setOtpVerifying(false);
       }
     },
-    [user, otpChallenge, otpClient, isAdmin]
+    [user, otpChallenge, otpClient, isAdmin, pendingDisplayName]
   );
 
   const handlePasswordReset = useCallback(async (email: string): Promise<void> => {
@@ -643,8 +722,11 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
       const uidToClear = user?.uid;
       await deleteCurrentAuthUser();
       otpClient.clearVerifiedSession(uidToClear);
+      clearPendingSignupName(uidToClear);
       clearStoredAdminSession();
       forceFreshOtpForEmailRef.current = null;
+      pendingSignupNameRef.current = null;
+      setPendingDisplayName('');
       setOtpRequired(false);
       setOtpChallenge(null);
       setIsAdmin(false);
@@ -663,8 +745,11 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
     setBusy(true);
     try {
       otpClient.clearVerifiedSession(user?.uid);
+      clearPendingSignupName(user?.uid);
       clearStoredAdminSession();
       forceFreshOtpForEmailRef.current = null;
+      pendingSignupNameRef.current = null;
+      setPendingDisplayName('');
       await signOutUser();
       setOtpRequired(false);
       setOtpChallenge(null);
@@ -680,6 +765,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
 
   return {
     user,
+    pendingDisplayName,
     isAdmin,
     loading,
     busy,

@@ -115,6 +115,23 @@ export async function signUpWithEmail(
   }
 }
 
+export async function updateAuthDisplayName(
+  user: User,
+  displayName: string
+): Promise<void> {
+  const cleanName = sanitizeText(displayName, 80);
+  if (!cleanName || typeof updateProfile !== 'function') return;
+  try {
+    await withTimeout(
+      updateProfile(user, { displayName: cleanName }),
+      AUTH_TIMEOUT_MS,
+      'Update auth display name'
+    );
+  } catch (error) {
+    logger.warn('auth.display_name.update_failed', { error });
+  }
+}
+
 export async function signInWithEmail(email: string, password: string): Promise<User> {
   const cleanEmail = normalizeEmail(email);
   if (typeof password !== 'string' || password.length === 0) {

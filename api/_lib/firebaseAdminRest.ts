@@ -369,15 +369,26 @@ export async function fetchFirebaseAdminOverview(
     const authCreatedIso = epochMsToIso(authUser.createdAt);
     const authLastLoginIso = epochMsToIso(authUser.lastLoginAt || authUser.createdAt);
     const isAdminEmail = Boolean(env.adminEmail) && email === env.adminEmail;
+    const isRegistered =
+      Boolean(existing?.emailVerified) ||
+      Boolean(authUser.emailVerified) ||
+      provider === 'google' ||
+      isClaimAdmin ||
+      isAdminEmail;
 
     if (existing) {
       mergedByUid.set(uid, {
         ...existing,
         email: existing.email || email,
-        displayName:
-          existing.displayName || authUser.displayName || email.split('@')[0] || 'Student',
+        displayName: isRegistered
+          ? (existing.displayName && existing.displayName !== 'Not Registered User'
+              ? existing.displayName
+              : authUser.displayName?.trim() || email.split('@')[0] || 'Student')
+          : 'Not Registered User',
         role: isClaimAdmin || isAdminEmail ? 'admin' : existing.role,
-        emailVerified: existing.emailVerified || Boolean(authUser.emailVerified),
+        emailVerified: isRegistered,
+        lastLoginStatus: isRegistered ? existing.lastLoginStatus : 'otp_pending',
+        onboardingCompleted: isRegistered ? existing.onboardingCompleted : false,
         lastLoginAt:
           authLastLoginIso > existing.lastLoginAt ? authLastLoginIso : existing.lastLoginAt,
       });
@@ -385,12 +396,13 @@ export async function fetchFirebaseAdminOverview(
       mergedByUid.set(uid, {
         uid,
         email,
-        displayName: authUser.displayName?.trim() || email.split('@')[0] || 'Student',
+        displayName: isRegistered
+          ? authUser.displayName?.trim() || email.split('@')[0] || 'Student'
+          : 'Not Registered User',
         authProvider: provider,
         role: isClaimAdmin || isAdminEmail ? 'admin' : 'student',
-        emailVerified: Boolean(authUser.emailVerified) || provider === 'google',
-        lastLoginStatus:
-          Boolean(authUser.emailVerified) || provider === 'google' ? 'verified' : 'otp_pending',
+        emailVerified: isRegistered,
+        lastLoginStatus: isRegistered ? 'verified' : 'otp_pending',
         onboardingCompleted: false,
         loginCount: 1,
         firstLoginAt: authCreatedIso,
