@@ -1,0 +1,641 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  BarChart3,
+  BellRing,
+  Calculator,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  Moon,
+  Settings,
+  Sun,
+  X,
+} from 'lucide-react';
+import type { ScheduledReminder, StudentProfile, ThemeMode } from '../types/domain';
+import { AmbientBackdrop } from './AmbientBackdrop';
+import { AttendXAiLogo, AttendXLogo, BrandFooter } from './AttendXLogo';
+import { InstallAppButton } from './InstallAppButton';
+import { ProfileAvatarBadge } from './ProfileAvatar';
+import {
+  AVATAR_CHARACTERS,
+  AVATAR_COLORS,
+  type AppTab,
+  type AvatarStyleId,
+  type ToastMessage,
+} from './uiTypes';
+
+interface AppShellProps {
+  profile: StudentProfile | null;
+  activeTab: AppTab;
+  onSelectTab: (tab: AppTab) => void;
+  onSignOut: () => void;
+  authBusy?: boolean;
+  isDark: boolean;
+  onToggleTheme: (next: ThemeMode) => void;
+  reminders: ScheduledReminder[];
+  onDismissReminder: (tag: string) => void;
+  toasts: ToastMessage[];
+  onDismissToast: (id: string) => void;
+  onOpenAiChat?: () => void;
+  onUpdateAvatarColor?: (hex: string) => Promise<void>;
+  children: ReactNode;
+}
+
+const DESKTOP_NAV: ReadonlyArray<{
+  id: AppTab;
+  label: string;
+  mobileLabel: string;
+  icon: typeof LayoutDashboard;
+  mobileIcon: typeof Home;
+}> = [
+  { id: 'home', label: 'Dashboard', mobileLabel: 'Home', icon: LayoutDashboard, mobileIcon: Home },
+  { id: 'bunk', label: 'Safe Bunk', mobileLabel: 'Safe Bunk', icon: Calculator, mobileIcon: Calculator },
+  { id: 'timetable', label: 'Timetable', mobileLabel: 'Timetable', icon: CalendarDays, mobileIcon: CalendarDays },
+  { id: 'analytics', label: 'Analytics', mobileLabel: 'Analytics', icon: BarChart3, mobileIcon: BarChart3 },
+  { id: 'settings', label: 'Settings', mobileLabel: 'Settings', icon: Settings, mobileIcon: Settings },
+];
+
+// Bottom taskbar omits Settings so it lives inside the top-right Avatar (SB) menu.
+const MOBILE_NAV = DESKTOP_NAV.filter((item) => item.id !== 'settings');
+
+function avatarStyleStorageKey(uid: string): string {
+  return `attendx_avatar_style_${uid}`;
+}
+
+function readStoredAvatarStyle(uid?: string): AvatarStyleId {
+  if (!uid || typeof window === 'undefined' || !window.localStorage) return 'boy-1';
+  try {
+    const raw = window.localStorage.getItem(avatarStyleStorageKey(uid));
+    if (AVATAR_CHARACTERS.some((opt) => opt.id === raw)) {
+      return raw as AvatarStyleId;
+    }
+  } catch {
+    // Ignore storage read failures in private mode
+  }
+  return 'boy-1';
+}
+
+function saveStoredAvatarStyle(uid: string, style: AvatarStyleId): void {
+  if (!uid || typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(avatarStyleStorageKey(uid), style);
+  } catch {
+    // Ignore storage quota failures
+  }
+}
+
+export function AppShell({
+  profile,
+  activeTab,
+  onSelectTab,
+  onSignOut,
+  authBusy = false,
+  isDark,
+  onToggleTheme,
+  reminders,
+  onDismissReminder,
+  toasts,
+  onDismissToast,
+  onOpenAiChat,
+  onUpdateAvatarColor,
+  children,
+}: AppShellProps) {
+  const firstName = profile?.displayName?.trim().split(/\s+/)[0] || 'Student';
+  const activeTabTitle =
+    DESKTOP_NAV.find((item) => item.id === activeTab)?.label ?? 'Dashboard';
+
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const [avatarStyleOverride, setAvatarStyleOverride] = useState<{
+    uid: string;
+    style: AvatarStyleId;
+  } | null>(null);
+  const [pendingAvatarColor, setPendingAvatarColor] = useState<string | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+  const triggerBtnRef = useRef<HTMLButtonElement>(null);
+
+  const activeAvatarStyle: AvatarStyleId =
+    avatarStyleOverride && avatarStyleOverride.uid === profile?.uid
+      ? avatarStyleOverride.style
+      : readStoredAvatarStyle(profile?.uid);
+  const activeAvatarColor = pendingAvatarColor ?? profile?.avatarColor ?? '#D7193F';
+
+  useEffect(() => {
+    if (!avatarMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(event.target as Node)
+      ) {
+        setAvatarMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAvatarMenuOpen(false);
+        triggerBtnRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [avatarMenuOpen]);
+
+  function handleSelectAvatarStyle(style: AvatarStyleId) {
+    if (!profile) return;
+    saveStoredAvatarStyle(profile.uid, style);
+    setAvatarStyleOverride({ uid: profile.uid, style });
+  }
+
+  async function handleSelectAvatarColor(hex: string) {
+    if (!profile) return;
+    setPendingAvatarColor(hex);
+    try {
+      await onUpdateAvatarColor?.(hex);
+    } catch {
+      // Error surfaced via parent toast
+    } finally {
+      setPendingAvatarColor(null);
+    }
+  }
+
+  return (
+    <div className="relative z-0 flex min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <AmbientBackdrop variant="app" zClassName="-z-10" />
+
+      {/* Desktop Left Sidebar */}
+      <aside className="relative z-20 hidden border-r border-white/[0.08] bg-[var(--sidebar-bg)] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:p-5">
+        <div className="space-y-8">
+          <div className="flex items-center gap-3 px-2 pt-1">
+            <div className="transition-transform duration-300 hover:scale-105">
+              <AttendXLogo size={38} />
+            </div>
+            <div>
+              <span className="font-display text-lg font-extrabold tracking-tight text-white">
+                AttendX
+              </span>
+              <p className="text-[11px] font-medium text-neutral-400">
+                Track. Plan. Stay Safe.
+              </p>
+            </div>
+          </div>
+
+          <nav aria-label="Primary navigation" className="space-y-1.5">
+            {DESKTOP_NAV.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`font-display group relative flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm tracking-[-0.01em] transition-all duration-200 ${
+                    isActive
+                      ? 'bg-gradient-to-r from-[#D7193F] to-[#E51D45] font-bold text-white shadow-lg shadow-[#D7193F]/30'
+                      : 'font-medium text-neutral-400 hover:bg-white/[0.07] hover:text-white'
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                      isActive ? 'animate-icon-spring scale-105' : 'group-hover:translate-x-0.5'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="space-y-3 border-t border-white/10 pt-4">
+          {profile ? (
+            <button
+              type="button"
+              onClick={() => onSelectTab('settings')}
+              className="flex w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-2.5 text-left transition hover:bg-white/[0.08]"
+            >
+              <ProfileAvatarBadge
+                color={activeAvatarColor}
+                styleId={activeAvatarStyle}
+                className="h-9 w-9"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-white">{profile.displayName}</p>
+                <p className="truncate text-[11px] text-neutral-400">
+                  {profile.semesterLabel} • {profile.targetPercentage}% goal
+                </p>
+              </div>
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={onSignOut}
+            disabled={authBusy}
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-neutral-300 transition hover:bg-white/[0.07] hover:text-white disabled:opacity-50"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area (no z-index trap so z-50 modals cleanly cover fixed navbars) */}
+      <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
+        {/* Top Bar (Desktop header & Mobile greeting bar) */}
+        <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/82 backdrop-blur-xl">
+          <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-4.5 lg:px-8">
+            {/* Mobile Title (Avoid clipping user name on narrow phones) */}
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5 lg:hidden">
+              <AttendXLogo size={30} className="shrink-0 sm:h-[34px] sm:w-[34px]" />
+              <h1 className="font-display text-[16px] leading-tight font-extrabold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
+                {activeTab === 'home' && profile ? `Hi, ${firstName}` : activeTabTitle}
+              </h1>
+            </div>
+
+            {/* Desktop Page Title */}
+            <div className="hidden lg:block">
+              <h1 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
+                {activeTabTitle}
+              </h1>
+              {profile ? (
+                <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                  {profile.collegeName} • {profile.semesterLabel} • Target {profile.targetPercentage}%
+                </p>
+              ) : null}
+            </div>
+
+            {/* Right Controls: Download + Theme Toggle Pill + Profile Avatar */}
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+              <InstallAppButton compactOnMobile />
+
+              <div
+                role="group"
+                aria-label="Quick theme toggle"
+                className="flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 shadow-xs sm:p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleTheme('light')}
+                  aria-label="Switch to Light theme"
+                  aria-pressed={!isDark}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
+                    !isDark
+                      ? 'bg-[var(--primary)] text-white shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Light</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleTheme('dark')}
+                  aria-label="Switch to Dark theme"
+                  aria-pressed={isDark}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
+                    isDark
+                      ? 'bg-[var(--primary)] text-white shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Dark</span>
+                </button>
+              </div>
+
+              {profile ? (
+                <div ref={menuContainerRef} className="relative">
+                  <button
+                    ref={triggerBtnRef}
+                    type="button"
+                    onClick={() => setAvatarMenuOpen((prev) => !prev)}
+                    aria-haspopup="menu"
+                    aria-expanded={avatarMenuOpen}
+                    aria-label={`Account and avatar menu for ${profile.displayName}`}
+                    className={`flex items-center gap-2 rounded-full border p-0.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 sm:py-1 sm:pr-3 sm:pl-1 ${
+                      avatarMenuOpen || activeTab === 'settings'
+                        ? 'border-[var(--primary-border)] bg-[var(--bg-surface)] ring-2 ring-[var(--primary)]/25'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <ProfileAvatarBadge
+                      color={activeAvatarColor}
+                      styleId={activeAvatarStyle}
+                      className="h-8 w-8 sm:h-9 sm:w-9"
+                    />
+                    <span className="hidden text-xs font-semibold text-[var(--text-primary)] sm:inline">
+                      {firstName}
+                    </span>
+                  </button>
+
+                  {avatarMenuOpen ? (
+                    <div
+                      role="menu"
+                      aria-label="Profile avatar and settings menu"
+                      className="attendx-card animate-modal-in absolute top-full right-0 z-50 mt-2 max-h-[calc(100dvh-5.5rem)] w-[min(19.5rem,calc(100vw-1.5rem))] overflow-y-auto p-3.5 shadow-2xl sm:p-4"
+                    >
+                      <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3.5">
+                        <ProfileAvatarBadge
+                          color={activeAvatarColor}
+                          styleId={activeAvatarStyle}
+                          className="h-12 w-12 shadow-sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display truncate text-sm font-extrabold text-[var(--text-primary)]">
+                            {profile.displayName}
+                          </p>
+                          <p className="truncate text-[11px] font-medium text-[var(--text-secondary)]">
+                            {profile.email || `${profile.semesterLabel} • ${profile.targetPercentage}% goal`}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 border-b border-[var(--border-subtle)] py-3.5">
+                        <span className="block text-[11px] font-bold tracking-wide text-[var(--text-secondary)] uppercase">
+                          Choose Avatar
+                        </span>
+
+                        <div
+                          role="group"
+                          aria-label="Avatar style options"
+                          className="grid grid-cols-4 gap-2"
+                        >
+                          {AVATAR_CHARACTERS.map((opt) => {
+                            const isSelected = activeAvatarStyle === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => handleSelectAvatarStyle(opt.id)}
+                                aria-pressed={isSelected}
+                                aria-label={opt.accessibleLabel}
+                                className={`flex items-center justify-center rounded-full p-1 transition-all active:scale-95 ${
+                                  isSelected
+                                    ? 'bg-[var(--primary-soft)] ring-2 ring-[var(--primary)] shadow-xs'
+                                    : 'hover:bg-[var(--bg-subtle)]'
+                                }`}
+                              >
+                                <ProfileAvatarBadge
+                                  color={activeAvatarColor}
+                                  styleId={opt.id}
+                                  className="h-11 w-11"
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div
+                          role="group"
+                          aria-label="Avatar color options"
+                          className="flex items-center justify-between gap-1.5 pt-0.5"
+                        >
+                          {AVATAR_COLORS.map((hex) => {
+                            const isSelected =
+                              activeAvatarColor.toUpperCase() === hex.toUpperCase();
+                            return (
+                              <button
+                                key={hex}
+                                type="button"
+                                onClick={() => void handleSelectAvatarColor(hex)}
+                                aria-pressed={isSelected}
+                                aria-label={`Avatar color ${hex}`}
+                                className={`flex h-6 w-6 items-center justify-center rounded-full border border-white/25 transition-transform hover:scale-110 ${
+                                  isSelected
+                                    ? 'ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-surface)]'
+                                    : ''
+                                }`}
+                                style={{ backgroundColor: hex }}
+                              >
+                                {isSelected ? (
+                                  <Check className="h-3 w-3 stroke-[3] text-white" aria-hidden="true" />
+                                ) : null}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1 pt-2.5">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAvatarMenuOpen(false);
+                            onSelectTab('settings');
+                          }}
+                          className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left transition ${
+                            activeTab === 'settings'
+                              ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                              : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--primary)]">
+                              <Settings className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span>
+                              <span className="font-display block text-xs font-extrabold">
+                                Settings
+                              </span>
+                              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                                Profile, target &amp; alerts
+                              </span>
+                            </span>
+                          </span>
+                          <ChevronRight className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={authBusy}
+                          onClick={() => {
+                            setAvatarMenuOpen(false);
+                            onSignOut();
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[var(--primary)] transition hover:bg-[var(--primary-soft)]/70 disabled:opacity-50"
+                        >
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary-soft)]">
+                            <LogOut className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span>Logout</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </header>
+
+        {/* In-App Reminders Banner */}
+        {reminders.length > 0 ? (
+          <div
+            aria-live="polite"
+            role="status"
+            className="mx-auto mt-3 w-full max-w-6xl space-y-2 px-4 sm:px-6 lg:px-8"
+          >
+            {reminders.map((reminder) => (
+              <div
+                key={reminder.tag}
+                className="animate-fade-slide flex items-center justify-between gap-3 rounded-2xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-4 py-3 shadow-sm backdrop-blur-xs"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)] text-white shadow-xs">
+                    <BellRing className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="font-display text-sm font-bold text-[var(--text-primary)]">
+                      {reminder.title}
+                    </p>
+                    <p className="text-xs font-medium text-[var(--text-secondary)]">
+                      {reminder.body}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onDismissReminder(reminder.tag)}
+                  aria-label={`Dismiss reminder ${reminder.subjectName}`}
+                  className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {/* Toast Stack */}
+        {toasts.length > 0 ? (
+          <div
+            aria-live="polite"
+            role="status"
+            className="pointer-events-none fixed right-4 bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-24"
+          >
+            {toasts.map((toast) => {
+              const toneClasses =
+                toast.tone === 'error'
+                  ? 'border-[var(--primary)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                  : toast.tone === 'success'
+                    ? 'border-[var(--primary-border)] bg-[#14161D] text-white dark:bg-[#1E212B]'
+                    : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]';
+              return (
+                <div
+                  key={toast.id}
+                  className={`pointer-events-auto animate-fade-slide flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-xl ${toneClasses}`}
+                >
+                  {toast.tone === 'success' ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34D399]" aria-hidden="true" />
+                  ) : null}
+                  <span className="flex-1">{toast.message}</span>
+                  {toast.onUndo ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toast.onUndo?.();
+                        onDismissToast(toast.id);
+                      }}
+                      className="rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-white hover:opacity-90"
+                    >
+                      {toast.undoLabel || 'Undo'}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => onDismissToast(toast.id)}
+                    aria-label="Dismiss notification"
+                    className="rounded-md p-1 opacity-75 hover:opacity-100"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* Main Content */}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-3.5 sm:px-6 sm:py-6 lg:px-8">
+          {children}
+        </main>
+
+        <div className="hidden lg:block">
+          <BrandFooter />
+        </div>
+      </div>
+
+      {/* Floating Right-Side AI Companion Orb */}
+      {onOpenAiChat ? (
+        <button
+          type="button"
+          onClick={onOpenAiChat}
+          aria-label="Ask AttendX AI"
+          title="Chat with AttendX AI"
+          className="attendx-ai-cta animate-ai-core fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-40 inline-flex h-12 w-12 shrink-0 items-center justify-center ring-1 ring-white/25 shadow-xl lg:right-6 lg:bottom-6 lg:w-auto lg:gap-2 lg:pr-4 lg:pl-3"
+        >
+          <span className="relative flex h-7 w-7 shrink-0 items-center justify-center text-white">
+            <AttendXAiLogo size={26} />
+            <span
+              aria-hidden="true"
+              className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--primary)] bg-[#34D399]"
+            />
+          </span>
+          <span className="hidden text-xs font-extrabold whitespace-nowrap lg:inline">
+            AttendX AI
+          </span>
+        </button>
+      ) : null}
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/94 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden"
+      >
+        {MOBILE_NAV.map((item) => {
+          const Icon = item.mobileIcon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectTab(item.id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={`font-display relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-[10.5px] leading-tight tracking-[-0.01em] transition-all duration-200 sm:text-[11px] ${
+                isActive
+                  ? 'font-bold text-[var(--primary)]'
+                  : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <span
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                  isActive ? 'bg-[var(--primary-soft)] shadow-xs' : ''
+                }`}
+              >
+                <Icon
+                  className={`h-[18px] w-[18px] ${isActive ? 'animate-icon-spring' : ''}`}
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="max-w-full truncate">{item.mobileLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

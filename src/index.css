@@ -1,0 +1,1105 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/400-italic.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/500-italic.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/inter/800.css';
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+/* Helvetica Neue (Linotype proportions) applied globally across AttendX UI */
+@font-face {
+  font-family: 'AttendXHelveticaNeue';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src:
+    local('Helvetica Neue Light'),
+    local('HelveticaNeue-Light'),
+    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueLight.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'AttendXHelveticaNeue';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local('Helvetica Neue'),
+    local('HelveticaNeue'),
+    local('Helvetica Neue Roman'),
+    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeue-Roman.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'AttendXHelveticaNeue';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src:
+    local('Helvetica Neue Medium'),
+    local('HelveticaNeue-Medium'),
+    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueMedium.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'AttendXHelveticaNeue';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src:
+    local('Helvetica Neue Medium'),
+    local('HelveticaNeue-Medium'),
+    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueMedium.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'AttendXHelveticaNeue';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    local('Helvetica Neue Bold'),
+    local('HelveticaNeue-Bold'),
+    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueBold.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'AttendXHelveticaNeue';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src:
+    local('Helvetica Neue Bold'),
+    local('HelveticaNeue-Bold'),
+    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueBold.woff') format('woff');
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display:
+    'AttendXHelveticaNeue', 'Helvetica Neue', Helvetica, 'Inter', -apple-system, BlinkMacSystemFont,
+    Arial, sans-serif;
+  --font-sans:
+    'AttendXHelveticaNeue', 'Helvetica Neue', Helvetica, 'Inter', -apple-system, BlinkMacSystemFont,
+    Arial, sans-serif;
+  --color-crimson: #d7193f;
+  --color-crimson-dark: #e51d45;
+  --color-cream: #f7f3eb;
+  --color-charcoal: #101113;
+  --color-charcoal-card: #18191d;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04';
+    font-optical-sizing: auto;
+    letter-spacing: -0.009em;
+    color: var(--text-primary);
+    background-color: var(--bg-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    letter-spacing: inherit;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-x: hidden;
+    transition:
+      background-color var(--dur-med) var(--ease-spring),
+      color var(--dur-med) var(--ease-spring);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+    font-feature-settings: normal;
+    letter-spacing: -0.022em;
+  }
+}
+
+@layer components {
+  .tabular-nums {
+    font-family: var(--font-display);
+    font-feature-settings: 'tnum' 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .attendx-chatbot {
+    font-family: var(--font-sans);
+    letter-spacing: -0.009em;
+  }
+
+  .attendx-chatbot h1,
+  .attendx-chatbot h2,
+  .attendx-chatbot h3,
+  .attendx-chatbot .font-display,
+  .attendx-chatbot .tabular-nums,
+  .attendx-chatbot input,
+  .attendx-chatbot button {
+    font-family: var(--font-display);
+  }
+
+  .attendx-card {
+    position: relative;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--surface-highlight), var(--shadow-card);
+    transition:
+      transform var(--dur-fast) var(--ease-spring),
+      box-shadow var(--dur-med) var(--ease-spring),
+      border-color var(--dur-fast) var(--ease-spring),
+      background-color var(--dur-med) var(--ease-spring);
+  }
+
+  .attendx-card-hover {
+    will-change: transform;
+  }
+
+  .attendx-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--surface-highlight), var(--shadow-elevated);
+    border-color: var(--border-strong);
+  }
+
+  .attendx-card-hover:active {
+    transform: translateY(-1px) scale(0.992);
+  }
+
+  .attendx-pill-cta {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+    color: var(--text-on-primary);
+    border-radius: 9999px;
+    box-shadow: 0 6px 18px -8px var(--primary-glow);
+    transition:
+      transform var(--dur-fast) var(--ease-spring),
+      filter var(--dur-fast) var(--ease-spring),
+      box-shadow var(--dur-med) var(--ease-spring);
+  }
+
+  .attendx-pill-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.22) 48%,
+      transparent 76%
+    );
+    transform: translateX(-130%);
+    transition: transform 650ms var(--ease-spring);
+    pointer-events: none;
+  }
+
+  .attendx-pill-cta:hover {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px -10px var(--primary-glow);
+  }
+
+  .attendx-pill-cta:hover::after {
+    transform: translateX(130%);
+  }
+
+  .attendx-pill-cta:active {
+    transform: scale(0.965);
+  }
+
+  /* Satin Wine Burgundy -> Crimson CTA for AI Concierge */
+  .attendx-ai-cta {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--accent-deep) 0%, var(--primary) 55%, var(--accent-rose) 100%);
+    background-size: 180% 180%;
+    color: var(--text-on-primary);
+    border-radius: 9999px;
+    box-shadow:
+      0 8px 22px -8px var(--primary-glow),
+      0 0 0 1px var(--primary-border);
+    transition:
+      transform var(--dur-fast) var(--ease-spring),
+      filter var(--dur-fast) var(--ease-spring),
+      box-shadow var(--dur-med) var(--ease-spring);
+    animation: ctaAurora 6s ease infinite;
+  }
+
+  .attendx-ai-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 22%,
+      rgba(255, 255, 255, 0.26) 50%,
+      transparent 78%
+    );
+    transform: translateX(-140%);
+    animation: pillFlareSweep 5.5s var(--ease-spring) infinite;
+    pointer-events: none;
+  }
+
+  .attendx-ai-cta:hover {
+    filter: brightness(1.06);
+    transform: translateY(-2px);
+    box-shadow:
+      0 14px 30px -8px var(--primary-glow),
+      0 0 18px -4px var(--accent-gold-glow);
+  }
+
+  .attendx-ai-cta:active {
+    transform: scale(0.96);
+  }
+
+  /* Theme-Adaptive Futuristic Download Pill with Orbiting Crimson-Gold Rim */
+  .attendx-download-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9999px;
+    padding: 1.35px;
+    box-shadow:
+      0 4px 16px -6px var(--primary-glow),
+      0 0 12px -4px var(--accent-gold-glow);
+    transition:
+      transform var(--dur-fast) var(--ease-spring),
+      box-shadow var(--dur-med) var(--ease-spring);
+  }
+
+  .attendx-download-pill::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 240%;
+    aspect-ratio: 1 / 1;
+    transform: translate(-50%, -50%) rotate(0deg);
+    background: conic-gradient(
+      from 0deg,
+      var(--primary-soft) 0deg,
+      var(--primary) 72deg,
+      var(--accent-gold) 132deg,
+      var(--accent-rose) 192deg,
+      var(--primary-soft) 258deg,
+      var(--accent-gold-border) 315deg,
+      var(--primary-soft) 360deg
+    );
+    animation: rimOrbit 4.2s linear infinite;
+    pointer-events: none;
+  }
+
+  .attendx-download-inner {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: linear-gradient(
+      135deg,
+      var(--bg-surface) 0%,
+      var(--bg-banner-tint) 60%,
+      var(--bg-gold-tint) 100%
+    );
+    box-shadow: var(--surface-highlight);
+    transition: background var(--dur-med) var(--ease-spring);
+  }
+
+  .attendx-download-inner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.36) 50%,
+      transparent 80%
+    );
+    transform: translateX(-140%);
+    animation: pillFlareSweep 4.8s var(--ease-spring) infinite;
+    pointer-events: none;
+  }
+
+  .attendx-download-pill:hover {
+    transform: translateY(-1.5px);
+    box-shadow:
+      0 10px 26px -5px var(--primary-glow),
+      0 0 20px -4px var(--accent-gold-glow);
+  }
+
+  .attendx-download-pill:hover .attendx-download-inner {
+    background: linear-gradient(
+      135deg,
+      var(--accent-deep) 0%,
+      var(--primary) 62%,
+      var(--accent-rose) 100%
+    );
+  }
+
+  .attendx-download-pill:active {
+    transform: scale(0.955);
+  }
+
+  /* Futuristic Crimson + Champagne Gold Holo Rim Trace for Hero & Key Cards */
+  .attendx-holo-card {
+    position: relative;
+  }
+
+  .attendx-holo-card::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.25px;
+    background: linear-gradient(
+      118deg,
+      transparent 14%,
+      var(--primary-border) 36%,
+      var(--accent-gold-border) 50%,
+      var(--primary-border) 64%,
+      transparent 86%
+    );
+    background-size: 260% 260%;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: holoBorderGlide 7.5s linear infinite;
+  }
+
+  /* Luminous Progress Energy Charge Overlay */
+  .attendx-energy-bar {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .attendx-energy-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.42) 50%,
+      transparent 100%
+    );
+    transform: translateX(-100%);
+    animation: progressEnergyFlow 2.6s var(--ease-spring) infinite;
+    pointer-events: none;
+  }
+
+  /* Holographic Metallic Text Gradient for Brand Headlines */
+  .attendx-text-holo {
+    background: linear-gradient(
+      105deg,
+      var(--primary) 0%,
+      var(--accent-rose) 32%,
+      var(--accent-gold) 54%,
+      var(--primary) 78%,
+      var(--accent-deep) 100%
+    );
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: crimsonGoldShimmer 6.5s linear infinite;
+  }
+
+  /* Futuristic Emblem Sheen */
+  .attendx-emblem-holo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform var(--dur-fast) var(--ease-spring);
+  }
+
+  .attendx-emblem-holo:hover {
+    transform: scale(1.07) rotate(-2deg);
+  }
+
+  /* Subtle Telemetry Horizon Filament */
+  .attendx-holo-beam {
+    height: 1.5px;
+    width: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent 2%,
+      var(--primary-soft) 22%,
+      var(--primary-border) 42%,
+      var(--accent-gold-border) 58%,
+      var(--accent-gold-soft) 78%,
+      transparent 98%
+    );
+    box-shadow: 0 0 18px 2px var(--primary-soft);
+  }
+
+  /* Delicate warm-blush editorial sheen for primary summary hero cards */
+  .attendx-hero-surface {
+    background-image: linear-gradient(
+      152deg,
+      var(--bg-surface) 58%,
+      var(--bg-banner-tint) 100%
+    );
+  }
+
+  .attendx-input {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    transition:
+      border-color var(--dur-fast) var(--ease-spring),
+      box-shadow var(--dur-fast) var(--ease-spring),
+      background-color var(--dur-fast) var(--ease-spring);
+  }
+
+  .attendx-input:hover:not(:focus) {
+    border-color: var(--border-strong);
+  }
+
+  .attendx-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+
+  .attendx-input::placeholder {
+    color: var(--text-secondary);
+  }
+
+  /* Toggle Switch (matches crimson capsule switches cleanly with accessible sr-only checkbox) */
+  .attendx-switch-track {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 44px;
+    height: 24px;
+    border-radius: 9999px;
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    transition:
+      background-color var(--dur-fast) var(--ease-spring),
+      border-color var(--dur-fast) var(--ease-spring),
+      box-shadow var(--dur-fast) var(--ease-spring);
+  }
+
+  .attendx-switch-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+    transform: translateX(2px);
+    transition: transform 240ms var(--ease-spring);
+  }
+
+  input:checked + .attendx-switch-track {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px -4px var(--primary-glow);
+  }
+
+  input:checked + .attendx-switch-track .attendx-switch-thumb {
+    transform: translateX(22px);
+  }
+
+  input:focus-visible + .attendx-switch-track {
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+}
+
+/* Ambient Background & Domain Keyframes */
+@keyframes attendxShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.91);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes metricBump {
+  0% {
+    transform: translateY(3px) scale(0.97);
+    opacity: 0.72;
+  }
+  55% {
+    transform: translateY(-2px) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes orbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes ambientDrift {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0px) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(18px, -16px, 0px) scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes floatCard {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0px);
+  }
+  50% {
+    transform: translate3d(0px, -10px, 0px);
+  }
+}
+
+@keyframes scanBeam {
+  0% {
+    transform: translateY(-10%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.5;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+
+@keyframes livePing {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.75;
+  }
+  75%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes lineDraw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes barRise {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes barRiseElastic {
+  0% {
+    transform: scaleY(0.08);
+    opacity: 0.25;
+  }
+  65% {
+    transform: scaleY(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes holoBorderGlide {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 260% 50%;
+  }
+}
+
+@keyframes progressEnergyFlow {
+  0% {
+    transform: translateX(-110%);
+  }
+  65%,
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+@keyframes crimsonGoldShimmer {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 220% center;
+  }
+}
+
+@keyframes ctaAurora {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes rimOrbit {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes pillFlareSweep {
+  0%,
+  55% {
+    transform: translateX(-140%);
+  }
+  78%,
+  100% {
+    transform: translateX(140%);
+  }
+}
+
+@keyframes dashStream {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
+@keyframes hudTickSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes haloBreath {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.32;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.62;
+  }
+}
+
+@keyframes cyberRowIn {
+  from {
+    opacity: 0;
+    transform: translateX(-12px) scale(0.985);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes attendBurst {
+  0% {
+    box-shadow: 0 0 0 0 var(--primary-glow);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(215, 25, 63, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(215, 25, 63, 0);
+  }
+}
+
+@keyframes dotBeacon {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.38);
+    opacity: 1;
+  }
+}
+
+@keyframes gridDrift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 26px 26px;
+  }
+}
+
+@keyframes navPillPop {
+  0% {
+    transform: scaleX(0.45);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes iconSpring {
+  0% {
+    transform: scale(0.82) translateY(2px);
+  }
+  55% {
+    transform: scale(1.14) translateY(-1px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sparkleTwinkle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(14deg) scale(1.16);
+  }
+}
+
+@keyframes aiCorePulse {
+  0%,
+  100% {
+    box-shadow:
+      0 6px 18px -4px var(--primary-glow),
+      0 0 0 0 var(--primary-border);
+  }
+  50% {
+    box-shadow:
+      0 10px 26px -2px var(--primary-glow),
+      0 0 0 5px rgba(215, 25, 63, 0);
+  }
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hudScanSweep {
+  0% {
+    transform: translateY(-12vh);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.48;
+  }
+  82% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(105vh);
+    opacity: 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-subtle) 25%,
+    var(--border-subtle) 50%,
+    var(--bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: attendxShimmer 1.4s infinite linear;
+  border-radius: var(--radius-sm);
+}
+
+.animate-fade-slide {
+  animation: fadeSlideUp var(--dur-med) var(--ease-spring) both;
+}
+
+.animate-stagger {
+  animation: fadeSlideUp 420ms var(--ease-spring) both;
+  animation-delay: calc(var(--stagger, 0) * 55ms);
+}
+
+.animate-page-enter {
+  animation: pageEnter 360ms var(--ease-spring) backwards;
+}
+
+.animate-modal-in {
+  animation: modalIn 320ms var(--ease-spring) both;
+}
+
+.animate-backdrop-fade {
+  animation: backdropFade 220ms ease-out both;
+}
+
+.animate-check-pop {
+  animation: checkPop 280ms var(--ease-spring) both;
+}
+
+.animate-attend-burst {
+  animation:
+    checkPop 280ms var(--ease-spring) both,
+    attendBurst 750ms var(--ease-spring) both;
+}
+
+.animate-metric-bump {
+  animation: metricBump 360ms var(--ease-spring) both;
+}
+
+.animate-orbit-slow {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: orbitSlow 54s linear infinite;
+}
+
+.animate-orbit-reverse {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: orbitReverse 72s linear infinite;
+}
+
+.animate-dash-stream {
+  animation: dashStream 12s linear infinite;
+}
+
+.animate-hud-tick {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: hudTickSpin 28s linear infinite;
+}
+
+.animate-dial-halo {
+  animation: haloBreath 4.2s ease-in-out infinite;
+}
+
+.animate-ambient-drift {
+  animation: ambientDrift 16s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: floatCard 7.5s ease-in-out infinite;
+}
+
+.animate-scan-beam {
+  animation: hudScanSweep 14s linear infinite;
+}
+
+.animate-live-ping {
+  animation: livePing 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-line-draw {
+  stroke-dasharray: 1000;
+  animation: lineDraw 1.05s var(--ease-spring) both;
+}
+
+.animate-donut-draw {
+  animation: lineDraw 850ms var(--ease-spring) both;
+}
+
+.animate-bar-rise {
+  transform-origin: bottom;
+  animation: barRiseElastic 620ms var(--ease-spring) both;
+  animation-delay: calc(var(--stagger, 0) * 55ms);
+}
+
+.animate-row-reveal {
+  animation: cyberRowIn 380ms var(--ease-spring) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.animate-dot-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dotBeacon 2.6s ease-in-out infinite;
+}
+
+.animate-nav-pill {
+  animation: navPillPop 260ms var(--ease-spring) both;
+}
+
+.animate-icon-spring {
+  animation: iconSpring 320ms var(--ease-spring) both;
+}
+
+.animate-sparkle-twinkle {
+  animation: sparkleTwinkle 3.2s ease-in-out infinite;
+}
+
+.animate-ai-core {
+  animation: aiCorePulse 3.4s ease-in-out infinite;
+}
+
+/* Soft Warm Micro-Dot Lattice matching AttendX Cream & Obsidian */
+.attendx-grid-pattern {
+  background-image: radial-gradient(var(--grid-dot) 1.15px, transparent 1.15px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 30%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 30%, #000 35%, transparent 100%);
+  animation: gridDrift 28s linear infinite;
+}
+
+/* Custom Range Slider matching AttendX Crimson design */
+input[type='range'].attendx-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--bg-subtle);
+  outline: none;
+}
+
+input[type='range'].attendx-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--primary);
+  border: 3px solid var(--bg-surface);
+  box-shadow: 0 2px 10px var(--primary-glow);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+
+input[type='range'].attendx-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type='range'].attendx-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--primary);
+  border: 3px solid var(--bg-surface);
+  box-shadow: 0 2px 10px var(--primary-glow);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

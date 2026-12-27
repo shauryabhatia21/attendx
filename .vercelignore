@@ -1,0 +1,7 @@
+android/
+functions/
+tests/
+scripts/
+.firebase/
+*.log
+*.local

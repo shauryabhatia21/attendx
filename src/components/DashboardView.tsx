@@ -1,0 +1,1506 @@
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Ban,
+  CalendarDays,
+  Check,
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { computeAnalyticsBundle } from '../lib/analytics';
+import {
+  summarizeOverallAttendance,
+  summarizeSubjectAttendance,
+} from '../lib/attendanceMath';
+import {
+  addLocalDays,
+  computeRemainingCounts,
+  estimateTargetReachDate,
+  formatLocalDateKey,
+  formatTime12h,
+  getCurrentAndNextClass,
+  getTodaySchedule,
+  parseLocalDateKey,
+} from '../lib/timetable';
+import type {
+  AttendanceRecord,
+  AttendanceStatus,
+  StudentProfile,
+  Subject,
+  SubjectInput,
+  TimetableSlot,
+} from '../types/domain';
+import { EmptyState } from './EmptyState';
+import { SkeletonCard } from './SkeletonCard';
+import { SubjectDetailsModal } from './SubjectDetailsModal';
+import type { OptimisticToggleHandler } from './uiTypes';
+
+interface DashboardViewProps {
+  profile: StudentProfile;
+  subjects: Subject[];
+  slots: TimetableSlot[];
+  semesterLogs: AttendanceRecord[];
+  todayLogs: AttendanceRecord[];
+  selectedDateLogs: AttendanceRecord[];
+  selectedDateKey: string;
+  onSelectDateKey: (dateKey: string) => void;
+  onToggleAttendance: OptimisticToggleHandler;
+  onUndoLastAttendance?: () => Promise<void>;
+  canUndo?: boolean;
+  onOpenTimetable: () => void;
+  onOpenAnalytics: () => void;
+  onOpenBunkCalc?: () => void;
+  onOpenHistory: () => void;
+  onUpdateSubject?: (subjectId: string, input: SubjectInput) => Promise<void>;
+  isDateSynced?: boolean;
+  loading?: boolean;
+  clock?: () => Date;
+}
+
+function formatPct(pct: number | null): string {
+  if (pct === null) return '—';
+  return `${Math.round(pct)}%`;
+}
+
+function formatPrecisePct(pct: number | null): string {
+  if (pct === null) return '—';
+  return `${pct.toFixed(1)}%`;
+}
+
+export function DashboardView({
+  profile,
+  subjects,
+  slots,
+  semesterLogs,
+  todayLogs,
+  selectedDateLogs,
+  selectedDateKey,
+  onSelectDateKey,
+  onToggleAttendance,
+  onUndoLastAttendance,
+  canUndo = false,
+  onOpenTimetable,
+  onOpenAnalytics,
+  onOpenBunkCalc,
+  onOpenHistory,
+  onUpdateSubject,
+  isDateSynced = false,
+  loading = false,
+  clock = () => new Date(),
+}: DashboardViewProps) {
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
+  const [holidayBusy, setHolidayBusy] = useState(false);
+  const [markAllBusy, setMarkAllBusy] = useState(false);
+  const [subjectFilter, setSubjectFilter] = useState<'all' | 'safe' | 'risk'>('all');
+
+  // Extra Class Today modal state
+  const [extraModalOpen, setExtraModalOpen] = useState(false);
+  const [extraSubjectId, setExtraSubjectId] = useState('');
+  const [extraStart, setExtraStart] = useState('16:00');
+  const [extraEnd, setExtraEnd] = useState('17:00');
+  const [extraRoom, setExtraRoom] = useState('');
+  const [extraStatus, setExtraStatus] = useState<AttendanceStatus>('attended');
+  const [extraError, setExtraError] = useState<string | null>(null);
+  const [extraBusy, setExtraBusy] = useState(false);
+
+  const now = clock();
+  const formattedDayDate = now.toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  const todayKey = formatLocalDateKey(now);
+  const yesterdayKey = formatLocalDateKey(addLocalDays(now, -1));
+
+  const selectedDate = useMemo(() => {
+    try {
+      return parseLocalDateKey(selectedDateKey);
+    } catch {
+      return now;
+    }
+  }, [selectedDateKey, now]);
+
+  const validSubjectIds = useMemo(
+    () => new Set(subjects.map((subject) => subject.id)),
+    [subjects]
+  );
+
+  const todayLoggedSlotIds = useMemo(
+    () => new Set(todayLogs.map((log) => log.slotId)),
+    [todayLogs]
+  );
+
+  const overallRemaining = useMemo(
+    () =>
+      computeRemainingCounts({
+        slots,
+        now,
+        semesterEndDate: profile.semesterEndDate,
+        academicYearEndDate: profile.academicYearEndDate,
+        todayLoggedSlotIds,
+        validSubjectIds,
+        workingDays: profile.workingDays,
+      }),
+    [
+      slots,
+      now,
+      profile.semesterEndDate,
+      profile.academicYearEndDate,
+      todayLoggedSlotIds,
+      validSubjectIds,
+      profile.workingDays,
+    ]
+  );
+
+  const targetPct = profile.targetPercentage;
+
+  const overall = useMemo(
+    () =>
+      summarizeOverallAttendance({
+        subjects,
+        targetPct,
+        remainingToday: overallRemaining.remainingToday,
+        remainingSemester: overallRemaining.remainingSemester,
+        remainingYear: overallRemaining.remainingYear,
+      }),
+    [subjects, targetPct, overallRemaining]
+  );
+
+  const overallReach = useMemo(
+    () =>
+      estimateTargetReachDate({
+        slots,
+        now,
+        classesNeeded: overall.classesNeeded,
+        todayLoggedSlotIds,
+        semesterEndDate: profile.semesterEndDate,
+        validSubjectIds,
+        workingDays: profile.workingDays,
+      }),
+    [
+      slots,
+      now,
+      overall.classesNeeded,
+      todayLoggedSlotIds,
+      profile.semesterEndDate,
+      validSubjectIds,
+      profile.workingDays,
+    ]
+  );
+
+  const analytics = useMemo(
+    () =>
+      computeAnalyticsBundle({
+        profile,
+        subjects,
+        slots,
+        logs: semesterLogs,
+        todayLogs,
+        now,
+      }),
+    [profile, subjects, slots, semesterLogs, todayLogs, now]
+  );
+
+  const classTiming = useMemo(
+    () =>
+      getCurrentAndNextClass({
+        slots,
+        subjects,
+        now,
+        workingDays: profile.workingDays,
+      }),
+    [slots, subjects, now, profile.workingDays]
+  );
+
+  const scheduleItems = useMemo(
+    () => getTodaySchedule(slots, subjects, selectedDateLogs, selectedDate),
+    [slots, subjects, selectedDateLogs, selectedDate]
+  );
+
+  const subjectSummaries = useMemo(() => {
+    return subjects.map((subject) => {
+      const remaining = computeRemainingCounts({
+        slots,
+        now,
+        semesterEndDate: profile.semesterEndDate,
+        academicYearEndDate: profile.academicYearEndDate,
+        todayLoggedSlotIds,
+        subjectId: subject.id,
+        validSubjectIds,
+        workingDays: profile.workingDays,
+      });
+      return summarizeSubjectAttendance({
+        subject,
+        targetPct,
+        remainingToday: remaining.remainingToday,
+        remainingSemester: remaining.remainingSemester,
+        remainingYear: remaining.remainingYear,
+      });
+    });
+  }, [
+    subjects,
+    slots,
+    now,
+    profile.semesterEndDate,
+    profile.academicYearEndDate,
+    targetPct,
+    todayLoggedSlotIds,
+    validSubjectIds,
+    profile.workingDays,
+  ]);
+
+  const filteredSubjects = useMemo(() => {
+    if (subjectFilter === 'safe') {
+      return subjectSummaries.filter((s) => s.total === 0 || s.meetsTarget);
+    }
+    if (subjectFilter === 'risk') {
+      return subjectSummaries.filter((s) => s.total > 0 && !s.meetsTarget);
+    }
+    return subjectSummaries;
+  }, [subjectSummaries, subjectFilter]);
+
+  const urgentTodayItems = useMemo(() => {
+    const todayItems = getTodaySchedule(slots, subjects, todayLogs, now);
+    const summaryById = new Map(subjectSummaries.map((s) => [s.subject.id, s]));
+    return todayItems
+      .filter((item) => {
+        if (item.status !== null) return false;
+        const sum = summaryById.get(item.subject.id);
+        return Boolean(sum && sum.total > 0 && (!sum.meetsTarget || sum.maxSafeNow === 0));
+      })
+      .map((item) => ({
+        item,
+        summary: summaryById.get(item.subject.id)!,
+      }));
+  }, [slots, subjects, todayLogs, now, subjectSummaries]);
+
+  function openExtraClassModal() {
+    setExtraSubjectId(subjects[0]?.id ?? '');
+    setExtraStart('16:00');
+    setExtraEnd('17:00');
+    setExtraRoom('');
+    setExtraStatus('attended');
+    setExtraError(null);
+    setExtraModalOpen(true);
+  }
+
+  async function handleSaveExtraClass(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const subject = subjects.find((s) => s.id === extraSubjectId);
+    if (!subject) {
+      setExtraError('Please choose a subject.');
+      return;
+    }
+    if (!extraStart || !extraEnd || extraStart >= extraEnd) {
+      setExtraError('End time must be after start time.');
+      return;
+    }
+    setExtraError(null);
+    setExtraBusy(true);
+    try {
+      const adHocSlotId = `extra_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      await onToggleAttendance(
+        {
+          id: adHocSlotId,
+          subjectId: subject.id,
+          startTime: extraStart,
+          endTime: extraEnd,
+          ...(extraRoom.trim() ? { room: extraRoom.trim() } : {}),
+        },
+        subject.name,
+        selectedDateKey,
+        extraStatus,
+        null
+      );
+      setExtraModalOpen(false);
+    } catch (err) {
+      setExtraError(err instanceof Error ? err.message : 'Unable to save extra class.');
+    } finally {
+      setExtraBusy(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <SkeletonCard variant="hero" />
+        <SkeletonCard variant="schedule" count={3} />
+        <SkeletonCard variant="subject" count={3} />
+      </div>
+    );
+  }
+
+  const pctValue = overall.percentage ?? 0;
+  const ringRadius = 42;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - Math.min(100, Math.max(0, pctValue)) / 100);
+
+  const selectedDayDisplay = selectedDate.toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+
+  const isViewingToday = selectedDateKey === todayKey;
+  const isViewingYesterday = selectedDateKey === yesterdayKey;
+  const markedCount = scheduleItems.filter((item) => item.status !== null).length;
+  const hasUnmarked = markedCount < scheduleItems.length;
+  const isBulkBusy = holidayBusy || markAllBusy;
+
+  async function handleBatchUnmarked(targetStatus: 'attended' | 'cancelled') {
+    const unlogged = scheduleItems.filter((item) => item.status === null);
+    if (unlogged.length === 0) return;
+    if (targetStatus === 'cancelled') setHolidayBusy(true);
+    else setMarkAllBusy(true);
+    try {
+      for (const item of unlogged) {
+        await onToggleAttendance(
+          item.slot,
+          item.subject.name,
+          selectedDateKey,
+          targetStatus,
+          item.status
+        );
+      }
+    } finally {
+      setHolidayBusy(false);
+      setMarkAllBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      {/* Clean borderless Day & Date line above Overall Attendance */}
+      <div
+        data-testid="dashboard-date-row"
+        className="flex items-center justify-between px-1 text-xs font-semibold text-[var(--text-secondary)]"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+          <span>{formattedDayDate}</span>
+        </span>
+        {isDateSynced ? (
+          <span
+            title="Today's date is live"
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--status-safe)]"
+          >
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="animate-live-ping absolute inline-flex h-full w-full rounded-full bg-[var(--status-safe)]" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--status-safe)]" />
+            </span>
+            <span>Live</span>
+          </span>
+        ) : null}
+      </div>
+
+      {/* Top Row: Overall Attendance Hero + Stat Stack */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Main Overall Attendance Card */}
+        <section
+          aria-label="Overall attendance"
+          className="attendx-card attendx-hero-surface attendx-holo-card animate-stagger flex flex-col justify-between p-4 sm:p-6 lg:col-span-8"
+          style={{ '--stagger': 0 } as CSSProperties}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-bold tracking-tight text-[var(--text-secondary)]">
+              Overall Attendance
+            </p>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                overall.total === 0
+                  ? 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  : overall.meetsTarget
+                    ? 'bg-[var(--status-safe-soft)] text-[var(--status-safe)]'
+                    : 'bg-[var(--primary-soft)] text-[var(--primary)]'
+              }`}
+            >
+              {overall.total === 0
+                ? 'Ready to Track'
+                : overall.meetsTarget
+                  ? 'Safe Zone'
+                  : 'Needs Focus'}
+            </span>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <div className="min-w-0 space-y-1.5">
+              <p
+                key={Math.round(pctValue)}
+                data-testid="overall-percentage"
+                className="animate-metric-bump tabular-nums font-display text-[44px] leading-none font-extrabold tracking-tight text-[var(--text-primary)] sm:text-5xl"
+              >
+                {formatPct(overall.percentage)}
+              </p>
+              {analytics.weeklyDeltaPct !== null ? (
+                <p
+                  className={`inline-flex items-center gap-1 text-xs font-bold ${
+                    analytics.weeklyDeltaPct >= 0
+                      ? 'text-[var(--status-safe)]'
+                      : 'text-[var(--status-risk)]'
+                  }`}
+                >
+                  {analytics.weeklyDeltaPct >= 0 ? (
+                    <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {analytics.weeklyDeltaPct >= 0 ? '+' : ''}
+                    {analytics.weeklyDeltaPct.toFixed(1)}% from last week
+                  </span>
+                </p>
+              ) : (
+                <p className="text-xs font-medium text-[var(--text-secondary)]">
+                  Goal {targetPct}% • {overall.total} conducted
+                </p>
+              )}
+            </div>
+
+            {/* Futuristic Dual-Ring HUD Progress Dial */}
+            <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
+              <div
+                aria-hidden="true"
+                className="animate-dial-halo absolute -inset-1 rounded-full blur-md"
+                style={{
+                  background:
+                    overall.total === 0 || overall.meetsTarget
+                      ? 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)'
+                      : 'radial-gradient(circle, var(--accent-gold-soft) 0%, transparent 72%)',
+                }}
+              />
+              <svg viewBox="0 0 100 100" className="relative h-full w-full -rotate-90" aria-hidden="true">
+                <defs>
+                  <linearGradient id="attendx-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="var(--primary)" />
+                    <stop offset="65%" stopColor="var(--accent-rose)" />
+                    <stop offset="100%" stopColor="var(--accent-gold)" />
+                  </linearGradient>
+                </defs>
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={47}
+                  fill="none"
+                  stroke="var(--accent-gold)"
+                  strokeOpacity="0.34"
+                  strokeWidth="1.1"
+                  strokeDasharray="2 5"
+                  className="animate-hud-tick"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="var(--ring-track)"
+                  strokeWidth="8"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="url(#attendx-ring-grad)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  style={{ transition: 'stroke-dashoffset 750ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                />
+              </svg>
+              <div className="absolute inset-[13px] flex flex-col items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center shadow-xs">
+                <ShieldCheck
+                  className={`h-4 w-4 ${
+                    overall.total === 0
+                      ? 'text-[var(--accent-gold)]'
+                      : overall.meetsTarget
+                        ? 'text-[var(--status-safe)]'
+                        : 'text-[var(--status-warn)]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="font-display mt-0.5 text-[11px] font-extrabold text-[var(--text-primary)]">
+                  {overall.total === 0
+                    ? 'Ready'
+                    : overall.meetsTarget
+                      ? 'On Track'
+                      : 'At Risk'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile aligned metric tiles */}
+          <div className="mt-3.5 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-2.5 lg:hidden">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-2.5 py-2.5 sm:px-3">
+              <p className="truncate text-[11px] font-semibold text-[var(--text-secondary)]">
+                Attended
+              </p>
+              <p className="tabular-nums mt-1 text-base font-extrabold whitespace-nowrap text-[var(--text-primary)]">
+                {overall.attended} / {overall.total}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-2.5 py-2.5 sm:px-3">
+              <p className="truncate text-[11px] font-semibold text-[var(--text-secondary)]">
+                Safe Bunks
+              </p>
+              <p
+                data-testid="overall-safe-bunks"
+                className="tabular-nums mt-1 text-base font-extrabold whitespace-nowrap text-[var(--text-primary)]"
+              >
+                {overall.maxSafeNow === Number.POSITIVE_INFINITY ? 'All' : overall.maxSafeNow}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-2.5 py-2.5 sm:px-3">
+              <p className="truncate text-[11px] font-semibold text-[var(--text-secondary)]">
+                {overall.meetsTarget ? 'Missed' : `To ${targetPct}%`}
+              </p>
+              <p className="tabular-nums mt-1 text-base font-extrabold whitespace-nowrap text-[var(--text-primary)]">
+                {overall.meetsTarget
+                  ? overall.missed
+                  : overall.reachable
+                    ? overall.classesNeeded
+                    : '—'}
+              </p>
+            </div>
+          </div>
+
+          {/* Action / Recovery Banner inside Hero */}
+          <button
+            type="button"
+            onClick={onOpenAnalytics}
+            data-testid="overall-needed-status"
+            className="group mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-4 py-3 text-left transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ${
+                  overall.total > 0 && overall.meetsTarget
+                    ? 'bg-[var(--accent-gold)]'
+                    : 'bg-[var(--primary)]'
+                }`}
+              >
+                <Trophy className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[var(--text-primary)] sm:text-sm">
+                  {overall.total === 0
+                    ? 'Mark your first class below to start tracking!'
+                    : overall.meetsTarget
+                      ? `Safe! You can miss ${
+                          overall.maxSafeNow === Number.POSITIVE_INFINITY
+                            ? 'all'
+                            : overall.maxSafeNow
+                        } class${overall.maxSafeNow === 1 ? '' : 'es'} and stay at ${targetPct}%`
+                      : overall.reachable
+                        ? `You need ${overall.classesNeeded} more class${
+                            overall.classesNeeded === 1 ? '' : 'es'
+                          } to reach ${targetPct}%!`
+                        : `100% target cannot be reached with ${overall.missed} missed classes`}
+                </p>
+                {overall.total > 0 && !overall.meetsTarget && overallReach ? (
+                  <p
+                    data-testid="overall-target-eta"
+                    className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                  >
+                    Estimated recovery by{' '}
+                    {overallReach.date.toLocaleDateString(undefined, {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <ChevronRight
+              className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </button>
+        </section>
+
+        {/* Right Side Stat Cards (Desktop) */}
+        <div className="hidden lg:col-span-4 lg:grid lg:grid-rows-3 lg:gap-3">
+          <div
+            className="attendx-card attendx-card-hover animate-stagger flex items-center gap-3.5 px-5 py-3.5"
+            style={{ '--stagger': 1 } as CSSProperties}
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
+              <CalendarDays className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="tabular-nums font-display text-xl font-extrabold text-[var(--text-primary)]">
+                {overall.attended} / {overall.total}
+              </p>
+              <p className="text-xs font-medium text-[var(--text-secondary)]">
+                Classes Attended • {overall.missed} Missed
+              </p>
+            </div>
+          </div>
+
+          <div
+            className="attendx-card attendx-card-hover animate-stagger flex items-center gap-3.5 px-5 py-3.5"
+            style={{ '--stagger': 2 } as CSSProperties}
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-safe-soft)] text-[var(--status-safe)]">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="tabular-nums font-display text-xl font-extrabold text-[var(--text-primary)]">
+                {overall.maxSafeNow === Number.POSITIVE_INFINITY ? '∞' : overall.maxSafeNow}
+              </p>
+              <p className="text-xs font-medium text-[var(--text-secondary)]">
+                Safe Bunks Remaining ({overall.safeToday} today)
+              </p>
+            </div>
+          </div>
+
+          <div
+            className="attendx-card attendx-card-hover animate-stagger flex items-center justify-between gap-3 px-5 py-3.5"
+            style={{ '--stagger': 3 } as CSSProperties}
+          >
+            <div className="min-w-0">
+              <p
+                className={`inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide uppercase ${
+                  classTiming.current ? 'text-[var(--primary)]' : 'text-[var(--accent-gold)]'
+                }`}
+              >
+                {classTiming.current || classTiming.next ? (
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span
+                      className={`animate-live-ping absolute inline-flex h-full w-full rounded-full ${
+                        classTiming.current ? 'bg-[var(--primary)]' : 'bg-[var(--accent-gold)]'
+                      }`}
+                    />
+                    <span
+                      className={`relative inline-flex h-2 w-2 rounded-full ${
+                        classTiming.current ? 'bg-[var(--primary)]' : 'bg-[var(--accent-gold)]'
+                      }`}
+                    />
+                  </span>
+                ) : null}
+                <span>
+                  {classTiming.current
+                    ? `Live • ${classTiming.current.minutesLeft}m left`
+                    : classTiming.next
+                      ? `Next • ${classTiming.next.countdownLabel}`
+                      : 'Next Class'}
+                </span>
+              </p>
+              <p className="font-display truncate text-sm font-extrabold text-[var(--text-primary)]">
+                {classTiming.current
+                  ? classTiming.current.subject.name
+                  : classTiming.next
+                    ? classTiming.next.subject.name
+                    : 'No upcoming classes'}
+              </p>
+              <p className="truncate text-xs text-[var(--text-secondary)]">
+                {classTiming.current
+                  ? `${formatTime12h(classTiming.current.slot.startTime)} – ${formatTime12h(
+                      classTiming.current.slot.endTime
+                    )}${classTiming.current.slot.room ? ` • ${classTiming.current.slot.room}` : ''}`
+                  : classTiming.next
+                    ? `${
+                        classTiming.next.isToday
+                          ? ''
+                          : `${parseLocalDateKey(classTiming.next.dateKey).toLocaleDateString(undefined, {
+                              weekday: 'short',
+                              month: 'short',
+                              day: 'numeric',
+                            })} • `
+                      }${formatTime12h(classTiming.next.slot.startTime)}${
+                        classTiming.next.slot.room ? ` • ${classTiming.next.slot.room}` : ''
+                      }`
+                    : 'Schedule clear'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenTimetable}
+              className="attendx-pill-cta shrink-0 px-3.5 py-2 text-xs font-bold"
+            >
+              Timetable
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Today's Next Class Card (Mobile) */}
+      <section aria-label="Today's next class" className="animate-stagger space-y-2.5 lg:hidden" style={{ '--stagger': 1 } as CSSProperties}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+            {classTiming.current
+              ? 'Current Class'
+              : classTiming.next?.isToday
+                ? "Today's Next Class"
+                : 'Next Class'}
+          </h2>
+          {classTiming.current ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--primary-border)] bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--primary)]">
+              <Clock3 className="h-3 w-3" aria-hidden="true" />
+              <span>{classTiming.current.minutesLeft}m left</span>
+            </span>
+          ) : classTiming.next ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-gold)]">
+              <Clock3 className="h-3 w-3" aria-hidden="true" />
+              <span>{classTiming.next.countdownLabel}</span>
+            </span>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenTimetable}
+          className="attendx-card attendx-card-hover flex w-full items-center justify-between gap-3.5 p-4 text-left"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                classTiming.current
+                  ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                  : 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
+              }`}
+            >
+              <CalendarDays className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-display truncate text-base font-extrabold capitalize text-[var(--text-primary)]">
+                {classTiming.current
+                  ? classTiming.current.subject.name
+                  : classTiming.next
+                    ? classTiming.next.subject.name
+                    : 'No more classes scheduled'}
+              </p>
+              <p className="tabular-nums mt-0.5 truncate text-xs font-medium text-[var(--text-secondary)]">
+                {classTiming.current
+                  ? `${
+                      classTiming.current.slot.room ? `${classTiming.current.slot.room} • ` : ''
+                    }${formatTime12h(classTiming.current.slot.startTime)} – ${formatTime12h(
+                      classTiming.current.slot.endTime
+                    )}`
+                  : classTiming.next
+                    ? `${
+                        classTiming.next.isToday
+                          ? ''
+                          : `${parseLocalDateKey(classTiming.next.dateKey).toLocaleDateString(undefined, {
+                              weekday: 'short',
+                              month: 'short',
+                              day: 'numeric',
+                            })} • `
+                      }${
+                        classTiming.next.slot.room ? `${classTiming.next.slot.room} • ` : ''
+                      }${formatTime12h(classTiming.next.slot.startTime)} – ${formatTime12h(
+                        classTiming.next.slot.endTime
+                      )}`
+                    : 'Tap to inspect your weekly timetable'}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+        </button>
+      </section>
+
+      {/* Subject-Level "Don't Miss Today" Smart Alert Card */}
+      {urgentTodayItems.length > 0 ? (
+        <section
+          aria-label="Urgent classes today"
+          data-testid="dont-miss-today-alert"
+          className="animate-fade-slide flex flex-col justify-between gap-3 rounded-2xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-4 py-3 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)] text-white shadow-xs">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-display text-xs font-extrabold text-[var(--primary)] uppercase tracking-wide">
+                Don&apos;t Miss Today
+              </p>
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {urgentTodayItems
+                  .slice(0, 2)
+                  .map(
+                    ({ item, summary }) =>
+                      `${item.subject.name} (${
+                        summary.percentage !== null ? `${Math.round(summary.percentage)}%` : '0%'
+                      } at ${formatTime12h(item.slot.startTime)})`
+                  )
+                  .join(' • ')}
+                {urgentTodayItems.length > 2 ? ` +${urgentTodayItems.length - 2} more` : ''}
+                {' — attend to protect your '}
+                {targetPct}% target.
+              </p>
+            </div>
+          </div>
+          {!isViewingToday ? (
+            <button
+              type="button"
+              onClick={() => onSelectDateKey(todayKey)}
+              className="shrink-0 rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs"
+            >
+              Jump to Today
+            </button>
+          ) : null}
+        </section>
+      ) : null}
+
+      {/* Mark Attendance Card */}
+      <section
+        aria-label="Mark attendance"
+        className="attendx-card animate-stagger p-4 sm:p-6"
+        style={{ '--stagger': 2 } as CSSProperties}
+      >
+        <div className="space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                  Mark Attendance
+                </h2>
+                {scheduleItems.length > 0 ? (
+                  <span className="tabular-nums rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--text-secondary)]">
+                    {markedCount}/{scheduleItems.length} marked
+                  </span>
+                ) : null}
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Tap Present, Absent, or Cancelled — saved automatically.
+              </p>
+            </div>
+            {subjects.length > 0 ? (
+              <button
+                type="button"
+                onClick={openExtraClassModal}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--accent-gold)] transition hover:opacity-90"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Extra Class</span>
+              </button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onSelectDateKey(todayKey)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                isViewingToday
+                  ? 'bg-[var(--primary)] text-white shadow-xs'
+                  : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectDateKey(yesterdayKey)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                isViewingYesterday
+                  ? 'bg-[var(--primary)] text-white shadow-xs'
+                  : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Yesterday
+            </button>
+            <div className="flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] px-1.5 py-1">
+              <button
+                type="button"
+                aria-label="Previous day"
+                onClick={() => onSelectDateKey(formatLocalDateKey(addLocalDays(selectedDate, -1)))}
+                className="rounded-full p-1 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <label
+                htmlFor="schedule-date-picker"
+                className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+              >
+                <CalendarDays className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
+                <span>{selectedDayDisplay}</span>
+                <input
+                  id="schedule-date-picker"
+                  type="date"
+                  aria-label="Schedule date"
+                  value={selectedDateKey}
+                  onChange={(e) => {
+                    if (e.target.value) onSelectDateKey(e.target.value);
+                  }}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </label>
+              <button
+                type="button"
+                aria-label="Next day"
+                onClick={() => onSelectDateKey(formatLocalDateKey(addLocalDays(selectedDate, 1)))}
+                className="rounded-full p-1 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          {scheduleItems.length === 0 ? (
+            <EmptyState
+              compact
+              title={`No classes scheduled for ${selectedDayDisplay}`}
+              description="Enjoy your break, or update your schedule in Timetable."
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onOpenTimetable}
+                    className="attendx-pill-cta inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold"
+                  >
+                    <span>Open Timetable</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  {onOpenBunkCalc ? (
+                    <button
+                      type="button"
+                      onClick={onOpenBunkCalc}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+                    >
+                      <span>Safe Bunk Check</span>
+                    </button>
+                  ) : null}
+                </div>
+              }
+            />
+          ) : (
+            <div className="space-y-1.5">
+              {scheduleItems.map((item, rowIdx) => {
+                const isAttended = item.status === 'attended';
+                const isAbsent = item.status === 'absent';
+                const isCancelled = item.status === 'cancelled';
+
+                const markStatus = (target: AttendanceStatus) => {
+                  const nextAction: AttendanceStatus | null =
+                    item.status === target ? null : target;
+                  void onToggleAttendance(
+                    item.slot,
+                    item.subject.name,
+                    selectedDateKey,
+                    nextAction,
+                    item.status
+                  );
+                };
+
+                return (
+                  <div
+                    key={item.slot.id}
+                    data-testid={`schedule-row-${item.slot.id}`}
+                    style={{ '--stagger': Math.min(rowIdx, 8) } as CSSProperties}
+                    className={`animate-row-reveal flex flex-col justify-between gap-3 rounded-2xl px-3 py-3 transition-colors sm:flex-row sm:items-center ${
+                      isAttended
+                        ? 'border border-[var(--primary-border)] bg-[var(--primary-soft)]/35'
+                        : 'hover:bg-[var(--bg-subtle)]/45'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="h-8 w-1 shrink-0 rounded-full transition-opacity"
+                        style={{
+                          backgroundColor: isAbsent
+                            ? 'var(--chart-absent)'
+                            : isCancelled
+                              ? 'var(--border-strong)'
+                              : item.subject.color,
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-display truncate text-sm font-bold text-[var(--text-primary)]">
+                            {item.subject.name}
+                          </p>
+                          {item.slot.id.startsWith('extra_') ? (
+                            <span className="shrink-0 rounded-full bg-[var(--accent-gold-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-gold)]">
+                              Extra
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="tabular-nums truncate text-xs text-[var(--text-secondary)]">
+                          {formatTime12h(item.slot.startTime)} – {formatTime12h(item.slot.endTime)}
+                          {item.slot.room ? ` • ${item.slot.room}` : ''}
+                          {item.slot.faculty ? ` • ${item.slot.faculty}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => markStatus('attended')}
+                        aria-pressed={isAttended}
+                        aria-label={`Mark ${item.subject.name} attended`}
+                        className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition-all active:scale-[0.94] sm:px-3.5 sm:text-xs ${
+                          isAttended
+                            ? 'animate-attend-burst bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
+                            : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]'
+                        }`}
+                      >
+                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Present</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => markStatus('absent')}
+                        aria-pressed={isAbsent}
+                        aria-label={`Mark ${item.subject.name} absent`}
+                        className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition-all active:scale-[0.94] sm:px-3.5 sm:text-xs ${
+                          isAbsent
+                            ? 'animate-check-pop bg-[#1F232C] text-white dark:bg-[#2C313F] dark:text-[#F4F5F7] dark:ring-1 dark:ring-white/20'
+                            : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Absent</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => markStatus('cancelled')}
+                        aria-pressed={isCancelled}
+                        aria-label={`Mark ${item.subject.name} cancelled`}
+                        className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-[0.94] sm:px-3 sm:text-xs ${
+                          isCancelled
+                            ? 'border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]'
+                            : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Cancelled</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Footer action bar: Primary batch actions -> Undo -> Edit History */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {hasUnmarked ? (
+              <>
+                <button
+                  type="button"
+                  disabled={isBulkBusy}
+                  onClick={() => void handleBatchUnmarked('attended')}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] transition hover:opacity-90 disabled:opacity-50"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{markAllBusy ? 'Marking...' : 'Mark All Present'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isBulkBusy}
+                  onClick={() => void handleBatchUnmarked('cancelled')}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] disabled:opacity-50"
+                >
+                  <span>{holidayBusy ? 'Cancelling...' : 'Holiday (Cancel Day)'}</span>
+                </button>
+              </>
+            ) : null}
+            {onUndoLastAttendance ? (
+              <button
+                type="button"
+                disabled={!canUndo || isBulkBusy}
+                onClick={() => void onUndoLastAttendance()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-3.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition hover:opacity-85 disabled:opacity-40"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Undo</span>
+              </button>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
+          >
+            <span>Edit History</span>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      {/* Weekly Attendance Summary Strip */}
+      <section
+        aria-label="Weekly attendance summary"
+        className="attendx-card animate-stagger p-4 sm:p-6"
+        style={{ '--stagger': 3 } as CSSProperties}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+              This Week&apos;s Summary
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {analytics.currentWeekSummary.conducted === 0
+                ? 'No classes marked yet this week'
+                : `${analytics.currentWeekSummary.attended}/${analytics.currentWeekSummary.conducted} attended (${formatPrecisePct(analytics.currentWeekSummary.percentage)})`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenAnalytics}
+            className="text-xs font-bold text-[var(--primary)] hover:underline"
+          >
+            Full Analytics →
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-7 gap-1 sm:gap-2">
+          {analytics.currentWeekDays.map((day) => {
+            const isToday = day.dateKey === todayKey;
+            const statusColor =
+              day.conducted === 0
+                ? 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                : (day.percentage ?? 0) >= targetPct
+                  ? 'bg-[var(--status-safe-soft)] text-[var(--status-safe)]'
+                  : 'bg-[var(--primary-soft)] text-[var(--primary)]';
+
+            return (
+              <button
+                key={day.dateKey}
+                type="button"
+                onClick={() => onSelectDateKey(day.dateKey)}
+                className={`flex min-w-0 flex-col items-center rounded-xl px-1 py-2 text-center transition-transform hover:-translate-y-0.5 sm:rounded-2xl sm:p-2 ${statusColor} ${
+                  isToday ? 'ring-2 ring-[var(--primary)]' : ''
+                }`}
+              >
+                <span className="text-[10px] font-bold sm:text-[11px]">{day.dayLabel}</span>
+                <span className="tabular-nums mt-1 text-[11px] font-extrabold sm:text-xs">
+                  {day.conducted === 0 ? '—' : `${day.attended}/${day.conducted}`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Subject-wise Performance */}
+      <section aria-label="Subject-wise performance" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              Subject-wise Performance
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Tap any subject card to view safe bunks and recovery plan.
+            </p>
+          </div>
+
+          {subjectSummaries.length > 1 ? (
+            <div className="flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+              {(
+                [
+                  { id: 'all', label: `All (${subjectSummaries.length})` },
+                  {
+                    id: 'safe',
+                    label: `Safe (${subjectSummaries.filter((s) => s.total === 0 || s.meetsTarget).length})`,
+                  },
+                  {
+                    id: 'risk',
+                    label: `At Risk (${subjectSummaries.filter((s) => s.total > 0 && !s.meetsTarget).length})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSubjectFilter(tab.id)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                    subjectFilter === tab.id
+                      ? 'bg-[var(--primary)] text-white shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        {subjects.length === 0 ? (
+          <EmptyState
+            title="No subjects added yet"
+            description="Add your subjects and weekly slots in Timetable to unlock live attendance analytics."
+            action={
+              <button
+                type="button"
+                onClick={onOpenTimetable}
+                className="attendx-pill-cta inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Add Subjects</span>
+              </button>
+            }
+          />
+        ) : filteredSubjects.length === 0 ? (
+          <div className="attendx-card p-6 text-center text-xs font-medium text-[var(--text-secondary)]">
+            No subjects match this filter.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
+            {filteredSubjects.map((item, idx) => {
+              const barPct =
+                item.percentage === null ? 0 : Math.min(100, Math.max(0, item.percentage));
+
+              return (
+                <button
+                  key={item.subject.id}
+                  type="button"
+                  onClick={() => setSelectedSubjectId(item.subject.id)}
+                  data-testid={`subject-card-${item.subject.id}`}
+                  className="attendx-card attendx-card-hover animate-stagger flex flex-col justify-between p-4 text-left sm:p-5"
+                  style={{ '--stagger': Math.min(idx + 3, 10) } as CSSProperties}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: item.subject.color }}
+                        />
+                        <h3 className="font-display truncate text-sm font-bold text-[var(--text-primary)]">
+                          {item.subject.name}
+                        </h3>
+                      </div>
+                      <p className="tabular-nums mt-0.5 text-xs text-[var(--text-secondary)]">
+                        {item.attended} / {item.total} attended
+                      </p>
+                    </div>
+                    <span
+                      data-testid={`subject-pct-${item.subject.id}`}
+                      className="tabular-nums font-display text-2xl font-extrabold text-[var(--text-primary)]"
+                    >
+                      {formatPct(item.percentage)}
+                    </span>
+                  </div>
+
+                  <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className={`h-full rounded-full transition-all duration-700 ease-out ${
+                        barPct > 0 ? 'attendx-energy-bar' : ''
+                      }`}
+                      style={{
+                        width: `${barPct}%`,
+                        background:
+                          item.total === 0
+                            ? 'var(--border-strong)'
+                            : item.meetsTarget
+                              ? 'linear-gradient(90deg, var(--accent-deep) 0%, var(--primary) 70%, var(--accent-rose) 100%)'
+                              : 'var(--status-warn)',
+                      }}
+                    />
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between text-xs">
+                    <span
+                      className={`font-semibold ${
+                        item.total === 0
+                          ? 'text-[var(--text-secondary)]'
+                          : item.meetsTarget
+                            ? 'text-[var(--status-safe)]'
+                            : 'text-[var(--status-warn)]'
+                      }`}
+                    >
+                      {item.total === 0
+                        ? 'No classes yet'
+                        : item.meetsTarget
+                          ? `${
+                              item.maxSafeNow === Number.POSITIVE_INFINITY
+                                ? 'All'
+                                : item.maxSafeNow
+                            } safe bunk${item.maxSafeNow === 1 ? '' : 's'}`
+                          : item.reachable
+                            ? `Need ${item.classesNeeded} class${
+                                item.classesNeeded === 1 ? '' : 'es'
+                              }`
+                            : '100% unreachable'}
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <SubjectDetailsModal
+        summary={subjectSummaries.find((s) => s.subject.id === selectedSubjectId) ?? null}
+        targetPct={targetPct}
+        onClose={() => setSelectedSubjectId(null)}
+        onUpdateSubject={onUpdateSubject}
+      />
+
+      {/* Add Extra / Rescheduled Class Modal */}
+      {extraModalOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Log Extra Class"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div className="attendx-card animate-modal-in max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto p-5 sm:space-y-4 sm:p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                Log Extra Class ({selectedDayDisplay})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setExtraModalOpen(false)}
+                aria-label="Close extra class dialog"
+                className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            {extraError ? (
+              <p
+                role="alert"
+                className="rounded-xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-3 py-2 text-xs font-bold text-[var(--primary)]"
+              >
+                {extraError}
+              </p>
+            ) : null}
+            <form onSubmit={handleSaveExtraClass} className="space-y-3.5">
+              <div>
+                <label
+                  htmlFor="extra-class-subject"
+                  className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  Subject *
+                </label>
+                <select
+                  id="extra-class-subject"
+                  value={extraSubjectId}
+                  onChange={(e) => setExtraSubjectId(e.target.value)}
+                  className="attendx-input w-full rounded-xl px-3 py-2 text-sm"
+                >
+                  {subjects.map((sub) => (
+                    <option key={sub.id} value={sub.id}>
+                      {sub.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="extra-class-start"
+                    className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    Start Time *
+                  </label>
+                  <input
+                    id="extra-class-start"
+                    type="time"
+                    value={extraStart}
+                    onChange={(e) => setExtraStart(e.target.value)}
+                    className="attendx-input tabular-nums w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="extra-class-end"
+                    className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    End Time *
+                  </label>
+                  <input
+                    id="extra-class-end"
+                    type="time"
+                    value={extraEnd}
+                    onChange={(e) => setExtraEnd(e.target.value)}
+                    className="attendx-input tabular-nums w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor="extra-class-room"
+                  className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  Room (Optional)
+                </label>
+                <input
+                  id="extra-class-room"
+                  type="text"
+                  placeholder="e.g. Lab-2"
+                  value={extraRoom}
+                  onChange={(e) => setExtraRoom(e.target.value)}
+                  className="attendx-input w-full rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)]">
+                  Status
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'attended', label: 'Present' },
+                      { id: 'absent', label: 'Absent' },
+                      { id: 'cancelled', label: 'Cancelled' },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setExtraStatus(st.id)}
+                      className={`rounded-xl py-2 text-xs font-bold transition ${
+                        extraStatus === st.id
+                          ? 'bg-[var(--primary)] text-white shadow-xs'
+                          : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setExtraModalOpen(false)}
+                  className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-primary)]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={extraBusy}
+                  className="attendx-pill-cta px-5 py-2 text-xs font-bold disabled:opacity-60"
+                >
+                  {extraBusy ? 'Saving...' : 'Save Extra Class'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

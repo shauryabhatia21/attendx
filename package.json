@@ -1,0 +1,51 @@
+{
+  "name": "attendx",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AttendX — Track. Plan. Stay Safe. Smart College Attendance & Safe-Bunk Ecosystem. Designed & Created by Shaurya Bhatia.",
+  "scripts": {
+    "dev": "vite",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run tests/unit tests/ui",
+    "test:integration": "vitest run tests/integration",
+    "test:emulator": "node scripts/run-emulators.mjs",
+    "build": "vite build",
+    "mobile:sync": "vite build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/push-notifications": "^7.0.0",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/manrope": "^6.0.0",
+    "firebase": "^11.0.0",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@eslint/js": "^9.20.0",
+    "@firebase/rules-unit-testing": "^4.0.0",
+    "@tailwindcss/vite": "^4.0.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.20.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "globals": "^17.0.0",
+    "jsdom": "^26.0.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.24.1",
+    "vite": "^6.1.1",
+    "vitest": "^3.0.7"
+  }
+}

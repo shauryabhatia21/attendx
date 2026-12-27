@@ -1,0 +1,1091 @@
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AmbientBackdrop } from './components/AmbientBackdrop';
+import { AppShell } from './components/AppShell';
+import { AttendXLogo, BrandFooter } from './components/AttendXLogo';
+import { AuthScreen } from './components/AuthScreen';
+import { DashboardView } from './components/DashboardView';
+import { OnboardingWizard } from './components/OnboardingWizard';
+import { SkeletonCard } from './components/SkeletonCard';
+
+const AnalyticsView = lazy(() =>
+  import('./components/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+const BunkCalculatorCard = lazy(() =>
+  import('./components/BunkCalculatorCard').then((m) => ({ default: m.BunkCalculatorCard }))
+);
+const AiChatbotModal = lazy(() =>
+  import('./components/AiChatbotModal').then((m) => ({ default: m.AiChatbotModal }))
+);
+const HistoryView = lazy(() =>
+  import('./components/HistoryView').then((m) => ({ default: m.HistoryView }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const TimetableView = lazy(() =>
+  import('./components/TimetableView').then((m) => ({ default: m.TimetableView }))
+);
+import {
+  SUBJECT_COLORS,
+  type AppDependencies,
+  type AppTab,
+  type AttendanceRepo,
+  type OptimisticToggleHandler,
+  type ToastMessage,
+} from './components/uiTypes';
+import type { AssistantAction } from './services/chatbot/attendanceAssistant';
+import { useAuth } from './hooks/useAuth';
+import { useClassReminders } from './hooks/useClassReminders';
+import { useNetworkClock } from './hooks/useNetworkClock';
+import { useTheme } from './hooks/useTheme';
+import { summarizeOverallAttendance } from './lib/attendanceMath';
+import {
+  addLocalDays,
+  formatLocalDateKey,
+  getTodaySchedule,
+  parseLocalDateKey,
+} from './lib/timetable';
+import {
+  DEFAULT_USER_SETTINGS,
+  addSubject,
+  addTimetableSlot,
+  checkSystemHealth,
+  deleteAllUserData,
+  deleteSubject,
+  deleteTimetableSlot,
+  exportAllUserData,
+  fetchAttendanceHistoryPage,
+  resetSemesterData,
+  saveOnboardingSetup,
+  saveUserSettings,
+  subscribeAttendanceLogsByDate,
+  subscribeProfile,
+  subscribeSemesterAttendanceLogs,
+  subscribeSettings,
+  subscribeSubjects,
+  subscribeTimetable,
+  toggleOrSetAttendance,
+  updateProfile,
+  updateSubject,
+  updateTimetableSlot,
+  type OnboardingSetupInput,
+} from './services/firebase';
+import type {
+  AttendanceRecord,
+  AttendanceStatus,
+  ProfileUpdateInput,
+  ScheduledReminder,
+  StudentProfile,
+  Subject,
+  SubjectInput,
+  ThemeMode,
+  TimetableSlot,
+  TimetableSlotInput,
+  UserSettings,
+  UserSettingsInput,
+} from './types/domain';
+
+const defaultRepo: AttendanceRepo = {
+  subscribeProfile,
+  subscribeSubjects,
+  subscribeTimetable,
+  subscribeAttendanceLogsByDate,
+  subscribeSemesterAttendanceLogs,
+  subscribeSettings,
+  saveOnboardingSetup,
+  updateProfile,
+  addSubject,
+  updateSubject,
+  deleteSubject,
+  addTimetableSlot,
+  updateTimetableSlot,
+  deleteTimetableSlot,
+  toggleOrSetAttendance,
+  fetchAttendanceHistoryPage,
+  saveUserSettings,
+  resetSemesterData,
+  exportAllUserData,
+  deleteAllUserData,
+};
+
+interface OptimisticOp {
+  opId: string;
+  logId: string;
+  subjectId: string;
+  subjectName: string;
+  slotId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  room?: string;
+  faculty?: string;
+  nextStatus: AttendanceStatus | null;
+  deltaAttended: number;
+  deltaTotal: number;
+}
+
+interface UndoEntry {
+  slot: Pick<TimetableSlot, 'id' | 'subjectId' | 'startTime' | 'endTime' | 'room' | 'faculty'>;
+  subjectName: string;
+  dateKey: string;
+  previousStatus: AttendanceStatus | null;
+}
+
+function statusContribution(status: AttendanceStatus | null): {
+  attended: number;
+  total: number;
+} {
+  if (status === 'attended') return { attended: 1, total: 1 };
+  if (status === 'absent') return { attended: 0, total: 1 };
+  return { attended: 0, total: 0 };
+}
+
+function applyOptimisticLogs(
+  baseLogs: AttendanceRecord[],
+  dateKey: string,
+  ops: OptimisticOp[]
+): AttendanceRecord[] {
+  const relevant = ops.filter((op) => op.date === dateKey);
+  if (relevant.length === 0) return baseLogs;
+
+  const bySlotId = new Map<string, AttendanceRecord>();
+  for (const log of baseLogs) {
+    bySlotId.set(log.slotId, log);
+  }
+
+  for (const op of relevant) {
+    if (op.nextStatus === null) {
+      bySlotId.delete(op.slotId);
+    } else {
+      bySlotId.set(op.slotId, {
+        id: op.logId,
+        subjectId: op.subjectId,
+        subjectName: op.subjectName,
+        slotId: op.slotId,
+        date: op.date,
+        startTime: op.startTime,
+        endTime: op.endTime,
+        ...(op.room ? { room: op.room } : {}),
+        ...(op.faculty ? { faculty: op.faculty } : {}),
+        status: op.nextStatus,
+      });
+    }
+  }
+
+  return Array.from(bySlotId.values()).sort((a, b) =>
+    a.startTime.localeCompare(b.startTime)
+  );
+}
+
+export function App({
+  repo = defaultRepo,
+  authHook = useAuth,
+  clock,
+  checkHealth = checkSystemHealth,
+  initialTab = 'home',
+  initialTheme,
+}: AppDependencies = {}) {
+  const auth = authHook();
+  const uid = auth.user?.uid ?? '';
+  const { clock: effectiveClock, isNetworkSynced } = useNetworkClock(clock);
+
+  const [activeTab, setActiveTab] = useState<AppTab>(initialTab);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [aiChatOpen, setAiChatOpen] = useState(false);
+
+  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState<boolean>(Boolean(uid));
+  const [profileLoadedUid, setProfileLoadedUid] = useState<string | null>(null);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [subjectsLoading, setSubjectsLoading] = useState<boolean>(Boolean(uid));
+  const [slots, setSlots] = useState<TimetableSlot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState<boolean>(Boolean(uid));
+  const [settings, setSettings] = useState<UserSettings>({
+    ...DEFAULT_USER_SETTINGS,
+    ...(initialTheme ? { theme: initialTheme } : {}),
+  });
+
+  const { theme, isDark, setTheme } = useTheme(uid ? settings.theme : initialTheme);
+
+  const todayKey = formatLocalDateKey(effectiveClock());
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
+  const prevTodayKeyRef = useRef<string>(todayKey);
+
+  useEffect(() => {
+    const prevToday = prevTodayKeyRef.current;
+    if (prevToday !== todayKey) {
+      prevTodayKeyRef.current = todayKey;
+      setSelectedDateKey((current) => (current === prevToday ? todayKey : current));
+    }
+  }, [todayKey]);
+  const [todayLogs, setTodayLogs] = useState<AttendanceRecord[]>([]);
+  const [selectedDateLogs, setSelectedDateLogs] = useState<AttendanceRecord[]>([]);
+  const [semesterLogs, setSemesterLogs] = useState<AttendanceRecord[]>([]);
+
+  const [optimisticOps, setOptimisticOps] = useState<OptimisticOp[]>([]);
+  const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
+  const [bannerReminders, setBannerReminders] = useState<ScheduledReminder[]>([]);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
+
+  const pushToast = useCallback(
+    (
+      tone: ToastMessage['tone'],
+      message: string,
+      options?: { undoLabel?: string; onUndo?: () => void }
+    ) => {
+      const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [
+        ...prev.slice(-3),
+        { id, tone, message, undoLabel: options?.undoLabel, onUndo: options?.onUndo },
+      ]);
+      const timer = setTimeout(() => {
+        toastTimersRef.current.delete(id);
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, 4500);
+      toastTimersRef.current.set(id, timer);
+    },
+    []
+  );
+
+  const dismissToast = useCallback((id: string) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const dismissReminder = useCallback((tag: string) => {
+    setBannerReminders((prev) => prev.filter((item) => item.tag !== tag));
+  }, []);
+
+  useEffect(() => {
+    if (!uid) {
+      setProfile(null);
+      setProfileLoading(false);
+      setProfileLoadedUid(null);
+      setSubjects([]);
+      setSubjectsLoading(false);
+      setSlots([]);
+      setSlotsLoading(false);
+      setSettings({ ...DEFAULT_USER_SETTINGS });
+      setTodayLogs([]);
+      setSelectedDateLogs([]);
+      setSemesterLogs([]);
+      setOptimisticOps([]);
+      setUndoStack([]);
+      setBannerReminders([]);
+      return;
+    }
+
+    setProfileLoading(true);
+    setSubjectsLoading(true);
+    setSlotsLoading(true);
+
+    const unsubProfile = repo.subscribeProfile(
+      uid,
+      (nextProfile) => {
+        setProfile(nextProfile);
+        setProfileLoadedUid(uid);
+        setProfileLoading(false);
+      },
+      (err) => {
+        setProfileLoadedUid(uid);
+        setProfileLoading(false);
+        pushToast('error', err.message || 'Unable to load student profile.');
+      }
+    );
+
+    const unsubSubjects = repo.subscribeSubjects(
+      uid,
+      (nextSubjects) => {
+        setSubjects(nextSubjects);
+        setSubjectsLoading(false);
+      },
+      (err) => {
+        setSubjectsLoading(false);
+        pushToast('error', err.message || 'Unable to load subjects.');
+      }
+    );
+
+    const unsubTimetable = repo.subscribeTimetable(
+      uid,
+      (nextSlots) => {
+        setSlots(nextSlots);
+        setSlotsLoading(false);
+      },
+      (err) => {
+        setSlotsLoading(false);
+        pushToast('error', err.message || 'Unable to load timetable.');
+      }
+    );
+
+    const unsubSettings = repo.subscribeSettings(uid, (nextSettings) => {
+      setSettings(nextSettings);
+    });
+
+    return () => {
+      unsubProfile();
+      unsubSubjects();
+      unsubTimetable();
+      unsubSettings();
+    };
+  }, [uid, repo, pushToast]);
+
+  useEffect(() => {
+    if (!uid) {
+      setTodayLogs([]);
+      return;
+    }
+    return repo.subscribeAttendanceLogsByDate(uid, todayKey, (logs) => {
+      setTodayLogs(logs);
+    });
+  }, [uid, todayKey, repo]);
+
+  useEffect(() => {
+    setSelectedDateLogs([]);
+    if (!uid || selectedDateKey === todayKey) return;
+    return repo.subscribeAttendanceLogsByDate(uid, selectedDateKey, (logs) => {
+      setSelectedDateLogs(logs);
+    });
+  }, [uid, selectedDateKey, todayKey, repo]);
+
+  useEffect(() => {
+    if (!uid) {
+      setSemesterLogs([]);
+      return;
+    }
+    return repo.subscribeSemesterAttendanceLogs(
+      uid,
+      profile?.semesterStartDate,
+      (logs) => {
+        setSemesterLogs(logs);
+      }
+    );
+  }, [uid, profile?.semesterStartDate, repo]);
+
+  const effectiveSubjects = useMemo(() => {
+    if (optimisticOps.length === 0) return subjects;
+    const deltaBySubject = new Map<string, { attended: number; total: number }>();
+    for (const op of optimisticOps) {
+      const current = deltaBySubject.get(op.subjectId) ?? { attended: 0, total: 0 };
+      current.attended += op.deltaAttended;
+      current.total += op.deltaTotal;
+      deltaBySubject.set(op.subjectId, current);
+    }
+
+    return subjects.map((subject) => {
+      const delta = deltaBySubject.get(subject.id);
+      if (!delta) return subject;
+      const nextAttended = Math.max(0, subject.loggedAttended + delta.attended);
+      const nextTotal = Math.max(nextAttended, subject.loggedTotal + delta.total);
+      return {
+        ...subject,
+        loggedAttended: nextAttended,
+        loggedTotal: nextTotal,
+      };
+    });
+  }, [subjects, optimisticOps]);
+
+  const effectiveTodayLogs = useMemo(
+    () => applyOptimisticLogs(todayLogs, todayKey, optimisticOps),
+    [todayLogs, todayKey, optimisticOps]
+  );
+
+  const effectiveSelectedDateLogs = useMemo(() => {
+    const base = selectedDateKey === todayKey ? todayLogs : selectedDateLogs;
+    return applyOptimisticLogs(base, selectedDateKey, optimisticOps);
+  }, [selectedDateKey, todayKey, todayLogs, selectedDateLogs, optimisticOps]);
+
+  const handleInAppReminder = useCallback((reminder: ScheduledReminder) => {
+    setBannerReminders((prev) => {
+      if (prev.some((item) => item.tag === reminder.tag)) return prev;
+      return [reminder, ...prev].slice(0, 3);
+    });
+  }, []);
+
+  const handlePushToken = useCallback(
+    (token: string) => {
+      if (!uid || settings.fcmToken === token) return;
+      void repo.saveUserSettings(uid, {
+        ...settings,
+        fcmToken: token,
+      });
+    },
+    [uid, settings, repo]
+  );
+
+  const cancelledReminderTags = useMemo(() => {
+    const tags = new Set<string>();
+    for (const log of semesterLogs) {
+      if (log.status === 'cancelled') {
+        tags.add(`${log.date}__${log.slotId}`);
+      }
+    }
+    for (const log of effectiveTodayLogs) {
+      if (log.status === 'cancelled') {
+        tags.add(`${log.date}__${log.slotId}`);
+      }
+    }
+    return tags;
+  }, [semesterLogs, effectiveTodayLogs]);
+
+  const reminders = useClassReminders({
+    slots,
+    subjects: effectiveSubjects,
+    settings,
+    workingDays: profile?.workingDays,
+    cancelledTags: cancelledReminderTags,
+    enabled: Boolean(uid && profile?.onboardingCompleted),
+    onInAppReminder: handleInAppReminder,
+    onPushToken: handlePushToken,
+    clock: effectiveClock,
+  });
+
+  // Below-target & Recovery transition alerts (Section 7)
+  const prevMeetsTargetRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!uid || !profile?.onboardingCompleted || !settings.attendanceAlertsEnabled) {
+      prevMeetsTargetRef.current = null;
+      return;
+    }
+
+    const summary = summarizeOverallAttendance({
+      subjects: effectiveSubjects,
+      targetPct: profile.targetPercentage,
+      remainingToday: 0,
+      remainingSemester: 0,
+      remainingYear: 0,
+    });
+
+    if (summary.total === 0) {
+      prevMeetsTargetRef.current = null;
+      return;
+    }
+
+    const prev = prevMeetsTargetRef.current;
+    if (prev !== null && prev !== summary.meetsTarget) {
+      if (!summary.meetsTarget) {
+        void reminders.notifyImmediate(
+          'Attendance Below Target',
+          `Your overall attendance dropped to ${summary.percentage?.toFixed(1)}% (target ${profile.targetPercentage}%). Attend ${summary.classesNeeded} class(es) to recover.`
+        );
+      } else {
+        void reminders.notifyImmediate(
+          'Attendance Recovered!',
+          `Great job! Your attendance is back at ${summary.percentage?.toFixed(1)}%, meeting your ${profile.targetPercentage}% target.`
+        );
+      }
+    }
+    prevMeetsTargetRef.current = summary.meetsTarget;
+  }, [
+    uid,
+    profile?.onboardingCompleted,
+    profile?.targetPercentage,
+    settings.attendanceAlertsEnabled,
+    effectiveSubjects,
+    reminders,
+  ]);
+
+  const handleToggleAttendance: OptimisticToggleHandler = useCallback(
+    async (slot, subjectName, dateKey, action, currentStatus) => {
+      if (!uid) return;
+
+      const nextStatus: AttendanceStatus | null =
+        action === 'toggle'
+          ? currentStatus === 'attended'
+            ? null
+            : 'attended'
+          : action;
+
+      const prevContrib = statusContribution(currentStatus);
+      const nextContrib = statusContribution(nextStatus);
+      const deltaAttended = nextContrib.attended - prevContrib.attended;
+      const deltaTotal = nextContrib.total - prevContrib.total;
+
+      const opId = `op_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const op: OptimisticOp = {
+        opId,
+        logId: `${dateKey}__${slot.id}`,
+        subjectId: slot.subjectId,
+        subjectName,
+        slotId: slot.id,
+        date: dateKey,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        room: slot.room,
+        faculty: slot.faculty,
+        nextStatus,
+        deltaAttended,
+        deltaTotal,
+      };
+
+      setOptimisticOps((prev) => [...prev, op]);
+
+      try {
+        const res = await repo.toggleOrSetAttendance({
+          uid,
+          slot,
+          subjectName,
+          date: dateKey,
+          action,
+        });
+
+        setUndoStack((prev) => [
+          ...prev.slice(-9),
+          { slot, subjectName, dateKey, previousStatus: res.prevStatus },
+        ]);
+      } catch (err) {
+        pushToast(
+          'error',
+          err instanceof Error
+            ? `Could not save attendance: ${err.message}`
+            : 'Could not save attendance. Changes were rolled back.'
+        );
+      } finally {
+        setOptimisticOps((prev) => prev.filter((item) => item.opId !== opId));
+      }
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleUndoLastAttendance = useCallback(async () => {
+    if (!uid || undoStack.length === 0) return;
+    const last = undoStack[undoStack.length - 1];
+    setUndoStack((prev) => prev.slice(0, -1));
+    try {
+      await repo.toggleOrSetAttendance({
+        uid,
+        slot: last.slot,
+        subjectName: last.subjectName,
+        date: last.dateKey,
+        action: last.previousStatus,
+      });
+      pushToast('info', `Undid attendance change for ${last.subjectName}.`);
+    } catch (err) {
+      pushToast(
+        'error',
+        err instanceof Error ? err.message : 'Unable to undo attendance change.'
+      );
+    }
+  }, [uid, undoStack, repo, pushToast]);
+
+  const handleHistoryInlineUpdate = useCallback(
+    async (log: AttendanceRecord, nextStatus: AttendanceStatus | null) => {
+      if (!uid) return;
+      try {
+        await repo.toggleOrSetAttendance({
+          uid,
+          slot: {
+            id: log.slotId,
+            subjectId: log.subjectId,
+            startTime: log.startTime,
+            endTime: log.endTime,
+            room: log.room,
+            faculty: log.faculty,
+          },
+          subjectName: log.subjectName,
+          date: log.date,
+          action: nextStatus,
+        });
+        pushToast('success', 'Attendance record updated.');
+      } catch (err) {
+        pushToast(
+          'error',
+          err instanceof Error ? err.message : 'Unable to update attendance record.'
+        );
+        throw err;
+      }
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleThemeToggle = useCallback(
+    (nextTheme: ThemeMode) => {
+      setTheme(nextTheme);
+      if (uid && profile?.onboardingCompleted) {
+        void repo.saveUserSettings(uid, { ...settings, theme: nextTheme });
+      }
+    },
+    [setTheme, uid, profile?.onboardingCompleted, repo, settings]
+  );
+
+  const handleCompleteOnboarding = useCallback(
+    async (payload: OnboardingSetupInput) => {
+      await repo.saveOnboardingSetup({
+        ...payload,
+        settings: { ...DEFAULT_USER_SETTINGS, theme },
+      });
+      pushToast('success', 'Welcome to AttendX! Your timetable is ready.');
+    },
+    [repo, theme, pushToast]
+  );
+
+  const handleAddSubject = useCallback(
+    async (input: SubjectInput) => {
+      if (!uid) return undefined;
+      const created = await repo.addSubject(uid, input);
+      pushToast('success', `Added "${input.name}".`);
+      return created;
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleUpdateSubject = useCallback(
+    async (subjectId: string, input: SubjectInput) => {
+      if (!uid) return;
+      await repo.updateSubject(uid, subjectId, input);
+      pushToast('success', `Updated "${input.name}".`);
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleDeleteSubject = useCallback(
+    async (subjectId: string) => {
+      if (!uid) return 0;
+      try {
+        const deletedSlots = await repo.deleteSubject(uid, subjectId);
+        pushToast(
+          'info',
+          deletedSlots > 0
+            ? `Subject deleted along with ${deletedSlots} timetable slot(s).`
+            : 'Subject deleted.'
+        );
+        return deletedSlots;
+      } catch (err) {
+        pushToast(
+          'error',
+          err instanceof Error ? err.message : 'Unable to delete subject.'
+        );
+        throw err;
+      }
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleAddSlot = useCallback(
+    async (input: TimetableSlotInput) => {
+      if (!uid) return;
+      await repo.addTimetableSlot(uid, input);
+      pushToast('success', 'Class slot added.');
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleUpdateSlot = useCallback(
+    async (slotId: string, input: TimetableSlotInput) => {
+      if (!uid) return;
+      await repo.updateTimetableSlot(uid, slotId, input);
+      pushToast('success', 'Class slot updated.');
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleDeleteSlot = useCallback(
+    async (slotId: string) => {
+      if (!uid) return;
+      try {
+        await repo.deleteTimetableSlot(uid, slotId);
+        pushToast('info', 'Class slot removed.');
+      } catch (err) {
+        pushToast(
+          'error',
+          err instanceof Error ? err.message : 'Unable to remove class slot.'
+        );
+        throw err;
+      }
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleUpdateProfile = useCallback(
+    async (input: ProfileUpdateInput) => {
+      if (!uid) return;
+      await repo.updateProfile(uid, input);
+      pushToast('success', 'Profile & target updated.');
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleUpdateAvatarColor = useCallback(
+    async (avatarColor: string) => {
+      if (!uid || !profile) return;
+      await repo.updateProfile(uid, {
+        displayName: profile.displayName,
+        collegeName: profile.collegeName,
+        course: profile.course,
+        branch: profile.branch,
+        semesterLabel: profile.semesterLabel,
+        academicSession: profile.academicSession,
+        collegeCriteriaPercentage: profile.collegeCriteriaPercentage,
+        targetPercentage: profile.targetPercentage,
+        workingDays: profile.workingDays,
+        semesterStartDate: profile.semesterStartDate,
+        semesterEndDate: profile.semesterEndDate,
+        ...(profile.academicYearEndDate
+          ? { academicYearEndDate: profile.academicYearEndDate }
+          : {}),
+        avatarColor,
+        onboardingCompleted: profile.onboardingCompleted,
+      });
+      pushToast('success', 'Avatar updated.');
+    },
+    [uid, profile, repo, pushToast]
+  );
+
+  const handleSaveSettings = useCallback(
+    async (input: UserSettingsInput) => {
+      if (!uid) return;
+      await repo.saveUserSettings(uid, input);
+      pushToast('success', 'Settings saved.');
+    },
+    [uid, repo, pushToast]
+  );
+
+  const handleResetSemester = useCallback(async () => {
+    if (!uid) return { clearedLogs: 0 };
+    try {
+      const result = await repo.resetSemesterData(uid);
+      pushToast('info', `Cleared ${result.clearedLogs} attendance record(s).`);
+      return result;
+    } catch (err) {
+      pushToast(
+        'error',
+        err instanceof Error ? err.message : 'Unable to reset semester attendance.'
+      );
+      throw err;
+    }
+  }, [uid, repo, pushToast]);
+
+  const handleDeleteAccount = useCallback(async () => {
+    if (!uid) return;
+    await repo.deleteAllUserData(uid);
+    await auth.deleteAuthUser();
+  }, [uid, repo, auth]);
+
+  const handleNotifyError = useCallback(
+    (msg: string) => {
+      pushToast('error', msg);
+    },
+    [pushToast]
+  );
+
+  const handleMarkHolidayRange = useCallback(
+    async (fromDate: string, toDate: string): Promise<number> => {
+      if (!uid || !profile) return 0;
+      const workingSet = new Set(profile.workingDays);
+      let cur = parseLocalDateKey(fromDate);
+      const end = parseLocalDateKey(toDate);
+      let updatedCount = 0;
+      let guard = 0;
+
+      while (cur <= end && guard < 62) {
+        if (workingSet.has(cur.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6)) {
+          const dateKey = formatLocalDateKey(cur);
+          const dateLogs = semesterLogs.filter((l) => l.date === dateKey);
+          const items = getTodaySchedule(slots, effectiveSubjects, dateLogs, cur);
+          for (const item of items) {
+            if (item.status === null) {
+              await repo.toggleOrSetAttendance({
+                uid,
+                slot: item.slot,
+                subjectName: item.subject.name,
+                date: dateKey,
+                action: 'cancelled',
+              });
+              updatedCount += 1;
+            }
+          }
+        }
+        cur = addLocalDays(cur, 1);
+        guard += 1;
+      }
+
+      pushToast(
+        'info',
+        updatedCount > 0
+          ? `Marked ${updatedCount} scheduled class(es) as Cancelled/Holiday.`
+          : 'No unlogged classes found in that date range.'
+      );
+      return updatedCount;
+    },
+    [uid, profile, semesterLogs, slots, effectiveSubjects, repo, pushToast]
+  );
+
+  const handleExecuteAiAction = useCallback(
+    async (action: AssistantAction): Promise<string> => {
+      if (!uid) throw new Error('Please sign in first.');
+      if (action.type === 'add_subject') {
+        const created = await repo.addSubject(uid, {
+          name: action.name,
+          code: action.code,
+          color: SUBJECT_COLORS[effectiveSubjects.length % SUBJECT_COLORS.length],
+          initialAttended: 0,
+          initialTotal: 0,
+        });
+        pushToast('success', `Added "${created.name}".`);
+        return `Added **${created.name}** to your subjects.`;
+      }
+
+      for (const item of action.items) {
+        await repo.toggleOrSetAttendance({
+          uid,
+          slot: item.slot,
+          subjectName: item.subjectName,
+          date: action.dateKey,
+          action: action.status,
+        });
+      }
+      const statusLabel =
+        action.status === 'attended'
+          ? 'Present'
+          : action.status === 'absent'
+            ? 'Absent'
+            : 'Cancelled';
+      pushToast('success', `Marked ${action.items.length} class(es) ${statusLabel}.`);
+      return `Done! Marked **${action.items.length}** class(es) on **${action.dateKey}** as **${statusLabel}**.`;
+    },
+    [uid, repo, effectiveSubjects.length, pushToast]
+  );
+
+  if (auth.loading) {
+    return (
+      <div className="relative flex min-h-dvh flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        <AmbientBackdrop variant="app" />
+        <header className="relative z-10 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/82 px-4 py-3.5 backdrop-blur-xl sm:px-6">
+          <div className="mx-auto flex max-w-6xl items-center gap-3">
+            <AttendXLogo size={36} />
+            <div>
+              <span className="font-display text-lg font-extrabold">AttendX</span>
+              <p className="text-xs text-[var(--text-secondary)]">Track. Plan. Stay Safe.</p>
+            </div>
+          </div>
+        </header>
+        <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6">
+          <SkeletonCard variant="hero" />
+          <SkeletonCard variant="schedule" count={3} />
+        </main>
+        <div className="relative z-10">
+          <BrandFooter />
+        </div>
+      </div>
+    );
+  }
+
+  if (!auth.user) {
+    return <AuthScreen auth={auth} isDark={isDark} onToggleTheme={handleThemeToggle} />;
+  }
+
+  const isProfileLoading = Boolean(uid) && (profileLoading || profileLoadedUid !== uid);
+
+  if (isProfileLoading) {
+    return (
+      <AppShell
+        profile={null}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onSignOut={() => void auth.signOut()}
+        authBusy={auth.busy}
+        isDark={isDark}
+        onToggleTheme={handleThemeToggle}
+        reminders={bannerReminders}
+        onDismissReminder={dismissReminder}
+        toasts={toasts}
+        onDismissToast={dismissToast}
+      >
+        <div className="space-y-6">
+          <SkeletonCard variant="hero" />
+          <SkeletonCard variant="schedule" count={3} />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!profile || !profile.onboardingCompleted) {
+    return (
+      <OnboardingWizard
+        uid={auth.user.uid}
+        email={auth.user.email ?? ''}
+        initialDisplayName={auth.user.displayName ?? ''}
+        isDark={isDark}
+        onToggleTheme={handleThemeToggle}
+        onComplete={handleCompleteOnboarding}
+        onSignOut={() => void auth.signOut()}
+        clock={effectiveClock}
+      />
+    );
+  }
+
+  const dataLoading = subjectsLoading || slotsLoading;
+
+  return (
+    <AppShell
+      profile={profile}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      onSignOut={() => void auth.signOut()}
+      authBusy={auth.busy}
+      isDark={isDark}
+      onToggleTheme={handleThemeToggle}
+      reminders={bannerReminders}
+      onDismissReminder={dismissReminder}
+      toasts={toasts}
+      onDismissToast={dismissToast}
+      onOpenAiChat={() => setAiChatOpen(true)}
+      onUpdateAvatarColor={handleUpdateAvatarColor}
+    >
+      <div key={activeTab} className="animate-page-enter">
+        {activeTab === 'home' ? (
+          <DashboardView
+            profile={profile}
+            subjects={effectiveSubjects}
+            slots={slots}
+            semesterLogs={semesterLogs}
+            todayLogs={effectiveTodayLogs}
+            selectedDateLogs={effectiveSelectedDateLogs}
+            selectedDateKey={selectedDateKey}
+            onSelectDateKey={setSelectedDateKey}
+            onToggleAttendance={handleToggleAttendance}
+            onUndoLastAttendance={handleUndoLastAttendance}
+            canUndo={undoStack.length > 0}
+            onOpenTimetable={() => setActiveTab('timetable')}
+            onOpenAnalytics={() => setActiveTab('analytics')}
+            onOpenBunkCalc={() => setActiveTab('bunk')}
+            onOpenHistory={() => setHistoryOpen(true)}
+            onUpdateSubject={handleUpdateSubject}
+            isDateSynced={isNetworkSynced}
+            loading={dataLoading}
+            clock={effectiveClock}
+          />
+        ) : null}
+
+        {activeTab === 'timetable' ? (
+          <Suspense
+            fallback={
+              <div className="space-y-6">
+                <SkeletonCard variant="subject" count={3} />
+                <SkeletonCard variant="schedule" count={4} />
+              </div>
+            }
+          >
+            <TimetableView
+              profile={profile}
+              subjects={effectiveSubjects}
+              slots={slots}
+              loading={dataLoading}
+              onAddSubject={handleAddSubject}
+              onUpdateSubject={handleUpdateSubject}
+              onDeleteSubject={handleDeleteSubject}
+              onAddSlot={handleAddSlot}
+              onUpdateSlot={handleUpdateSlot}
+              onDeleteSlot={handleDeleteSlot}
+              onMarkHolidayRange={handleMarkHolidayRange}
+              clock={effectiveClock}
+            />
+          </Suspense>
+        ) : null}
+
+        {activeTab === 'bunk' ? (
+          <Suspense fallback={<SkeletonCard variant="bunk" />}>
+            <BunkCalculatorCard
+              profile={profile}
+              subjects={effectiveSubjects}
+              slots={slots}
+              todayLogs={effectiveTodayLogs}
+              onUpdateSubject={handleUpdateSubject}
+              clock={effectiveClock}
+            />
+          </Suspense>
+        ) : null}
+
+        {activeTab === 'analytics' ? (
+          <Suspense fallback={<SkeletonCard variant="analytics" />}>
+            <AnalyticsView
+              profile={profile}
+              subjects={effectiveSubjects}
+              slots={slots}
+              semesterLogs={semesterLogs}
+              todayLogs={effectiveTodayLogs}
+              onOpenHistory={() => setHistoryOpen(true)}
+              onUpdateSubject={handleUpdateSubject}
+              clock={effectiveClock}
+            />
+          </Suspense>
+        ) : null}
+
+        {activeTab === 'settings' ? (
+          <Suspense fallback={<SkeletonCard variant="subject" count={3} />}>
+            <SettingsView
+              profile={profile}
+              isAdmin={Boolean(auth.isAdmin || profile.role === 'admin')}
+              settings={settings}
+              theme={theme}
+              onChangeTheme={handleThemeToggle}
+              permissionState={reminders.permissionState}
+              scheduledCount={reminders.scheduledCount}
+              nextReminder={reminders.nextReminder}
+              isNative={reminders.isNative}
+              onUpdateProfile={handleUpdateProfile}
+              onSaveSettings={handleSaveSettings}
+              onRequestPermission={reminders.requestPermissions}
+              onSendTestNotification={reminders.sendTestNotification}
+              onOpenTimetable={() => setActiveTab('timetable')}
+              onExportData={() => repo.exportAllUserData(uid)}
+              onResetSemester={handleResetSemester}
+              onSendPasswordReset={auth.sendPasswordReset}
+              onChangePassword={auth.changePassword}
+              onDeleteAccount={handleDeleteAccount}
+              onSignOut={() => void auth.signOut()}
+              checkHealth={checkHealth}
+            />
+          </Suspense>
+        ) : null}
+      </div>
+
+      {historyOpen ? (
+        <Suspense fallback={null}>
+          <HistoryView
+            open={historyOpen}
+            onClose={() => setHistoryOpen(false)}
+            uid={uid}
+            subjects={effectiveSubjects}
+            fetchHistoryPage={repo.fetchAttendanceHistoryPage}
+            onUpdateLogStatus={handleHistoryInlineUpdate}
+            onNotifyError={handleNotifyError}
+          />
+        </Suspense>
+      ) : null}
+
+      {aiChatOpen ? (
+        <Suspense fallback={null}>
+          <AiChatbotModal
+            open={aiChatOpen}
+            onClose={() => setAiChatOpen(false)}
+            uid={uid}
+            fetchDatabase={repo.exportAllUserData}
+            fallbackData={{
+              profile,
+              subjects: effectiveSubjects,
+              slots,
+              logs: semesterLogs,
+            }}
+            onExecuteAction={handleExecuteAiAction}
+            clock={effectiveClock}
+          />
+        </Suspense>
+      ) : null}
+    </AppShell>
+  );
+}
+
+export default App;

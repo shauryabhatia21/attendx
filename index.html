@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F7F3EB" id="attendx-theme-color" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="AttendX" />
+    <meta
+      name="description"
+      content="AttendX — Track. Plan. Stay Safe. Smart college attendance management, safe-bunk calculator, analytics, and automated class reminders. Designed & Created by Shaurya Bhatia."
+    />
+    <link rel="icon" type="image/svg+xml" href="/assets/attendx-emblem.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>AttendX — Track. Plan. Stay Safe.</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('attendx_theme') || 'light';
+          var isDark =
+            pref === 'dark' ||
+            (pref === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          if (isDark) {
+            root.classList.add('dark');
+            root.style.colorScheme = 'dark';
+            var metaDark = document.getElementById('attendx-theme-color');
+            if (metaDark) metaDark.setAttribute('content', '#101113');
+          } else {
+            root.classList.remove('dark');
+            root.style.colorScheme = 'light';
+            var metaLight = document.getElementById('attendx-theme-color');
+            if (metaLight) metaLight.setAttribute('content', '#F7F3EB');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

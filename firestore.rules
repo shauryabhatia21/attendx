@@ -1,0 +1,426 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (AttendX)
+// ===============================================================
+//
+// Collection: users/{userId}/profile/default
+//   - uid: string (required, immutable, == userId)
+//   - role: 'student' | 'admin' (required, student on self-create, immutable for non-admin)
+//   - displayName: string (required, 1..80)
+//   - email: string (required, 0..160)
+//   - collegeName: string (required, 1..120)
+//   - course: string (required, 1..100)
+//   - branch: string (required, 1..100)
+//   - semesterLabel: string (required, 1..40)
+//   - academicSession: string (required, 1..30)
+//   - collegeCriteriaPercentage: number (optional, 0..100)
+//   - targetPercentage: number (required, 0..100, >= collegeCriteriaPercentage if set)
+//   - workingDays: list<int> (required, 1..7 items, each int 0..6)
+//   - semesterStartDate: string (required, YYYY-MM-DD)
+//   - semesterEndDate: string (required, YYYY-MM-DD, >= semesterStartDate)
+//   - academicYearEndDate: string (optional, YYYY-MM-DD, >= semesterStartDate)
+//   - avatarColor: string (optional, #RRGGBB)
+//   - onboardingCompleted: bool (required)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required, == request.time)
+//
+// Collection: users/{userId}/subjects/{subjectId}
+//   - name: string (required, 1..80)
+//   - code: string (required, 0..24)
+//   - color: string (required, #RRGGBB)
+//   - faculty: string (optional, 0..80)
+//   - initialAttended: int (required, 0..10000)
+//   - initialTotal: int (required, initialAttended..10000)
+//   - loggedAttended: int (required, >= 0)
+//   - loggedTotal: int (required, >= loggedAttended)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required, == request.time)
+//
+// Collection: users/{userId}/timetable/{scheduleId}
+//   - subjectId: string (required, 1..80)
+//   - dayOfWeek: int (required, 0..6)
+//   - startTime: string (required, HH:mm)
+//   - endTime: string (required, HH:mm, > startTime)
+//   - room: string (optional, 0..40)
+//   - faculty: string (optional, 0..80)
+//   - active: bool (required)
+//
+// Collection: users/{userId}/attendance/{attendanceId}
+//   - subjectId: string (required, 1..80)
+//   - subjectName: string (required, 1..80)
+//   - slotId: string (required, 1..80)
+//   - date: string (required, YYYY-MM-DD)
+//   - startTime: string (required, HH:mm)
+//   - endTime: string (required, HH:mm, > startTime)
+//   - room: string (optional, 0..40)
+//   - faculty: string (optional, 0..80)
+//   - status: 'attended' | 'absent' | 'cancelled' (required)
+//   - updatedAt: timestamp (required, == request.time)
+//
+// Collection: users/{userId}/settings/default
+//   - theme: 'light' | 'dark' | 'system' (required)
+//   - enabled: bool (required)
+//   - leadMinutes: int (required, 1..60)
+//   - classRemindersEnabled: bool (required)
+//   - attendanceAlertsEnabled: bool (required)
+//   - dailySummaryEnabled: bool (required)
+//   - dailySummaryTime: string (required, HH:mm)
+//   - weeklyReportEnabled: bool (required)
+//   - webEnabled: bool (required)
+//   - mobileLocalEnabled: bool (required)
+//   - pushEnabled: bool (required)
+//   - fcmToken: string | null (optional, 0..512)
+//   - updatedAt: timestamp (required, == request.time)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.role == 'admin';
+    }
+
+    function isOwnerOrAdmin(userId) {
+      return isOwner(userId) || isAdmin();
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidHHmm(val) {
+      return val is string && val.matches('^([01]\\d|2[0-3]):([0-5]\\d)$');
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidWorkingDays(days) {
+      return days is list
+        && days.size() >= 1
+        && days.size() <= 7
+        && days[0] is int && days[0] >= 0 && days[0] <= 6
+        && (days.size() < 2 || (days[1] is int && days[1] >= 0 && days[1] <= 6))
+        && (days.size() < 3 || (days[2] is int && days[2] >= 0 && days[2] <= 6))
+        && (days.size() < 4 || (days[3] is int && days[3] >= 0 && days[3] <= 6))
+        && (days.size() < 5 || (days[4] is int && days[4] >= 0 && days[4] <= 6))
+        && (days.size() < 6 || (days[5] is int && days[5] >= 0 && days[5] <= 6))
+        && (days.size() < 7 || (days[6] is int && days[6] >= 0 && days[6] <= 6));
+    }
+
+    function isValidProfile(userId, data) {
+      return data.keys().hasAll([
+          'uid',
+          'role',
+          'displayName',
+          'email',
+          'collegeName',
+          'course',
+          'branch',
+          'semesterLabel',
+          'academicSession',
+          'targetPercentage',
+          'workingDays',
+          'semesterStartDate',
+          'semesterEndDate',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'role',
+          'displayName',
+          'email',
+          'collegeName',
+          'course',
+          'branch',
+          'semesterLabel',
+          'academicSession',
+          'collegeCriteriaPercentage',
+          'targetPercentage',
+          'workingDays',
+          'semesterStartDate',
+          'semesterEndDate',
+          'academicYearEndDate',
+          'avatarColor',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && data.role in ['student', 'admin']
+        && isNonEmptyString(data.displayName, 80)
+        && data.email is string && data.email.size() <= 160
+        && isNonEmptyString(data.collegeName, 120)
+        && isNonEmptyString(data.course, 100)
+        && isNonEmptyString(data.branch, 100)
+        && isNonEmptyString(data.semesterLabel, 40)
+        && isNonEmptyString(data.academicSession, 30)
+        && (data.targetPercentage is int || data.targetPercentage is float)
+        && data.targetPercentage >= 0
+        && data.targetPercentage <= 100
+        && (!('collegeCriteriaPercentage' in data)
+          || ((data.collegeCriteriaPercentage is int || data.collegeCriteriaPercentage is float)
+            && data.collegeCriteriaPercentage >= 0
+            && data.collegeCriteriaPercentage <= 100
+            && data.targetPercentage >= data.collegeCriteriaPercentage))
+        && isValidWorkingDays(data.workingDays)
+        && isValidDateKey(data.semesterStartDate)
+        && isValidDateKey(data.semesterEndDate)
+        && data.semesterStartDate <= data.semesterEndDate
+        && (!('academicYearEndDate' in data)
+          || (isValidDateKey(data.academicYearEndDate)
+            && data.academicYearEndDate >= data.semesterStartDate))
+        && (!('avatarColor' in data) || isValidHexColor(data.avatarColor))
+        && data.onboardingCompleted is bool;
+    }
+
+    function isValidSubject(data) {
+      return data.keys().hasAll([
+          'name',
+          'code',
+          'color',
+          'initialAttended',
+          'initialTotal',
+          'loggedAttended',
+          'loggedTotal',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'code',
+          'color',
+          'faculty',
+          'initialAttended',
+          'initialTotal',
+          'loggedAttended',
+          'loggedTotal',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isNonEmptyString(data.name, 80)
+        && data.code is string && data.code.size() <= 24
+        && isValidHexColor(data.color)
+        && isOptionalString(data, 'faculty', 80)
+        && data.initialAttended is int
+        && data.initialAttended >= 0
+        && data.initialAttended <= 10000
+        && data.initialTotal is int
+        && data.initialTotal >= data.initialAttended
+        && data.initialTotal <= 10000
+        && data.loggedAttended is int
+        && data.loggedAttended >= 0
+        && data.loggedTotal is int
+        && data.loggedTotal >= data.loggedAttended;
+    }
+
+    function isValidTimetableSlot(data) {
+      return data.keys().hasAll([
+          'subjectId',
+          'dayOfWeek',
+          'startTime',
+          'endTime',
+          'active'
+        ])
+        && data.keys().hasOnly([
+          'subjectId',
+          'dayOfWeek',
+          'startTime',
+          'endTime',
+          'room',
+          'faculty',
+          'active'
+        ])
+        && isNonEmptyString(data.subjectId, 80)
+        && data.dayOfWeek is int
+        && data.dayOfWeek >= 0
+        && data.dayOfWeek <= 6
+        && isValidHHmm(data.startTime)
+        && isValidHHmm(data.endTime)
+        && data.startTime < data.endTime
+        && isOptionalString(data, 'room', 40)
+        && isOptionalString(data, 'faculty', 80)
+        && data.active is bool;
+    }
+
+    function isValidAttendanceRecord(data) {
+      return data.keys().hasAll([
+          'subjectId',
+          'subjectName',
+          'slotId',
+          'date',
+          'startTime',
+          'endTime',
+          'status',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'subjectId',
+          'subjectName',
+          'slotId',
+          'date',
+          'startTime',
+          'endTime',
+          'room',
+          'faculty',
+          'status',
+          'updatedAt'
+        ])
+        && isNonEmptyString(data.subjectId, 80)
+        && isNonEmptyString(data.subjectName, 80)
+        && isNonEmptyString(data.slotId, 80)
+        && isValidDateKey(data.date)
+        && isValidHHmm(data.startTime)
+        && isValidHHmm(data.endTime)
+        && data.startTime < data.endTime
+        && isOptionalString(data, 'room', 40)
+        && isOptionalString(data, 'faculty', 80)
+        && data.status in ['attended', 'absent', 'cancelled']
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'theme',
+          'enabled',
+          'leadMinutes',
+          'classRemindersEnabled',
+          'attendanceAlertsEnabled',
+          'dailySummaryEnabled',
+          'dailySummaryTime',
+          'weeklyReportEnabled',
+          'webEnabled',
+          'mobileLocalEnabled',
+          'pushEnabled',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'theme',
+          'enabled',
+          'leadMinutes',
+          'classRemindersEnabled',
+          'attendanceAlertsEnabled',
+          'dailySummaryEnabled',
+          'dailySummaryTime',
+          'weeklyReportEnabled',
+          'webEnabled',
+          'mobileLocalEnabled',
+          'pushEnabled',
+          'fcmToken',
+          'updatedAt'
+        ])
+        && data.theme in ['light', 'dark', 'system']
+        && data.enabled is bool
+        && data.leadMinutes is int
+        && data.leadMinutes >= 1
+        && data.leadMinutes <= 60
+        && data.classRemindersEnabled is bool
+        && data.attendanceAlertsEnabled is bool
+        && data.dailySummaryEnabled is bool
+        && isValidHHmm(data.dailySummaryTime)
+        && data.weeklyReportEnabled is bool
+        && data.webEnabled is bool
+        && data.mobileLocalEnabled is bool
+        && data.pushEnabled is bool
+        && (!('fcmToken' in data)
+          || data.fcmToken == null
+          || (data.fcmToken is string && data.fcmToken.size() <= 512))
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      // Root document reserved for server metadata; subcollections hold student records
+      allow read, write: if false;
+
+      match /profile/{profileId} {
+        allow read: if isOwnerOrAdmin(userId) && profileId == 'default';
+
+        allow create: if isOwner(userId)
+          && profileId == 'default'
+          && request.resource.data.role == 'student'
+          && isValidProfile(userId, request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if profileId == 'default'
+          && ((isOwner(userId) && request.resource.data.role == resource.data.role)
+            || isAdmin())
+          && isValidProfile(userId, request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isOwnerOrAdmin(userId) && profileId == 'default';
+      }
+
+      match /subjects/{subjectId} {
+        allow read: if isOwnerOrAdmin(userId);
+
+        allow create: if isOwnerOrAdmin(userId)
+          && isValidSubject(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isOwnerOrAdmin(userId)
+          && isValidSubject(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isOwnerOrAdmin(userId);
+      }
+
+      match /timetable/{scheduleId} {
+        allow read: if isOwnerOrAdmin(userId);
+
+        allow create, update: if isOwnerOrAdmin(userId)
+          && isValidTimetableSlot(request.resource.data);
+
+        allow delete: if isOwnerOrAdmin(userId);
+      }
+
+      match /attendance/{attendanceId} {
+        allow read: if isOwnerOrAdmin(userId);
+
+        allow create, update: if isOwnerOrAdmin(userId)
+          && isValidAttendanceRecord(request.resource.data);
+
+        allow delete: if isOwnerOrAdmin(userId);
+      }
+
+      match /settings/{settingsId} {
+        allow read: if isOwnerOrAdmin(userId) && settingsId == 'default';
+
+        allow create, update: if isOwnerOrAdmin(userId)
+          && settingsId == 'default'
+          && isValidSettings(request.resource.data);
+
+        allow delete: if isOwnerOrAdmin(userId) && settingsId == 'default';
+      }
+    }
+  }
+}
