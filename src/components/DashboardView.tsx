@@ -44,7 +44,7 @@ import type {
 import { EmptyState } from './EmptyState';
 import { SkeletonCard } from './SkeletonCard';
 import { SubjectDetailsModal } from './SubjectDetailsModal';
-import type { OptimisticToggleHandler } from './uiTypes';
+import { getAttendanceBarFill, type OptimisticToggleHandler } from './uiTypes';
 
 interface DashboardViewProps {
   profile: StudentProfile;
@@ -467,11 +467,11 @@ export function DashboardView({
               )}
             </div>
 
-            {/* Futuristic Dual-Ring HUD Progress Dial */}
+            {/* Dual-Ring Attendance Progress Dial */}
             <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
               <div
                 aria-hidden="true"
-                className="animate-dial-halo absolute -inset-1 rounded-full blur-md"
+                className="absolute -inset-1 rounded-full opacity-75 blur-md"
                 style={{
                   background:
                     overall.total === 0 || overall.meetsTarget
@@ -493,10 +493,9 @@ export function DashboardView({
                   r={47}
                   fill="none"
                   stroke="var(--accent-gold)"
-                  strokeOpacity="0.34"
+                  strokeOpacity="0.24"
                   strokeWidth="1.1"
                   strokeDasharray="2 5"
-                  className="animate-hud-tick"
                 />
                 <circle
                   cx="50"
@@ -1300,17 +1299,10 @@ export function DashboardView({
 
                   <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                     <div
-                      className={`h-full rounded-full transition-all duration-700 ease-out ${
-                        barPct > 0 ? 'attendx-energy-bar' : ''
-                      }`}
+                      className="h-full rounded-full transition-all duration-500 ease-out"
                       style={{
                         width: `${barPct}%`,
-                        background:
-                          item.total === 0
-                            ? 'var(--border-strong)'
-                            : item.meetsTarget
-                              ? 'linear-gradient(90deg, var(--accent-deep) 0%, var(--primary) 70%, var(--accent-rose) 100%)'
-                              : 'var(--status-warn)',
+                        background: getAttendanceBarFill(item.total > 0, item.percentage, targetPct),
                       }}
                     />
                   </div>

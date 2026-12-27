@@ -237,3 +237,28 @@ export const DAY_OPTIONS: ReadonlyArray<{ value: DayOfWeek; label: string; short
 ];
 
 export const ATTENDANCE_TARGET_PRESETS = [65, 70, 75, 80, 85] as const;
+
+/**
+ * Semantic progress bar fill aligned across Dashboard & Analytics charts:
+ * empty -> neutral track, meets target -> emerald safe, slightly below -> amber,
+ * more than 10% below target -> crimson alert.
+ */
+export function getAttendanceBarFill(
+  hasConducted: boolean,
+  pct: number | null,
+  targetPct: number,
+  gradientAngle: '90deg' | '180deg' = '90deg'
+): string {
+  if (!hasConducted || pct === null) return 'var(--border-strong)';
+  if (pct >= targetPct) {
+    return gradientAngle === '180deg'
+      ? 'linear-gradient(180deg, #10b981 0%, var(--status-safe) 100%)'
+      : 'linear-gradient(90deg, var(--status-safe) 0%, #10b981 100%)';
+  }
+  if (pct < targetPct - 10) {
+    return gradientAngle === '180deg'
+      ? 'linear-gradient(180deg, var(--accent-rose) 0%, var(--primary) 100%)'
+      : 'linear-gradient(90deg, var(--accent-deep) 0%, var(--primary) 100%)';
+  }
+  return 'var(--status-warn)';
+}

@@ -254,7 +254,7 @@ export function AppShell({
       {/* Main Content Area (no z-index trap so z-50 modals cleanly cover fixed navbars) */}
       <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
         {/* Top Bar (Desktop header & Mobile greeting bar) */}
-        <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/82 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-xl">
           <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-4.5 lg:px-8">
             {/* Mobile Title (Avoid clipping user name on narrow phones) */}
             <div className="flex min-w-0 items-center gap-2 sm:gap-2.5 lg:hidden">
@@ -604,7 +604,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/94 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/96 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden"
       >
         {MOBILE_NAV.map((item) => {
           const Icon = item.mobileIcon;

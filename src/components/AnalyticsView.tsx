@@ -13,6 +13,7 @@ import type {
 import { BunkCalculatorCard } from './BunkCalculatorCard';
 import { EmptyState } from './EmptyState';
 import { SubjectDetailsModal } from './SubjectDetailsModal';
+import { getAttendanceBarFill } from './uiTypes';
 
 interface AnalyticsViewProps {
   profile: StudentProfile;
@@ -172,7 +173,6 @@ export function AnalyticsView({
                 {analytics.weeklyTrend.map((wk, idx) => {
                   const pct = wk.percentage ?? 0;
                   const heightPx = Math.max(8, Math.round((pct / 100) * 120));
-                  const safe = pct >= profile.targetPercentage;
                   return (
                     <div key={wk.key} className="flex flex-col items-center justify-end gap-1.5">
                       <span className="tabular-nums text-[10px] font-bold text-[var(--text-secondary)]">
@@ -184,12 +184,12 @@ export function AnalyticsView({
                           style={{
                             ['--stagger' as string]: idx,
                             height: `${wk.conducted === 0 ? 4 : heightPx}px`,
-                            background:
-                              wk.conducted === 0
-                                ? 'var(--border-strong)'
-                                : safe
-                                  ? 'linear-gradient(180deg, var(--accent-rose) 0%, var(--primary) 100%)'
-                                  : 'var(--accent-gold)',
+                            background: getAttendanceBarFill(
+                              wk.conducted > 0,
+                              wk.percentage,
+                              profile.targetPercentage,
+                              '180deg'
+                            ),
                           }}
                         />
                       </div>
@@ -225,10 +225,9 @@ export function AnalyticsView({
                       r={46}
                       fill="none"
                       stroke="var(--accent-gold)"
-                      strokeOpacity="0.28"
+                      strokeOpacity="0.22"
                       strokeWidth="1"
                       strokeDasharray="2 5"
-                      className="animate-hud-tick"
                     />
                     <circle
                       cx="50"
@@ -249,7 +248,6 @@ export function AnalyticsView({
                           strokeWidth="12"
                           strokeDasharray={`${attendedArc} ${donutCirc}`}
                           strokeDashoffset={0}
-                          className="animate-donut-draw"
                           style={{ transition: 'stroke-dasharray 700ms cubic-bezier(0.22, 1, 0.36, 1)' }}
                         />
                         <circle
@@ -385,6 +383,7 @@ export function AnalyticsView({
                     ) : null}
 
                     <polyline
+                      pathLength={100}
                       fill="none"
                       stroke="url(#attendx-trend-grad)"
                       strokeWidth="3"
@@ -401,17 +400,17 @@ export function AnalyticsView({
                           : 20 + (idx / (trendPoints.length - 1)) * 280;
                       const y =
                         110 - (Math.min(100, Math.max(0, pt.percentage)) / 100) * 100;
+                      const isLatest = idx === trendPoints.length - 1;
                       return (
                         <circle
                           key={pt.dateKey}
                           cx={x}
                           cy={y}
-                          r="3.5"
+                          r={isLatest ? '4' : '3'}
                           fill="var(--bg-surface)"
                           stroke="var(--primary)"
                           strokeWidth="2"
-                          className="animate-dot-beacon"
-                          style={{ animationDelay: `${idx * 160}ms` }}
+                          className={isLatest ? 'animate-dot-beacon' : undefined}
                         >
                           <title>{`${pt.label}: ${pt.percentage}% (${pt.attended}/${pt.conducted})`}</title>
                         </circle>
@@ -458,13 +457,14 @@ export function AnalyticsView({
                         </div>
                         <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                           <div
-                            className={`h-full rounded-full transition-all duration-700 ${
-                              pct > 0 ? 'attendx-energy-bar' : ''
-                            }`}
+                            className="h-full rounded-full transition-all duration-500 ease-out"
                             style={{
                               width: `${Math.min(100, Math.max(0, pct))}%`,
-                              background:
-                                'linear-gradient(90deg, var(--accent-deep) 0%, var(--primary) 65%, var(--accent-rose) 100%)',
+                              background: getAttendanceBarFill(
+                                m.conducted > 0,
+                                m.percentage,
+                                profile.targetPercentage
+                              ),
                             }}
                           />
                         </div>
@@ -511,14 +511,14 @@ export function AnalyticsView({
                       </div>
                       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
                         <div
-                          className={`h-full rounded-full transition-all duration-700 ease-out ${
-                            pct > 0 ? 'attendx-energy-bar' : ''
-                          }`}
+                          className="h-full rounded-full transition-all duration-500 ease-out"
                           style={{
                             width: `${Math.min(100, Math.max(0, pct))}%`,
-                            background: item.meetsTarget
-                              ? 'linear-gradient(90deg, var(--accent-deep) 0%, var(--primary) 70%, var(--accent-rose) 100%)'
-                              : 'var(--accent-gold)',
+                            background: getAttendanceBarFill(
+                              item.total > 0,
+                              item.percentage,
+                              profile.targetPercentage
+                            ),
                           }}
                         />
                       </div>

@@ -35,21 +35,21 @@
 
   --status-safe: #15803d;
   --status-safe-soft: rgba(21, 128, 61, 0.11);
-  --status-warn: #c2781a;
-  --status-warn-soft: rgba(194, 120, 26, 0.12);
+  --status-warn: #b45309;
+  --status-warn-soft: rgba(180, 83, 9, 0.12);
   --status-risk: #d7193f;
   --status-risk-soft: rgba(215, 25, 63, 0.11);
 
   --chart-absent: #8b857c;
   --ring-track: rgba(23, 23, 23, 0.08);
-  --grid-dot: rgba(184, 115, 36, 0.11);
-  --ambient-aura-1: rgba(215, 25, 63, 0.11);
-  --ambient-aura-2: rgba(184, 115, 36, 0.13);
-  --ambient-aura-3: rgba(244, 63, 94, 0.065);
+  --grid-dot: rgba(184, 115, 36, 0.085);
+  --ambient-aura-1: rgba(215, 25, 63, 0.075);
+  --ambient-aura-2: rgba(184, 115, 36, 0.085);
+  --ambient-aura-3: rgba(244, 63, 94, 0.045);
 
-  --border-subtle: rgba(23, 23, 23, 0.08);
-  --border-strong: rgba(23, 23, 23, 0.16);
-  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --border-subtle: rgba(23, 23, 23, 0.085);
+  --border-strong: rgba(23, 23, 23, 0.17);
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.94);
 
   --font-display:
     'AttendXHelveticaNeue', 'Helvetica Neue', Helvetica, 'Inter', -apple-system, BlinkMacSystemFont,
@@ -63,8 +63,9 @@
   --radius-lg: 1.375rem;
   --radius-xl: 1.75rem;
 
-  --shadow-card: 0 1px 3px rgba(23, 23, 23, 0.04), 0 12px 28px -16px rgba(23, 23, 23, 0.09);
-  --shadow-elevated: 0 6px 16px -6px rgba(23, 23, 23, 0.08), 0 22px 44px -18px rgba(23, 23, 23, 0.15);
+  --shadow-card: 0 1px 2px rgba(44, 34, 24, 0.04), 0 10px 26px -14px rgba(44, 34, 24, 0.08);
+  --shadow-elevated:
+    0 6px 16px -6px rgba(44, 34, 24, 0.07), 0 20px 40px -18px rgba(44, 34, 24, 0.13);
 
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 170ms;
@@ -103,27 +104,27 @@
   --accent-gold-border: rgba(229, 180, 102, 0.3);
   --accent-gold-glow: rgba(229, 180, 102, 0.26);
 
-  --text-primary: #f5f5f5;
-  --text-secondary: #a0a0a4;
+  --text-primary: #f5f5f7;
+  --text-secondary: #abafb7;
   --text-on-primary: #ffffff;
 
   --status-safe: #34d399;
   --status-safe-soft: rgba(52, 211, 153, 0.14);
-  --status-warn: #eab308;
-  --status-warn-soft: rgba(234, 179, 8, 0.14);
+  --status-warn: #f59e0b;
+  --status-warn-soft: rgba(245, 158, 11, 0.14);
   --status-risk: #ff4d6d;
   --status-risk-soft: rgba(255, 77, 109, 0.16);
 
   --chart-absent: #4b505e;
   --ring-track: rgba(255, 255, 255, 0.1);
-  --grid-dot: rgba(229, 180, 102, 0.075);
-  --ambient-aura-1: rgba(229, 29, 69, 0.18);
-  --ambient-aura-2: rgba(229, 180, 102, 0.11);
-  --ambient-aura-3: rgba(179, 19, 58, 0.09);
+  --grid-dot: rgba(229, 180, 102, 0.065);
+  --ambient-aura-1: rgba(229, 29, 69, 0.13);
+  --ambient-aura-2: rgba(229, 180, 102, 0.08);
+  --ambient-aura-3: rgba(179, 19, 58, 0.07);
 
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 
   --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.34), 0 16px 36px -18px rgba(0, 0, 0, 0.62);
   --shadow-elevated: 0 10px 26px -8px rgba(0, 0, 0, 0.5), 0 24px 52px -18px rgba(0, 0, 0, 0.72);

@@ -172,18 +172,8 @@
       background-color var(--dur-med) var(--ease-spring);
   }
 
-  .attendx-card-hover {
-    will-change: transform;
-  }
-
-  .attendx-card-hover:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--surface-highlight), var(--shadow-elevated);
-    border-color: var(--border-strong);
-  }
-
   .attendx-card-hover:active {
-    transform: translateY(-1px) scale(0.992);
+    transform: scale(0.99);
   }
 
   .attendx-pill-cta {
@@ -214,26 +204,15 @@
     pointer-events: none;
   }
 
-  .attendx-pill-cta:hover {
-    filter: brightness(1.04);
-    transform: translateY(-1px);
-    box-shadow: 0 12px 26px -10px var(--primary-glow);
-  }
-
-  .attendx-pill-cta:hover::after {
-    transform: translateX(130%);
-  }
-
   .attendx-pill-cta:active {
     transform: scale(0.965);
   }
 
-  /* Satin Wine Burgundy -> Crimson CTA for AI Concierge */
+  /* Satin Wine Burgundy -> Crimson CTA for Floating AI Companion */
   .attendx-ai-cta {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(135deg, var(--accent-deep) 0%, var(--primary) 55%, var(--accent-rose) 100%);
-    background-size: 180% 180%;
+    background: linear-gradient(135deg, var(--accent-deep) 0%, var(--primary) 62%, var(--accent-rose) 100%);
     color: var(--text-on-primary);
     border-radius: 9999px;
     box-shadow:
@@ -243,7 +222,6 @@
       transform var(--dur-fast) var(--ease-spring),
       filter var(--dur-fast) var(--ease-spring),
       box-shadow var(--dur-med) var(--ease-spring);
-    animation: ctaAurora 6s ease infinite;
   }
 
   .attendx-ai-cta::after {
@@ -253,63 +231,36 @@
     background: linear-gradient(
       115deg,
       transparent 22%,
-      rgba(255, 255, 255, 0.26) 50%,
+      rgba(255, 255, 255, 0.24) 50%,
       transparent 78%
     );
-    transform: translateX(-140%);
-    animation: pillFlareSweep 5.5s var(--ease-spring) infinite;
+    transform: translateX(-130%);
+    transition: transform 650ms var(--ease-spring);
     pointer-events: none;
-  }
-
-  .attendx-ai-cta:hover {
-    filter: brightness(1.06);
-    transform: translateY(-2px);
-    box-shadow:
-      0 14px 30px -8px var(--primary-glow),
-      0 0 18px -4px var(--accent-gold-glow);
   }
 
   .attendx-ai-cta:active {
     transform: scale(0.96);
   }
 
-  /* Theme-Adaptive Futuristic Download Pill with Orbiting Crimson-Gold Rim */
+  /* Calm Theme-Adaptive Download Pill with Static Crimson-Gold Gradient Hairline */
   .attendx-download-pill {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
     border-radius: 9999px;
-    padding: 1.35px;
-    box-shadow:
-      0 4px 16px -6px var(--primary-glow),
-      0 0 12px -4px var(--accent-gold-glow);
+    padding: 1.25px;
+    background: linear-gradient(
+      125deg,
+      var(--primary-border) 0%,
+      var(--accent-gold-border) 50%,
+      var(--primary-border) 100%
+    );
+    box-shadow: 0 3px 12px -6px var(--primary-glow);
     transition:
       transform var(--dur-fast) var(--ease-spring),
       box-shadow var(--dur-med) var(--ease-spring);
-  }
-
-  .attendx-download-pill::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 240%;
-    aspect-ratio: 1 / 1;
-    transform: translate(-50%, -50%) rotate(0deg);
-    background: conic-gradient(
-      from 0deg,
-      var(--primary-soft) 0deg,
-      var(--primary) 72deg,
-      var(--accent-gold) 132deg,
-      var(--accent-rose) 192deg,
-      var(--primary-soft) 258deg,
-      var(--accent-gold-border) 315deg,
-      var(--primary-soft) 360deg
-    );
-    animation: rimOrbit 4.2s linear infinite;
-    pointer-events: none;
   }
 
   .attendx-download-inner {
@@ -323,7 +274,7 @@
     background: linear-gradient(
       135deg,
       var(--bg-surface) 0%,
-      var(--bg-banner-tint) 60%,
+      var(--bg-banner-tint) 65%,
       var(--bg-gold-tint) 100%
     );
     box-shadow: var(--surface-highlight);
@@ -337,105 +288,41 @@
     background: linear-gradient(
       115deg,
       transparent 20%,
-      rgba(255, 255, 255, 0.36) 50%,
+      rgba(255, 255, 255, 0.34) 50%,
       transparent 80%
     );
-    transform: translateX(-140%);
-    animation: pillFlareSweep 4.8s var(--ease-spring) infinite;
+    transform: translateX(-135%);
+    transition: transform 620ms var(--ease-spring);
     pointer-events: none;
-  }
-
-  .attendx-download-pill:hover {
-    transform: translateY(-1.5px);
-    box-shadow:
-      0 10px 26px -5px var(--primary-glow),
-      0 0 20px -4px var(--accent-gold-glow);
-  }
-
-  .attendx-download-pill:hover .attendx-download-inner {
-    background: linear-gradient(
-      135deg,
-      var(--accent-deep) 0%,
-      var(--primary) 62%,
-      var(--accent-rose) 100%
-    );
   }
 
   .attendx-download-pill:active {
     transform: scale(0.955);
   }
 
-  /* Futuristic Crimson + Champagne Gold Holo Rim Trace for Hero & Key Cards */
+  /* Subtle Crimson-Gold Architectural Rim Highlight (calm, zero infinite border crawl) */
   .attendx-holo-card {
-    position: relative;
+    border-color: var(--primary-border);
+    box-shadow:
+      var(--surface-highlight),
+      var(--shadow-card),
+      0 0 0 1px rgba(184, 115, 36, 0.08);
   }
 
-  .attendx-holo-card::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1.25px;
-    background: linear-gradient(
-      118deg,
-      transparent 14%,
-      var(--primary-border) 36%,
-      var(--accent-gold-border) 50%,
-      var(--primary-border) 64%,
-      transparent 86%
-    );
-    background-size: 260% 260%;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    mask-composite: exclude;
-    pointer-events: none;
-    animation: holoBorderGlide 7.5s linear infinite;
-  }
-
-  /* Luminous Progress Energy Charge Overlay */
-  .attendx-energy-bar {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .attendx-energy-bar::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.42) 50%,
-      transparent 100%
-    );
-    transform: translateX(-100%);
-    animation: progressEnergyFlow 2.6s var(--ease-spring) infinite;
-    pointer-events: none;
-  }
-
-  /* Holographic Metallic Text Gradient for Brand Headlines */
+  /* Editorial Crimson-to-Bronze Accent Headline Gradient */
   .attendx-text-holo {
     background: linear-gradient(
-      105deg,
+      115deg,
       var(--primary) 0%,
-      var(--accent-rose) 32%,
-      var(--accent-gold) 54%,
-      var(--primary) 78%,
-      var(--accent-deep) 100%
+      var(--accent-rose) 58%,
+      var(--accent-gold) 100%
     );
-    background-size: 220% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: crimsonGoldShimmer 6.5s linear infinite;
   }
 
-  /* Futuristic Emblem Sheen */
+  /* Emblem micro-interaction */
   .attendx-emblem-holo {
     position: relative;
     display: inline-flex;
@@ -444,24 +331,62 @@
     transition: transform var(--dur-fast) var(--ease-spring);
   }
 
-  .attendx-emblem-holo:hover {
-    transform: scale(1.07) rotate(-2deg);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    .attendx-card-hover {
+      will-change: transform;
+    }
 
-  /* Subtle Telemetry Horizon Filament */
-  .attendx-holo-beam {
-    height: 1.5px;
-    width: 100%;
-    background: linear-gradient(
-      90deg,
-      transparent 2%,
-      var(--primary-soft) 22%,
-      var(--primary-border) 42%,
-      var(--accent-gold-border) 58%,
-      var(--accent-gold-soft) 78%,
-      transparent 98%
-    );
-    box-shadow: 0 0 18px 2px var(--primary-soft);
+    .attendx-card-hover:hover {
+      transform: translateY(-2.5px);
+      box-shadow: var(--surface-highlight), var(--shadow-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .attendx-pill-cta:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 26px -10px var(--primary-glow);
+    }
+
+    .attendx-pill-cta:hover::after {
+      transform: translateX(130%);
+    }
+
+    .attendx-ai-cta:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow:
+        0 14px 30px -8px var(--primary-glow),
+        0 0 18px -4px var(--accent-gold-glow);
+    }
+
+    .attendx-ai-cta:hover::after {
+      transform: translateX(130%);
+    }
+
+    .attendx-download-pill:hover {
+      transform: translateY(-1.5px);
+      box-shadow:
+        0 8px 22px -6px var(--primary-glow),
+        0 0 14px -4px var(--accent-gold-glow);
+    }
+
+    .attendx-download-pill:hover .attendx-download-inner {
+      background: linear-gradient(
+        135deg,
+        var(--accent-deep) 0%,
+        var(--primary) 62%,
+        var(--accent-rose) 100%
+      );
+    }
+
+    .attendx-download-pill:hover .attendx-download-inner::after {
+      transform: translateX(135%);
+    }
+
+    .attendx-emblem-holo:hover {
+      transform: scale(1.06) rotate(-2deg);
+    }
   }
 
   /* Delicate warm-blush editorial sheen for primary summary hero cards */
@@ -562,20 +487,20 @@
 @keyframes pageEnter {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.992);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 @keyframes checkPop {
   0% {
-    transform: scale(0.91);
+    transform: scale(0.92);
   }
-  50% {
-    transform: scale(1.06);
+  55% {
+    transform: scale(1.05);
   }
   100% {
     transform: scale(1);
@@ -584,11 +509,11 @@
 
 @keyframes metricBump {
   0% {
-    transform: translateY(3px) scale(0.97);
-    opacity: 0.72;
+    transform: translateY(2px) scale(0.98);
+    opacity: 0.78;
   }
-  55% {
-    transform: translateY(-2px) scale(1.03);
+  60% {
+    transform: translateY(-1px) scale(1.02);
     opacity: 1;
   }
   100% {
@@ -600,11 +525,22 @@
 @keyframes modalIn {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.975);
+    transform: translateY(14px) scale(0.98);
   }
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheetInMobile {
+  from {
+    opacity: 0.6;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -626,18 +562,6 @@
   }
 }
 
-@keyframes ambientDrift {
-  0%,
-  100% {
-    transform: translate3d(0px, 0px, 0px) scale(1);
-    opacity: 0.85;
-  }
-  50% {
-    transform: translate3d(18px, -16px, 0px) scale(1.06);
-    opacity: 1;
-  }
-}
-
 @keyframes floatCard {
   0%,
   100% {
@@ -645,23 +569,6 @@
   }
   50% {
     transform: translate3d(0px, -10px, 0px);
-  }
-}
-
-@keyframes scanBeam {
-  0% {
-    transform: translateY(-10%);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.5;
-  }
-  80% {
-    opacity: 0.5;
-  }
-  100% {
-    transform: translateY(110%);
-    opacity: 0;
   }
 }
 
@@ -679,7 +586,7 @@
 
 @keyframes lineDraw {
   from {
-    stroke-dashoffset: 1000;
+    stroke-dashoffset: 100;
   }
   to {
     stroke-dashoffset: 0;
@@ -688,8 +595,8 @@
 
 @keyframes barRise {
   from {
-    transform: scaleY(0.15);
-    opacity: 0.4;
+    transform: scaleY(0.18);
+    opacity: 0.35;
   }
   to {
     transform: scaleY(1);
@@ -697,116 +604,14 @@
   }
 }
 
-@keyframes barRiseElastic {
-  0% {
-    transform: scaleY(0.08);
-    opacity: 0.25;
-  }
-  65% {
-    transform: scaleY(1.06);
-    opacity: 1;
-  }
-  100% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-}
-
-@keyframes holoBorderGlide {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 260% 50%;
-  }
-}
-
-@keyframes progressEnergyFlow {
-  0% {
-    transform: translateX(-110%);
-  }
-  65%,
-  100% {
-    transform: translateX(130%);
-  }
-}
-
-@keyframes crimsonGoldShimmer {
-  0% {
-    background-position: 0% center;
-  }
-  100% {
-    background-position: 220% center;
-  }
-}
-
-@keyframes ctaAurora {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-@keyframes rimOrbit {
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-@keyframes pillFlareSweep {
-  0%,
-  55% {
-    transform: translateX(-140%);
-  }
-  78%,
-  100% {
-    transform: translateX(140%);
-  }
-}
-
-@keyframes dashStream {
-  to {
-    stroke-dashoffset: -120;
-  }
-}
-
-@keyframes hudTickSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes haloBreath {
-  0%,
-  100% {
-    transform: scale(0.95);
-    opacity: 0.32;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 0.62;
-  }
-}
-
-@keyframes cyberRowIn {
+@keyframes listRowIn {
   from {
     opacity: 0;
-    transform: translateX(-12px) scale(0.985);
-    filter: blur(3px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateX(0) scale(1);
-    filter: blur(0);
+    transform: translateY(0);
   }
 }
 
@@ -830,26 +635,6 @@
   }
   50% {
     transform: scale(1.38);
-    opacity: 1;
-  }
-}
-
-@keyframes gridDrift {
-  0% {
-    background-position: 0px 0px;
-  }
-  100% {
-    background-position: 26px 26px;
-  }
-}
-
-@keyframes navPillPop {
-  0% {
-    transform: scaleX(0.45);
-    opacity: 0.4;
-  }
-  100% {
-    transform: scaleX(1);
     opacity: 1;
   }
 }
@@ -899,23 +684,6 @@
   }
 }
 
-@keyframes hudScanSweep {
-  0% {
-    transform: translateY(-12vh);
-    opacity: 0;
-  }
-  18% {
-    opacity: 0.48;
-  }
-  82% {
-    opacity: 0.35;
-  }
-  100% {
-    transform: translateY(105vh);
-    opacity: 0;
-  }
-}
-
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
@@ -938,11 +706,21 @@
 }
 
 .animate-page-enter {
-  animation: pageEnter 360ms var(--ease-spring) backwards;
+  animation: pageEnter 220ms var(--ease-spring) backwards;
 }
 
 .animate-modal-in {
-  animation: modalIn 320ms var(--ease-spring) both;
+  animation: modalIn 260ms var(--ease-spring) both;
+}
+
+.animate-sheet-in {
+  animation: sheetInMobile 260ms var(--ease-spring) both;
+}
+
+@media (min-width: 640px) {
+  .animate-sheet-in {
+    animation: modalIn 260ms var(--ease-spring) both;
+  }
 }
 
 .animate-backdrop-fade {
@@ -975,30 +753,8 @@
   animation: orbitReverse 72s linear infinite;
 }
 
-.animate-dash-stream {
-  animation: dashStream 12s linear infinite;
-}
-
-.animate-hud-tick {
-  transform-box: view-box;
-  transform-origin: center;
-  animation: hudTickSpin 28s linear infinite;
-}
-
-.animate-dial-halo {
-  animation: haloBreath 4.2s ease-in-out infinite;
-}
-
-.animate-ambient-drift {
-  animation: ambientDrift 16s ease-in-out infinite;
-}
-
 .animate-float-slow {
   animation: floatCard 7.5s ease-in-out infinite;
-}
-
-.animate-scan-beam {
-  animation: hudScanSweep 14s linear infinite;
 }
 
 .animate-live-ping {
@@ -1006,37 +762,29 @@
 }
 
 .animate-line-draw {
-  stroke-dasharray: 1000;
-  animation: lineDraw 1.05s var(--ease-spring) both;
-}
-
-.animate-donut-draw {
-  animation: lineDraw 850ms var(--ease-spring) both;
+  stroke-dasharray: 100;
+  animation: lineDraw 900ms var(--ease-spring) both;
 }
 
 .animate-bar-rise {
   transform-origin: bottom;
-  animation: barRiseElastic 620ms var(--ease-spring) both;
-  animation-delay: calc(var(--stagger, 0) * 55ms);
+  animation: barRise 460ms var(--ease-spring) both;
+  animation-delay: calc(var(--stagger, 0) * 40ms);
 }
 
 .animate-row-reveal {
-  animation: cyberRowIn 380ms var(--ease-spring) both;
-  animation-delay: calc(var(--stagger, 0) * 45ms);
+  animation: listRowIn 220ms var(--ease-spring) both;
+  animation-delay: calc(var(--stagger, 0) * 30ms);
 }
 
 .animate-dot-beacon {
   transform-box: fill-box;
   transform-origin: center;
-  animation: dotBeacon 2.6s ease-in-out infinite;
-}
-
-.animate-nav-pill {
-  animation: navPillPop 260ms var(--ease-spring) both;
+  animation: dotBeacon 2.8s ease-in-out infinite;
 }
 
 .animate-icon-spring {
-  animation: iconSpring 320ms var(--ease-spring) both;
+  animation: iconSpring 300ms var(--ease-spring) both;
 }
 
 .animate-sparkle-twinkle {
@@ -1044,16 +792,15 @@
 }
 
 .animate-ai-core {
-  animation: aiCorePulse 3.4s ease-in-out infinite;
+  animation: aiCorePulse 3.8s ease-in-out infinite;
 }
 
-/* Soft Warm Micro-Dot Lattice matching AttendX Cream & Obsidian */
+/* Soft Warm Micro-Dot Lattice matching AttendX Cream & Obsidian (static for 60fps mobile scroll) */
 .attendx-grid-pattern {
   background-image: radial-gradient(var(--grid-dot) 1.15px, transparent 1.15px);
   background-size: 26px 26px;
   mask-image: radial-gradient(ellipse 90% 80% at 50% 30%, #000 35%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 30%, #000 35%, transparent 100%);
-  animation: gridDrift 28s linear infinite;
 }
 
 /* Custom Range Slider matching AttendX Crimson design */

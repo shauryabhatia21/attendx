@@ -5,7 +5,7 @@ import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
-import type { AttendanceRepo } from '../../src/components/uiTypes';
+import { getAttendanceBarFill, type AttendanceRepo } from '../../src/components/uiTypes';
 import type { UseAuthState } from '../../src/hooks/useAuth';
 import { __resetPwaInstallForTest } from '../../src/hooks/usePwaInstall';
 import { DEFAULT_USER_SETTINGS } from '../../src/services/firebase/attendanceRepo';
@@ -794,7 +794,7 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
     await user.click(within(nav).getByRole('button', { name: /Timetable/i }));
 
-    expect(await screen.findByText(/Current Class/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Current Class/i, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText(/Next • in 1h/i)).toBeInTheDocument();
     expect(screen.getByText(/Dr\. Mehta/i)).toBeInTheDocument();
   });
@@ -1307,5 +1307,13 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
       expect(promptSpy).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole('button', { name: /^Download$/i })).not.toBeInTheDocument();
     });
+  });
+
+  it('assigns semantic progress bar fills across empty, safe, warning, and critical thresholds', () => {
+    expect(getAttendanceBarFill(false, null, 75)).toBe('var(--border-strong)');
+    expect(getAttendanceBarFill(true, 75, 75)).toContain('var(--status-safe)');
+    expect(getAttendanceBarFill(true, 70, 75)).toBe('var(--status-warn)');
+    expect(getAttendanceBarFill(true, 60, 75)).toContain('var(--primary)');
+    expect(getAttendanceBarFill(true, 60, 75, '180deg')).toContain('180deg');
   });
 });

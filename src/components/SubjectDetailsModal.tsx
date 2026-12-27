@@ -113,7 +113,7 @@ export function SubjectDetailsModal({
           <div className="relative h-24 w-24 shrink-0">
             <div
               aria-hidden="true"
-              className="animate-dial-halo absolute inset-0 rounded-full blur-md"
+              className="absolute inset-0 rounded-full opacity-75 blur-md"
               style={{
                 background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)',
               }}
@@ -125,10 +125,9 @@ export function SubjectDetailsModal({
                 r={46}
                 fill="none"
                 stroke="var(--accent-gold)"
-                strokeOpacity="0.34"
+                strokeOpacity="0.24"
                 strokeWidth="1.2"
                 strokeDasharray="2 5"
-                className="animate-hud-tick"
               />
               <circle
                 cx="50"

@@ -169,7 +169,7 @@ export function HistoryView({
       aria-label="Attendance History"
       className="animate-backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
-      <div className="attendx-card animate-modal-in flex h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:h-[82dvh] sm:rounded-3xl">
+      <div className="attendx-card animate-sheet-in flex h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:h-[82dvh] sm:rounded-3xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
