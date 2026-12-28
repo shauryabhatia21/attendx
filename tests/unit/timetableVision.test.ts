@@ -177,6 +177,55 @@ describe('extractTimetableFromImage', () => {
       expect(res.message).toContain('Text Import');
     }
   });
+
+  it('falls back to /api/ai/scan-timetable when client Firebase AI fails and fetchFn is provided', async () => {
+    const jpg = new File([new Uint8Array([255, 216, 255])], 'schedule.jpg', {
+      type: 'image/jpg',
+    });
+
+    const mockFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          model: 'gemini-2.5-flash',
+          rawJsonText: JSON.stringify({
+            subjects: [{ name: 'Computer Networks', code: 'CS305' }],
+            slots: [
+              {
+                subjectName: 'Computer Networks',
+                code: 'CS305',
+                dayOfWeek: 4,
+                startTime: '14:00',
+                endTime: '15:00',
+                room: 'A-202',
+              },
+            ],
+          }),
+        }),
+        { status: 200 }
+      )
+    );
+
+    const res = await extractTimetableFromImage(jpg, {
+      runVision: async () => {
+        throw Object.assign(new Error('Firebase AI API not enabled'), {
+          code: 'ai/api-not-enabled',
+        });
+      },
+      fetchFn: mockFetch as unknown as typeof fetch,
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.slots[0]).toMatchObject({
+      subjectName: 'Computer Networks',
+      dayOfWeek: 4,
+      startTime: '14:00',
+      endTime: '15:00',
+      room: 'A-202',
+    });
+  });
 });
 
 describe('encodeTimetableShareCode', () => {

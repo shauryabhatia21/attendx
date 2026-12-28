@@ -121,6 +121,9 @@ export function AppShell({
   const activeTabTitle =
     visibleDesktopNav.find((item) => item.id === activeTab)?.label ??
     (adminConsoleOnly ? 'Backend' : 'Dashboard');
+  const mobileHeaderTitle =
+    activeTab === 'home' && profile ? `Hi, ${firstName}` : activeTabTitle;
+  const isLongMobileTitle = mobileHeaderTitle.length > 11;
 
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [avatarStyleOverride, setAvatarStyleOverride] = useState<{
@@ -278,12 +281,18 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col pb-28 lg:pb-0">
         {/* Top Bar (Desktop header & Mobile greeting bar) */}
         <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-xl">
-          <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-1.5 px-3 py-2.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-4.5 lg:px-8">
-            {/* Mobile Title (Single-line compact greeting without wrapping or ellipsis truncation) */}
-            <div className="flex min-w-0 items-center gap-2 lg:hidden">
-              <AttendXLogo size={28} className="shrink-0 sm:h-[34px] sm:w-[34px]" />
-              <h1 className="font-display whitespace-nowrap text-[14.5px] leading-tight font-extrabold tracking-tight text-[var(--text-primary)] min-[400px]:text-[17px] sm:text-[19px]">
-                {activeTab === 'home' && profile ? `Hi, ${firstName}` : activeTabTitle}
+          <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-1.5 px-2.5 py-2.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-4.5 lg:px-8">
+            {/* Mobile Title (Prominent greeting sized cleanly to fit single line without clipping) */}
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5 lg:hidden">
+              <AttendXLogo size={26} className="shrink-0 sm:h-[34px] sm:w-[34px]" />
+              <h1
+                className={`font-display whitespace-nowrap leading-tight font-extrabold tracking-tight text-[var(--text-primary)] ${
+                  isLongMobileTitle
+                    ? 'text-[15px] min-[360px]:text-[16px] min-[390px]:text-[17.5px] sm:text-[20px]'
+                    : 'text-[16.5px] min-[355px]:text-[18px] min-[390px]:text-[19.5px] sm:text-[21px]'
+                }`}
+              >
+                {mobileHeaderTitle}
               </h1>
             </div>
 
@@ -305,7 +314,7 @@ export function AppShell({
 
             {/* Right Controls: Download + Theme Toggle Pill + Profile Avatar */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
-              {!adminConsoleOnly ? <InstallAppButton compactOnMobile /> : null}
+              {!adminConsoleOnly ? <InstallAppButton /> : null}
 
               <div
                 role="group"
@@ -317,7 +326,7 @@ export function AppShell({
                   onClick={() => onToggleTheme('light')}
                   aria-label="Switch to Light theme"
                   aria-pressed={!isDark}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${!isDark
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${!isDark
                     ? 'bg-[var(--primary)] text-white shadow-xs'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
@@ -330,7 +339,7 @@ export function AppShell({
                   onClick={() => onToggleTheme('dark')}
                   aria-label="Switch to Dark theme"
                   aria-pressed={isDark}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${isDark
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${isDark
                     ? 'bg-[var(--primary)] text-white shadow-xs'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
@@ -367,7 +376,7 @@ export function AppShell({
                     <ProfileAvatarBadge
                       color={activeAvatarColor}
                       styleId={activeAvatarStyle}
-                      className="h-8 w-8 sm:h-9 sm:w-9"
+                      className="h-[26px] w-[26px] sm:h-9 sm:w-9"
                     />
                     <span className="hidden text-xs font-semibold text-[var(--text-primary)] sm:inline">
                       {firstName}

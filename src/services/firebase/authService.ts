@@ -47,6 +47,12 @@ export function mapAuthErrorMessage(error: unknown): string {
         return 'Please sign out and sign back in recently before changing sensitive account settings.';
       case 'auth/too-many-requests':
         return 'Too many attempts. Please wait a moment and try again.';
+      case 'auth/operation-not-allowed':
+        return 'Google sign-in is disabled in Firebase Console. Enable Google under Authentication -> Sign-in method.';
+      case 'auth/account-exists-with-different-credential':
+        return 'An account with this email already exists using Email & Password. Please sign in with your password instead.';
+      case 'auth/web-storage-unsupported':
+        return 'Browser cookies/storage are disabled, which blocks Google sign-in. Enable storage or sign in with Email & Password.';
       case 'auth/popup-closed-by-user':
         return 'Google sign-in popup was closed before completing.';
       case 'auth/popup-blocked':
@@ -58,6 +64,9 @@ export function mapAuthErrorMessage(error: unknown): string {
           typeof window !== 'undefined' && window.location?.hostname
             ? window.location.hostname
             : 'this domain';
+        if (/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) {
+          return `Google sign-in is blocked on local IP "${host}". Open localhost or https://attendx-beta-rosy.vercel.app/, or add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+        }
         return `Google sign-in requires "${host}" to be listed in Firebase Console -> Authentication -> Settings -> Authorized domains.`;
       }
       default:
@@ -153,6 +162,9 @@ export async function signInWithEmail(email: string, password: string): Promise<
   }
 }
 
+const GOOGLE_POPUP_TIMEOUT_MS = 120_000;
+const GOOGLE_REDIRECT_PENDING_KEY = 'attendx_google_redirect_pending_v1';
+
 export class GoogleRedirectStartedError extends Error {
   constructor() {
     super('Redirecting to Google Sign-In...');
@@ -160,26 +172,38 @@ export class GoogleRedirectStartedError extends Error {
   }
 }
 
-function isStandalonePwa(): boolean {
+function setGoogleRedirectPending(pending: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (pending) {
+      window.sessionStorage.setItem(GOOGLE_REDIRECT_PENDING_KEY, String(Date.now()));
+    } else {
+      window.sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in restricted webviews.
+  }
+}
+
+function consumeGoogleRedirectPending(): boolean {
   if (typeof window === 'undefined') return false;
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return (
-    Boolean(nav.standalone) ||
-    Boolean(window.matchMedia?.('(display-mode: standalone)').matches)
-  );
+  try {
+    const raw = window.sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY);
+    window.sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+    if (!raw) return false;
+    const timestamp = Number(raw);
+    return Number.isFinite(timestamp) && Date.now() - timestamp < 5 * 60_000;
+  } catch {
+    return false;
+  }
 }
 
 function shouldFallbackToRedirect(error: unknown): boolean {
-  if (error instanceof TimeoutError) {
-    return true;
-  }
   if (typeof error === 'object' && error !== null && 'code' in error) {
     const code = String((error as { code: unknown }).code);
     return (
       code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment' ||
-      code === 'auth/cancelled-popup-request' ||
-      code === 'auth/internal-error'
+      code === 'auth/operation-not-supported-in-this-environment'
     );
   }
   return false;
@@ -188,6 +212,7 @@ function shouldFallbackToRedirect(error: unknown): boolean {
 export async function consumeGoogleRedirectResult(): Promise<User | null> {
   const auth = getFirebaseAuth();
   if (!auth) return null;
+  const wasPending = consumeGoogleRedirectPending();
   try {
     const result = await withTimeout(
       getRedirectResult(auth),
@@ -198,9 +223,21 @@ export async function consumeGoogleRedirectResult(): Promise<User | null> {
       logger.info('auth.google.redirect_success', { uid: result.user.uid });
       return result.user;
     }
+    if (wasPending && !auth.currentUser) {
+      logger.warn('auth.google.redirect_empty');
+      throw new Error(
+        'Google sign-in redirect did not complete (browser may have blocked cross-site cookies). Please allow pop-ups or sign in with Email & Password.'
+      );
+    }
     return null;
   } catch (error) {
     logger.warn('auth.google.redirect_failed', { error });
+    if (
+      error instanceof Error &&
+      error.message.includes('Google sign-in redirect did not complete')
+    ) {
+      throw error;
+    }
     throw new Error(mapAuthErrorMessage(error));
   }
 }
@@ -210,23 +247,28 @@ export async function signInWithGoogle(): Promise<User> {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
-  if (isStandalonePwa()) {
-    await signInWithRedirect(auth, provider);
-    throw new GoogleRedirectStartedError();
-  }
-
+  // Try popup first across browser and standalone PWA tabs because cross-origin
+  // signInWithRedirect frequently drops sessions under third-party storage partitioning.
   try {
     const credential = await withTimeout(
       signInWithPopup(auth, provider),
-      AUTH_TIMEOUT_MS * 3,
+      GOOGLE_POPUP_TIMEOUT_MS,
       'Google sign-in'
     );
+    setGoogleRedirectPending(false);
     logger.info('auth.google.success', { uid: credential.user.uid });
     return credential.user;
   } catch (error) {
     if (shouldFallbackToRedirect(error)) {
       logger.info('auth.google.redirect_fallback');
-      await signInWithRedirect(auth, provider);
+      setGoogleRedirectPending(true);
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (redirectError) {
+        setGoogleRedirectPending(false);
+        logger.warn('auth.google.redirect_start_failed', { error: redirectError });
+        throw new Error(mapAuthErrorMessage(redirectError));
+      }
       throw new GoogleRedirectStartedError();
     }
     logger.warn('auth.google.failed', { error });

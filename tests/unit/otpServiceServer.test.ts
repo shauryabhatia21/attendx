@@ -23,6 +23,7 @@ import {
 } from '../../api/_lib/firebaseAdminRest';
 import { handlePasswordResetOtpRequest } from '../../api/otp/reset-password';
 import { handleAdminDeleteUserRequest } from '../../api/admin/delete-user';
+import { handleAiScanTimetableRequest } from '../../api/ai/scan-timetable';
 
 function makeMockReq(
   method: string,
@@ -763,5 +764,100 @@ describe('Email OTP server service (Resend + HMAC)', () => {
     expect(deletedPaths.some((p) => p.includes('/accountDirectory/u_victim'))).toBe(true);
     expect(deletedPaths.some((p) => p.includes('/users/u_victim/subjects/sub1'))).toBe(true);
     expect(deletedPaths.some((p) => p.includes('/loginEvents/evt_victim'))).toBe(true);
+  });
+});
+
+describe('AI timetable scan endpoint', () => {
+  it('reports unconfigured GET health and 503 POST error when GEMINI_API_KEY is missing', async () => {
+    const getRes = makeMockRes();
+    await handleAiScanTimetableRequest(makeMockReq('GET'), getRes, {});
+    expect(getRes.statusCode).toBe(200);
+    expect(getRes.jsonBody()).toMatchObject({
+      ok: false,
+      configured: false,
+      hasGeminiKey: false,
+      missing: ['GEMINI_API_KEY'],
+    });
+
+    const postRes = makeMockRes();
+    await handleAiScanTimetableRequest(
+      makeMockReq('POST', {}, { base64Data: 'AAAA', mimeType: 'image/png' }),
+      postRes,
+      {}
+    );
+    expect(postRes.statusCode).toBe(503);
+    expect(postRes.jsonBody()).toMatchObject({
+      ok: false,
+      code: 'AI_PHOTO_NOT_CONFIGURED',
+    });
+  });
+
+  it('falls through 404 models to gemini-2.5-flash and returns extracted JSON', async () => {
+    const requestedModels: string[] = [];
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const match = /\/models\/([^:]+):generateContent/.exec(url);
+      const model = match?.[1] ?? '';
+      requestedModels.push(model);
+
+      if (model !== 'gemini-2.5-flash') {
+        return new Response(
+          JSON.stringify({ error: { message: 'Model not found' } }),
+          { status: 404 }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      subjects: [{ name: 'Operating Systems', code: 'CS301' }],
+                      slots: [
+                        {
+                          subjectName: 'Operating Systems',
+                          code: 'CS301',
+                          dayOfWeek: 2,
+                          startTime: '10:00',
+                          endTime: '11:00',
+                          room: 'C-104',
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    });
+
+    const res = makeMockRes();
+    await handleAiScanTimetableRequest(
+      makeMockReq(
+        'POST',
+        {},
+        { base64Data: 'data:image/jpeg;base64,iVBORw0KGgo=', mimeType: 'image/jpg' }
+      ),
+      res,
+      { GEMINI_API_KEY: 'test-gemini-key' },
+      { fetchFn: mockFetch as unknown as typeof fetch }
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(requestedModels).toEqual([
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash',
+    ]);
+    expect(res.jsonBody()).toMatchObject({
+      ok: true,
+      model: 'gemini-2.5-flash',
+    });
   });
 });

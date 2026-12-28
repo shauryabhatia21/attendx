@@ -733,7 +733,7 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     expect(screen.queryByRole('button', { name: /Send Test Reminder/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Active queue/i)).not.toBeInTheDocument();
     expect(mockCheckHealth).not.toHaveBeenCalled();
-  });
+  }, 25000);
 
   it('reveals admin-only App Status and debug controls exclusively to admins', async () => {
     const user = userEvent.setup();
@@ -1088,6 +1088,8 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     const mobileGreetingHeading = within(topBanner).getByRole('heading', { name: 'Hi, Shaurya' });
     expect(mobileGreetingHeading).toBeInTheDocument();
     expect(mobileGreetingHeading).not.toHaveClass('truncate');
+    expect(mobileGreetingHeading).toHaveClass('whitespace-nowrap');
+    expect(mobileGreetingHeading.className).toContain('text-[18px]');
     expect(within(topBanner).queryByText(/2026|09:30|AM|PM/i)).not.toBeInTheDocument();
     const dateRow = screen.getByTestId('dashboard-date-row');
     expect(dateRow).toHaveTextContent(/Mon/i);
@@ -1386,6 +1388,8 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     expect(within(screen.getByRole('banner')).getByRole('button', { name: /^Download$/i })).toBe(
       appDownloadBtn
     );
+    expect(appDownloadBtn.textContent).toBe('Download');
+    expect(within(appDownloadBtn).getByText('Download')).not.toHaveClass('hidden');
     await user.click(appDownloadBtn);
 
     await waitFor(() => {

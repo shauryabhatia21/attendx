@@ -5,6 +5,7 @@ import { handleAdminDeleteUserRequest } from './api/admin/delete-user.ts';
 import { handleAdminLoginRequest } from './api/admin/login.ts';
 import { handleAdminOverviewRequest } from './api/admin/overview.ts';
 import { handleAdminSessionRequest } from './api/admin/session.ts';
+import { handleAiScanTimetableRequest } from './api/ai/scan-timetable.ts';
 import { handlePasswordResetOtpRequest } from './api/otp/reset-password.ts';
 import { handleOtpSendRequest } from './api/otp/send.ts';
 import { handleOtpVerifyRequest } from './api/otp/verify.ts';
@@ -33,6 +34,9 @@ function attendxLocalApiPlugin(env: Record<string, string>): Plugin {
       });
       server.middlewares.use('/api/admin/delete-user', (req, res) => {
         void handleAdminDeleteUserRequest(req, res, env);
+      });
+      server.middlewares.use('/api/ai/scan-timetable', (req, res) => {
+        void handleAiScanTimetableRequest(req, res, env);
       });
     },
   };

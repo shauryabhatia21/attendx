@@ -169,8 +169,26 @@ function readModelOverride(): string {
 
 function getModelCandidates(): string[] {
   const override = readModelOverride();
-  const base = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  const base = [
+    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+  ];
   return override ? [override, ...base.filter((m) => m !== override)] : base;
+}
+
+function isModelUnavailableError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+  return (
+    msg.includes('not found') ||
+    msg.includes('404') ||
+    msg.includes('unsupported model') ||
+    msg.includes('deprecated') ||
+    msg.includes('shut down') ||
+    msg.includes('no longer available') ||
+    msg.includes('not supported for generatecontent')
+  );
 }
 
 function sanitizeTimeHHMM(raw: string, fallback = ''): string {
@@ -378,17 +396,29 @@ function readRawFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+function normalizeImageMime(file: File): string {
+  const raw = (file.type || '').trim().toLowerCase();
+  if (raw === 'image/jpg') return 'image/jpeg';
+  if (/^image\/(?:jpeg|png|webp|heic|heif)$/.test(raw)) return raw;
+  const name = (file.name || '').toLowerCase();
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.heic')) return 'image/heic';
+  if (name.endsWith('.heif')) return 'image/heif';
+  return 'image/jpeg';
+}
+
 export async function fileToInlineImagePart(file: File): Promise<InlineDataPart> {
   const dataUrl = await readRawFileAsDataUrl(file);
   const commaIdx = dataUrl.indexOf(',');
   const fallbackData = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
-  const fallbackMime = file.type || 'image/jpeg';
+  const fallbackMime = normalizeImageMime(file);
 
   if (
     typeof Image === 'undefined' ||
     typeof document === 'undefined' ||
     (file.size <= 1.8 * 1024 * 1024 &&
-      /^image\/(?:jpeg|jpg|png|webp)$/i.test(fallbackMime))
+      /^image\/(?:jpeg|png|webp)$/i.test(fallbackMime))
   ) {
     return { inlineData: { data: fallbackData, mimeType: fallbackMime } };
   }
@@ -436,13 +466,65 @@ export async function fileToInlineImagePart(file: File): Promise<InlineDataPart>
   }
 }
 
+function stripJsonCodeFences(rawText: string): string {
+  const trimmed = rawText.trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  return fenced ? fenced[1].trim() : trimmed;
+}
+
+async function scanTimetableViaServerApi(
+  imagePart: InlineDataPart,
+  fetchFn: typeof fetch
+): Promise<string> {
+  const response = await fetchFn('/api/ai/scan-timetable', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      base64Data: imagePart.inlineData.data,
+      mimeType: imagePart.inlineData.mimeType,
+    }),
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    ok?: boolean;
+    code?: string;
+    error?: string;
+    rawJsonText?: string;
+    data?: unknown;
+  };
+
+  if (!response.ok || !payload.ok) {
+    const serverMsg =
+      payload.error || `Server photo scan returned HTTP ${response.status}.`;
+    const isSetupMissing =
+      payload.code === 'AI_PHOTO_NOT_CONFIGURED' ||
+      payload.code === 'AI_API_NOT_ENABLED' ||
+      response.status === 503;
+    if (isSetupMissing) {
+      throw Object.assign(new Error(serverMsg), { code: 'ai/api-not-enabled' });
+    }
+    throw new Error(serverMsg);
+  }
+
+  if (typeof payload.rawJsonText === 'string' && payload.rawJsonText.trim()) {
+    return payload.rawJsonText;
+  }
+  return JSON.stringify(payload.data ?? {});
+}
+
 export async function extractTimetableFromImage(
   file: File,
   deps?: {
     runVision?: (imagePart: InlineDataPart) => Promise<string>;
+    fetchFn?: typeof fetch;
   }
 ): Promise<TimetableExtractionOutcome> {
-  if (!file || (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|heic|heif)$/i.test(file.name))) {
+  if (
+    !file ||
+    (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|heic|heif)$/i.test(file.name))
+  ) {
     return {
       ok: false,
       reason: 'invalid_file',
@@ -463,54 +545,55 @@ export async function extractTimetableFromImage(
     let rawJsonText = '';
 
     if (deps?.runVision) {
-      rawJsonText = await deps.runVision(imagePart);
+      try {
+        rawJsonText = await deps.runVision(imagePart);
+      } catch (visionErr) {
+        if (!deps.fetchFn) {
+          throw visionErr;
+        }
+        rawJsonText = await scanTimetableViaServerApi(imagePart, deps.fetchFn);
+      }
     } else {
       const app = getFirebaseApp();
-      if (!app) {
-        return {
-          ok: false,
-          reason: 'not_configured',
-          message: 'Photo scan is unavailable right now. Use Text Import below.',
-        };
-      }
+      let clientErr: unknown = null;
 
-      const ai = getAI(app, { backend: new GoogleAIBackend() });
-      const candidates = getModelCandidates();
-      let lastErr: unknown = null;
+      if (app) {
+        const ai = getAI(app, { backend: new GoogleAIBackend() });
+        const candidates = getModelCandidates();
 
-      for (const modelName of candidates) {
-        try {
-          const model = getGenerativeModel(ai, {
-            model: modelName,
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseSchema: TIMETABLE_RESPONSE_SCHEMA,
-              temperature: 0.1,
-            },
-          });
-          const result = await model.generateContent([TIMETABLE_VISION_PROMPT, imagePart]);
-          rawJsonText = result.response.text();
-          lastErr = null;
-          break;
-        } catch (err) {
-          lastErr = err;
-          const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
-          const isModelNotFound =
-            msg.includes('not found') ||
-            msg.includes('404') ||
-            msg.includes('unsupported model');
-          if (!isModelNotFound) {
-            throw err;
+        for (const modelName of candidates) {
+          try {
+            const model = getGenerativeModel(ai, {
+              model: modelName,
+              generationConfig: {
+                responseMimeType: 'application/json',
+                responseSchema: TIMETABLE_RESPONSE_SCHEMA,
+                temperature: 0.1,
+              },
+            });
+            const result = await model.generateContent([TIMETABLE_VISION_PROMPT, imagePart]);
+            rawJsonText = result.response.text();
+            clientErr = null;
+            break;
+          } catch (err) {
+            clientErr = err;
+            if (!isModelUnavailableError(err)) {
+              break;
+            }
           }
         }
       }
 
-      if (lastErr) {
-        throw lastErr;
+      if (!rawJsonText) {
+        try {
+          rawJsonText = await scanTimetableViaServerApi(imagePart, deps?.fetchFn ?? fetch);
+        } catch (serverErr) {
+          throw serverErr ?? clientErr ?? new Error('Photo scan is unavailable right now.');
+        }
       }
     }
 
-    const parsed = JSON.parse(rawJsonText) as {
+    const parsed = JSON.parse(stripJsonCodeFences(rawJsonText)) as {
       subjects?: Array<{ name?: unknown; code?: unknown; faculty?: unknown }>;
       slots?: Array<{
         subjectName?: unknown;
@@ -541,12 +624,15 @@ export async function extractTimetableFromImage(
 
     if (
       code.includes('api-not-enabled') ||
-      /api-not-enabled|firebase ai|generative language api|permission_denied|403/i.test(msg)
+      /api-not-enabled|firebase ai|generative language api|permission_denied|not configured|ai_photo_not_configured|403/i.test(
+        msg
+      )
     ) {
       return {
         ok: false,
         reason: 'api_not_enabled',
-        message: 'Photo scan is unavailable right now. Please use Text Import right below.',
+        message:
+          'Photo scan needs Firebase AI Logic enabled in Firebase Console (or GEMINI_API_KEY set on server). Please use Text Import right below.',
       };
     }
 

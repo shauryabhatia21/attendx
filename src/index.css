@@ -243,63 +243,6 @@
     transform: scale(0.96);
   }
 
-  /* Calm Theme-Adaptive Download Pill with Static Crimson-Gold Gradient Hairline */
-  .attendx-download-pill {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    padding: 1.25px;
-    background: linear-gradient(
-      125deg,
-      var(--primary-border) 0%,
-      var(--accent-gold-border) 50%,
-      var(--primary-border) 100%
-    );
-    box-shadow: 0 3px 12px -6px var(--primary-glow);
-    transition:
-      transform var(--dur-fast) var(--ease-spring),
-      box-shadow var(--dur-med) var(--ease-spring);
-  }
-
-  .attendx-download-inner {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    border-radius: 9999px;
-    background: linear-gradient(
-      135deg,
-      var(--bg-surface) 0%,
-      var(--bg-banner-tint) 65%,
-      var(--bg-gold-tint) 100%
-    );
-    box-shadow: var(--surface-highlight);
-    transition: background var(--dur-med) var(--ease-spring);
-  }
-
-  .attendx-download-inner::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      115deg,
-      transparent 20%,
-      rgba(255, 255, 255, 0.34) 50%,
-      transparent 80%
-    );
-    transform: translateX(-135%);
-    transition: transform 620ms var(--ease-spring);
-    pointer-events: none;
-  }
-
-  .attendx-download-pill:active {
-    transform: scale(0.955);
-  }
-
   /* Subtle Crimson-Gold Architectural Rim Highlight (calm, zero infinite border crawl) */
   .attendx-holo-card {
     border-color: var(--primary-border);
@@ -362,26 +305,6 @@
 
     .attendx-ai-cta:hover::after {
       transform: translateX(130%);
-    }
-
-    .attendx-download-pill:hover {
-      transform: translateY(-1.5px);
-      box-shadow:
-        0 8px 22px -6px var(--primary-glow),
-        0 0 14px -4px var(--accent-gold-glow);
-    }
-
-    .attendx-download-pill:hover .attendx-download-inner {
-      background: linear-gradient(
-        135deg,
-        var(--accent-deep) 0%,
-        var(--primary) 62%,
-        var(--accent-rose) 100%
-      );
-    }
-
-    .attendx-download-pill:hover .attendx-download-inner::after {
-      transform: translateX(135%);
     }
 
     .attendx-emblem-holo:hover {

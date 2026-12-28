@@ -4,10 +4,6 @@ import { ArrowUpRight, CheckCircle2, Download, Share, X } from 'lucide-react';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { AttendXLogo } from './AttendXLogo';
 
-interface InstallAppButtonProps {
-  compactOnMobile?: boolean;
-}
-
 function getHostedHttpsUrl(): string | null {
   const env = import.meta.env as Record<string, string | boolean | undefined> | undefined;
   const configuredUrl =
@@ -18,7 +14,7 @@ function getHostedHttpsUrl(): string | null {
   return null;
 }
 
-export function InstallAppButton({ compactOnMobile = false }: InstallAppButtonProps) {
+export function InstallAppButton() {
   const { isInstalled, platform, isSecureContext, promptInstall } = usePwaInstall();
   const [actionSheetOpen, setActionSheetOpen] = useState(false);
 
@@ -80,27 +76,14 @@ export function InstallAppButton({ compactOnMobile = false }: InstallAppButtonPr
         onClick={() => void handleDownloadClick()}
         aria-label="Download"
         title="Install AttendX App"
-        className="attendx-download-pill group font-display shrink-0 whitespace-nowrap"
+        className="font-display group inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-2.5 text-[11.5px] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap text-[var(--text-primary)] shadow-xs transition-all duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--primary)] active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-xs"
       >
-        <span
-          className={`attendx-download-inner gap-1.5 text-[11px] font-bold tracking-[-0.01em] sm:text-xs ${compactOnMobile
-            ? 'p-1 min-[390px]:py-1 min-[390px]:pr-2.5 min-[390px]:pl-1 sm:py-1 sm:pr-3.5 sm:pl-1.5'
-            : 'py-1 pr-3 pl-1 sm:py-1.5 sm:pr-4 sm:pl-1.5'
-            }`}
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--primary)] to-[var(--accent-rose)] text-white shadow-xs transition-all duration-200 group-hover:translate-y-[1px] group-hover:bg-none group-hover:bg-white/22 sm:h-6 sm:w-6"
-          >
-            <Download className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-          </span>
-          <span
-            className={`text-[var(--text-primary)] transition-colors group-hover:text-white ${compactOnMobile ? 'hidden min-[390px]:inline' : ''
-              }`}
-          >
-            Download
-          </span>
-        </span>
+        <Download
+          className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-y-0.5 sm:h-4 sm:w-4"
+          strokeWidth={2.2}
+          aria-hidden="true"
+        />
+        <span>Download</span>
       </button>
 
       {actionSheetOpen && typeof document !== 'undefined'

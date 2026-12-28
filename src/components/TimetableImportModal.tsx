@@ -263,16 +263,26 @@ export function TimetableImportModal({
                 <div className="space-y-2">
                   <p className="font-bold text-[var(--primary)]">{errorMsg}</p>
                   {needsAiSetup ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode('text');
-                        if (!scheduleText.trim()) setScheduleText(SAMPLE_SCHEDULE_TEXT);
-                      }}
-                      className="rounded-full bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-bold text-[var(--text-primary)] shadow-xs hover:bg-[var(--bg-subtle)]"
-                    >
-                      Use Text / Share Code Now →
-                    </button>
+                    <div className="space-y-2">
+                      <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                        Admin setup: open{' '}
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          Firebase Console → Build → AI Logic → Enable Gemini Developer API
+                        </span>{' '}
+                        (or add <code className="font-mono">GEMINI_API_KEY</code> in Vercel Env),
+                        or import via text below right away:
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('text');
+                          if (!scheduleText.trim()) setScheduleText(SAMPLE_SCHEDULE_TEXT);
+                        }}
+                        className="rounded-full bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-bold text-[var(--text-primary)] shadow-xs hover:bg-[var(--bg-subtle)]"
+                      >
+                        Use Text / Share Code Now →
+                      </button>
+                    </div>
                   ) : null}
                 </div>
               </div>
