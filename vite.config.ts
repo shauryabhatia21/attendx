@@ -1,9 +1,11 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { handleAdminDeleteUserRequest } from './api/admin/delete-user.ts';
 import { handleAdminLoginRequest } from './api/admin/login.ts';
 import { handleAdminOverviewRequest } from './api/admin/overview.ts';
 import { handleAdminSessionRequest } from './api/admin/session.ts';
+import { handlePasswordResetOtpRequest } from './api/otp/reset-password.ts';
 import { handleOtpSendRequest } from './api/otp/send.ts';
 import { handleOtpVerifyRequest } from './api/otp/verify.ts';
 
@@ -17,6 +19,9 @@ function attendxLocalApiPlugin(env: Record<string, string>): Plugin {
       server.middlewares.use('/api/otp/verify', (req, res) => {
         void handleOtpVerifyRequest(req, res, env);
       });
+      server.middlewares.use('/api/otp/reset-password', (req, res) => {
+        void handlePasswordResetOtpRequest(req, res, env);
+      });
       server.middlewares.use('/api/admin/login', (req, res) => {
         void handleAdminLoginRequest(req, res, env);
       });
@@ -25,6 +30,9 @@ function attendxLocalApiPlugin(env: Record<string, string>): Plugin {
       });
       server.middlewares.use('/api/admin/overview', (req, res) => {
         void handleAdminOverviewRequest(req, res, env);
+      });
+      server.middlewares.use('/api/admin/delete-user', (req, res) => {
+        void handleAdminDeleteUserRequest(req, res, env);
       });
     },
   };

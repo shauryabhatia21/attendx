@@ -1277,9 +1277,13 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     await user.click(within(extraDialog).getByRole('button', { name: /Save Extra Class/i }));
     expect(await screen.findByText('Extra')).toBeInTheDocument();
 
-    // 3. Timetable Share Code, 7-day non-overflowing day tabs, & Planned Holiday range
+    // 3. Timetable Share Code, top-right Scan Photo placement, 7-day non-overflowing day tabs, & Planned Holiday range
     const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
     await user.click(within(nav).getByRole('button', { name: /Timetable/i }));
+
+    const headerRow = await screen.findByTestId('timetable-header-row');
+    expect(within(headerRow).getByRole('heading', { name: /Weekly Timetable/i })).toBeInTheDocument();
+    expect(within(headerRow).getByRole('button', { name: /Scan Photo \(AI\)/i })).toBeInTheDocument();
 
     const dayTabs = await screen.findByTestId('timetable-day-tabs');
     expect(dayTabs).toHaveClass('grid-cols-7');

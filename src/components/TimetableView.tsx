@@ -173,6 +173,32 @@ export function TimetableView({
     [profile.workingDays]
   );
 
+  const sortedSubjects = useMemo(() => {
+    const slotCountById = new Map<string, number>();
+    for (const s of slots) {
+      slotCountById.set(s.subjectId, (slotCountById.get(s.subjectId) ?? 0) + 1);
+    }
+    return [...subjects]
+      .map((subject) => ({
+        subject,
+        slotCount: slotCountById.get(subject.id) ?? 0,
+      }))
+      .sort((a, b) => {
+        if ((a.slotCount > 0) !== (b.slotCount > 0)) {
+          return a.slotCount > 0 ? -1 : 1;
+        }
+        if (b.slotCount !== a.slotCount) {
+          return b.slotCount - a.slotCount;
+        }
+        return a.subject.name.localeCompare(b.subject.name);
+      });
+  }, [subjects, slots]);
+
+  const unscheduledCount = useMemo(
+    () => sortedSubjects.filter((item) => item.slotCount === 0).length,
+    [sortedSubjects]
+  );
+
   const shareCode = useMemo(() => {
     if (subjects.length === 0 || slots.length === 0) return '';
     return encodeTimetableShareCode(subjects, slots, subjects);
@@ -320,16 +346,18 @@ export function TimetableView({
     }
   }
 
-  function openNewSlot(defaultDay: DayOfWeek = selectedDay) {
-    const firstSub = subjects[0];
+  function openNewSlot(defaultDay: DayOfWeek = selectedDay, preselectedSubjectId?: string) {
+    const chosenSub =
+      (preselectedSubjectId ? subjects.find((s) => s.id === preselectedSubjectId) : undefined) ??
+      subjects[0];
     setEditingSlotId(null);
-    setSlotSubjectId(firstSub?.id ?? '');
+    setSlotSubjectId(chosenSub?.id ?? '');
     setSlotDay(defaultDay);
     setSlotDaysMulti([defaultDay]);
     setSlotStart('09:00');
     setSlotEnd('10:00');
     setSlotRoom('');
-    setSlotFaculty(firstSub?.faculty ?? '');
+    setSlotFaculty(chosenSub?.faculty ?? '');
     setSlotActive(true);
     setSlotError(null);
     setSlotModalOpen(true);
@@ -579,78 +607,82 @@ export function TimetableView({
   }
 
   return (
-    <div className="space-y-4 sm:space-y-7">
-      {/* Header Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
-            Weekly Timetable
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Editing future schedules never alters past attendance history.
-          </p>
-        </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="hidden items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 sm:flex">
-            <button
-              type="button"
-              onClick={() => setLayoutMode('day')}
-              aria-label="Day view"
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                layoutMode === 'day'
-                  ? 'bg-[var(--primary)] text-white'
-                  : 'text-[var(--text-secondary)]'
-              }`}
-            >
-              <List className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Day</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setLayoutMode('week')}
-              aria-label="Full week view"
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                layoutMode === 'week'
-                  ? 'bg-[var(--primary)] text-white'
-                  : 'text-[var(--text-secondary)]'
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Week</span>
-            </button>
+    <div className="space-y-4 pb-16 sm:space-y-6 lg:pb-0">
+      {/* Header: Weekly Timetable + top-right Scan Photo (AI), sorted single action bar below */}
+      <div className="space-y-3">
+        <div
+          data-testid="timetable-header-row"
+          className="flex items-start justify-between gap-2.5"
+        >
+          <div className="min-w-0">
+            <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+              Weekly Timetable
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Future schedule edits won&apos;t alter past records.
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setImportModalOpen(true)}
+            className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-gold)] shadow-xs transition hover:opacity-90 sm:min-h-[40px] sm:px-4 sm:text-xs"
+          >
+            <Camera className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+            <span>Scan Photo (AI)</span>
+          </button>
+        </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:contents">
-            <button
-              type="button"
-              onClick={() => setImportModalOpen(true)}
-              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--accent-gold)] transition hover:opacity-90 sm:min-h-[40px] sm:px-4 sm:py-2"
-            >
-              <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Scan Photo (AI)</span>
-            </button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
             <button
               type="button"
               onClick={() => openNewSlot(selectedDay)}
               disabled={subjects.length === 0}
-              className="attendx-pill-cta inline-flex min-h-[38px] items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold whitespace-nowrap disabled:opacity-50 sm:order-last sm:min-h-[40px] sm:px-4 sm:py-2"
+              className="attendx-pill-cta inline-flex min-h-[38px] items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap disabled:opacity-50 sm:min-h-[40px] sm:px-4"
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Add Slot</span>
             </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:contents">
             <button
               type="button"
               onClick={openNewSubject}
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[40px] sm:flex-none sm:gap-1.5 sm:px-4 sm:py-2 sm:text-xs ${
-                slots.length > 0 ? 'flex-1' : 'w-full sm:w-auto'
-              }`}
+              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[40px] sm:px-4"
             >
               <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
               <span>Add Subject</span>
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+            <div className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
+              <button
+                type="button"
+                onClick={() => setLayoutMode('day')}
+                aria-label="Day view"
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold sm:px-3 sm:text-xs ${
+                  layoutMode === 'day'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Day</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayoutMode('week')}
+                aria-label="Full week view"
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold sm:px-3 sm:text-xs ${
+                  layoutMode === 'week'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Week</span>
+              </button>
+            </div>
+
             {onMarkHolidayRange && slots.length > 0 ? (
               <button
                 type="button"
@@ -658,7 +690,7 @@ export function TimetableView({
                   setHolidayError(null);
                   setHolidayModalOpen(true);
                 }}
-                className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[40px] sm:flex-none sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
+                className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[38px] sm:flex-none sm:gap-1.5 sm:px-3.5 sm:text-xs"
               >
                 <Umbrella className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
                 <span>Plan Holiday</span>
@@ -671,7 +703,7 @@ export function TimetableView({
                   setShareCopied(false);
                   setShareModalOpen(true);
                 }}
-                className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[40px] sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
+                className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-bold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[38px] sm:gap-1.5 sm:px-3.5 sm:text-xs"
               >
                 <Share2 className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
                 <span>Share</span>
@@ -824,69 +856,86 @@ export function TimetableView({
         </section>
       )}
 
-      {/* Subjects List Management */}
-      {subjects.length > 0 ? (
+      {/* Subjects List Management (Sorted: scheduled subjects first, quick Schedule for 0-slot subjects) */}
+      {sortedSubjects.length > 0 ? (
         <section aria-label="Manage subjects" className="space-y-3">
-          <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">
-            Subjects ({subjects.length})
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+              Subjects ({sortedSubjects.length})
+            </h3>
+            {unscheduledCount > 0 ? (
+              <span className="rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-gold)]">
+                {unscheduledCount} need{unscheduledCount === 1 ? 's' : ''} class slot
+              </span>
+            ) : null}
+          </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
-            {subjects.map((subject) => {
-              const slotCount = slots.filter((s) => s.subjectId === subject.id).length;
-              return (
-                <div
-                  key={subject.id}
-                  className="attendx-card flex items-center justify-between gap-2.5 p-3.5 sm:gap-3 sm:p-4"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className="h-3 w-3 shrink-0 rounded-full"
-                        style={{ backgroundColor: subject.color }}
-                      />
-                      <h4 className="font-display truncate text-sm font-bold text-[var(--text-primary)]">
-                        {subject.name}
-                      </h4>
-                    </div>
-                    <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">
-                      {[
-                        subject.code,
-                        subject.faculty,
-                        subject.targetPercentage !== undefined
-                          ? `Goal ${subject.targetPercentage}%`
-                          : '',
-                        `${slotCount} slots`,
-                      ]
-                        .filter(Boolean)
-                        .join(' • ')}
-                    </p>
+            {sortedSubjects.map(({ subject, slotCount }) => (
+              <div
+                key={subject.id}
+                className="attendx-card flex items-center justify-between gap-2.5 p-3.5 sm:gap-3 sm:p-4"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: subject.color }}
+                    />
+                    <h4 className="font-display truncate text-sm font-bold text-[var(--text-primary)]">
+                      {subject.name}
+                    </h4>
                   </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditSubject(subject)}
-                      aria-label={`Edit subject ${subject.name}`}
-                      className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                    >
-                      <Edit2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setConfirmDeleteSubject(subject);
-                      }}
-                      aria-label={`Delete subject ${subject.name}`}
-                      className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
+                  <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">
+                    {[
+                      subject.code,
+                      subject.faculty,
+                      subject.targetPercentage !== undefined
+                        ? `Goal ${subject.targetPercentage}%`
+                        : '',
+                      slotCount === 0
+                        ? 'No classes yet'
+                        : `${slotCount} class${slotCount === 1 ? '' : 'es'}/wk`,
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </p>
                 </div>
-              );
-            })}
+
+                <div className="flex shrink-0 items-center gap-1">
+                  {slotCount === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => openNewSlot(selectedDay, subject.id)}
+                      aria-label={`Schedule class for ${subject.name}`}
+                      className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-soft)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white"
+                    >
+                      <Plus className="h-3 w-3" aria-hidden="true" />
+                      <span>Schedule</span>
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => openEditSubject(subject)}
+                    aria-label={`Edit subject ${subject.name}`}
+                    className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                  >
+                    <Edit2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setConfirmDeleteSubject(subject);
+                    }}
+                    aria-label={`Delete subject ${subject.name}`}
+                    className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       ) : null}
