@@ -269,8 +269,8 @@ export function getAttendanceBarFill(
   }
   if (pct < targetPct - 10) {
     return gradientAngle === '180deg'
-      ? 'linear-gradient(180deg, var(--accent-rose) 0%, var(--primary) 100%)'
-      : 'linear-gradient(90deg, var(--accent-deep) 0%, var(--primary) 100%)';
+      ? 'linear-gradient(180deg, var(--status-risk) 0%, #be123c 100%)'
+      : 'linear-gradient(90deg, #be123c 0%, var(--status-risk) 100%)';
   }
   return 'var(--status-warn)';
 }

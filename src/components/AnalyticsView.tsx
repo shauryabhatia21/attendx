@@ -247,7 +247,7 @@ export function AnalyticsView({
                           cy="50"
                           r={donutRadius}
                           fill="none"
-                          stroke="var(--primary)"
+                          stroke="var(--status-risk)"
                           strokeWidth="12"
                           strokeDasharray={`${absentArc} ${donutCirc}`}
                           strokeDashoffset={-attendedArc}
@@ -277,7 +277,7 @@ export function AnalyticsView({
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-[var(--primary)]" />
+                    <span className="h-3 w-3 rounded-full bg-[var(--status-risk)]" />
                     <span className="font-semibold text-[var(--text-primary)]">
                       Absent: <strong className="tabular-nums">{absent}</strong>
                     </span>
@@ -509,7 +509,7 @@ export function AnalyticsView({
                               ? 'text-[var(--text-primary)]'
                               : item.meetsTarget
                                 ? 'text-[var(--status-safe)]'
-                                : 'text-[var(--primary)]'
+                                : 'text-[var(--status-risk)]'
                           }`}
                         >
                           <span className="tabular-nums text-sm">{fmtPct(item.percentage)}</span>
@@ -575,8 +575,8 @@ export function AnalyticsView({
                   </p>
                 </div>
 
-                <div className="rounded-[20px] border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
-                  <p className="text-[11px] font-bold text-[var(--primary)]">
+                <div className="rounded-[20px] border border-[var(--status-risk-border)] bg-[var(--status-risk-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                  <p className="text-[11px] font-bold text-[var(--status-risk)]">
                     Safe Sem Skips
                   </p>
                   <p className="tabular-nums font-display mt-1 text-2xl font-extrabold text-[var(--text-primary)]">

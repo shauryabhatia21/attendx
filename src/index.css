@@ -5,91 +5,25 @@
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 @import '@fontsource/inter/800.css';
+@import '@fontsource/manrope/500.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/manrope/800.css';
 @import 'tailwindcss';
 @import './styles/tokens.css';
-
-/* Helvetica Neue (Linotype proportions) applied globally across AttendX UI */
-@font-face {
-  font-family: 'AttendXHelveticaNeue';
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-  src:
-    local('Helvetica Neue Light'),
-    local('HelveticaNeue-Light'),
-    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueLight.woff') format('woff');
-}
-
-@font-face {
-  font-family: 'AttendXHelveticaNeue';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src:
-    local('Helvetica Neue'),
-    local('HelveticaNeue'),
-    local('Helvetica Neue Roman'),
-    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeue-Roman.woff') format('woff');
-}
-
-@font-face {
-  font-family: 'AttendXHelveticaNeue';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src:
-    local('Helvetica Neue Medium'),
-    local('HelveticaNeue-Medium'),
-    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueMedium.woff') format('woff');
-}
-
-@font-face {
-  font-family: 'AttendXHelveticaNeue';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src:
-    local('Helvetica Neue Medium'),
-    local('HelveticaNeue-Medium'),
-    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueMedium.woff') format('woff');
-}
-
-@font-face {
-  font-family: 'AttendXHelveticaNeue';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src:
-    local('Helvetica Neue Bold'),
-    local('HelveticaNeue-Bold'),
-    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueBold.woff') format('woff');
-}
-
-@font-face {
-  font-family: 'AttendXHelveticaNeue';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src:
-    local('Helvetica Neue Bold'),
-    local('HelveticaNeue-Bold'),
-    url('https://fonts.cdnfonts.com/s/14188/HelveticaNeueBold.woff') format('woff');
-}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display:
-    'AttendXHelveticaNeue', 'Helvetica Neue', Helvetica, 'Inter', -apple-system, BlinkMacSystemFont,
-    Arial, sans-serif;
+    'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
   --font-sans:
-    'AttendXHelveticaNeue', 'Helvetica Neue', Helvetica, 'Inter', -apple-system, BlinkMacSystemFont,
-    Arial, sans-serif;
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
   --color-crimson: #d7193f;
   --color-crimson-dark: #e51d45;
   --color-cream: #f7f3eb;
-  --color-charcoal: #101113;
-  --color-charcoal-card: #18191d;
+  --color-charcoal: #0d0e10;
+  --color-charcoal-card: #17181c;
 }
 
 @layer base {
@@ -97,7 +31,7 @@
     font-family: var(--font-sans);
     font-feature-settings: 'cv02', 'cv03', 'cv04';
     font-optical-sizing: auto;
-    letter-spacing: -0.009em;
+    letter-spacing: -0.004em;
     color: var(--text-primary);
     background-color: var(--bg-canvas);
     -webkit-font-smoothing: antialiased;
@@ -133,17 +67,11 @@
   .font-display {
     font-family: var(--font-display);
     font-feature-settings: normal;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.014em;
   }
 }
 
 @layer components {
-  .tabular-nums {
-    font-family: var(--font-display);
-    font-feature-settings: 'tnum' 1;
-    font-variant-numeric: tabular-nums;
-  }
-
   .attendx-chatbot {
     font-family: var(--font-sans);
     letter-spacing: -0.009em;
@@ -153,7 +81,6 @@
   .attendx-chatbot h2,
   .attendx-chatbot h3,
   .attendx-chatbot .font-display,
-  .attendx-chatbot .tabular-nums,
   .attendx-chatbot input,
   .attendx-chatbot button {
     font-family: var(--font-display);
@@ -179,33 +106,18 @@
   .attendx-pill-cta {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+    background-color: var(--primary);
     color: var(--text-on-primary);
     border-radius: 9999px;
-    box-shadow: 0 6px 18px -8px var(--primary-glow);
+    font-weight: 600;
     transition:
       transform var(--dur-fast) var(--ease-spring),
-      filter var(--dur-fast) var(--ease-spring),
+      background-color var(--dur-fast) var(--ease-spring),
       box-shadow var(--dur-med) var(--ease-spring);
   }
 
-  .attendx-pill-cta::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      110deg,
-      transparent 20%,
-      rgba(255, 255, 255, 0.22) 48%,
-      transparent 76%
-    );
-    transform: translateX(-130%);
-    transition: transform 650ms var(--ease-spring);
-    pointer-events: none;
-  }
-
   .attendx-pill-cta:active {
-    transform: scale(0.965);
+    transform: scale(0.97);
   }
 
   /* Satin Wine Burgundy -> Crimson CTA for Floating AI Companion */
@@ -286,13 +198,9 @@
     }
 
     .attendx-pill-cta:hover {
-      filter: brightness(1.04);
+      background-color: var(--primary-hover);
       transform: translateY(-1px);
-      box-shadow: 0 12px 26px -10px var(--primary-glow);
-    }
-
-    .attendx-pill-cta:hover::after {
-      transform: translateX(130%);
+      box-shadow: 0 8px 20px -10px var(--primary-glow);
     }
 
     .attendx-ai-cta:hover {
@@ -312,13 +220,22 @@
     }
   }
 
-  /* Delicate warm-blush editorial sheen for primary summary hero cards */
+  /* Delicate warm-blush editorial sheen for Light hero; clean matte charcoal in Dark */
   .attendx-hero-surface {
     background-image: linear-gradient(
       152deg,
-      var(--bg-surface) 58%,
+      var(--bg-surface) 62%,
       var(--bg-banner-tint) 100%
     );
+  }
+
+  .dark .attendx-hero-surface {
+    background-image: none;
+  }
+
+  .dark .attendx-holo-card {
+    border-color: var(--border-subtle);
+    box-shadow: var(--shadow-card);
   }
 
   .attendx-input {
@@ -345,13 +262,13 @@
     color: var(--text-secondary);
   }
 
-  /* Toggle Switch (matches crimson capsule switches cleanly with accessible sr-only checkbox) */
+  /* Toggle Switch matching sleek Material 50x30 capsule design */
   .attendx-switch-track {
     position: relative;
     display: inline-flex;
     align-items: center;
-    width: 44px;
-    height: 24px;
+    width: 50px;
+    height: 30px;
     border-radius: 9999px;
     background-color: var(--bg-subtle);
     border: 1px solid var(--border-strong);
@@ -362,27 +279,36 @@
   }
 
   .attendx-switch-thumb {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     border-radius: 9999px;
     background-color: #ffffff;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
-    transform: translateX(2px);
+    transform: translateX(3px);
     transition: transform 240ms var(--ease-spring);
   }
 
   input:checked + .attendx-switch-track {
     background-color: var(--primary);
     border-color: var(--primary);
-    box-shadow: 0 4px 12px -4px var(--primary-glow);
+    box-shadow: 0 2px 10px -4px var(--primary-glow);
   }
 
   input:checked + .attendx-switch-track .attendx-switch-thumb {
-    transform: translateX(22px);
+    transform: translateX(24px);
   }
 
   input:focus-visible + .attendx-switch-track {
     box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+}
+
+@layer utilities {
+  .font-display.tabular-nums,
+  .tabular-nums {
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum' 1, 'cv02', 'cv03', 'cv04';
+    font-variant-numeric: tabular-nums;
   }
 }
 

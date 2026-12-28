@@ -8,12 +8,13 @@ import {
 } from '../_lib/otpService.js';
 
 const DEFAULT_GEMINI_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.5-flash-lite',
   'gemini-2.5-flash',
   'gemini-2.5-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
 ] as const;
 
+const PER_MODEL_TIMEOUT_MS = 14_000;
 const MAX_BASE64_CHARS = 14_000_000;
 const SUPPORTED_IMAGE_MIME_RE = /^image\/(?:jpeg|png|webp|heic|heif)$/i;
 
@@ -105,8 +106,10 @@ function stripMarkdownJsonFences(text: string): string {
   return fenced ? fenced[1].trim() : trimmed;
 }
 
-function isModelUnavailable(status: number, message: string): boolean {
-  if (status === 404) return true;
+function isModelFailoverCandidate(status: number, message: string): boolean {
+  if (status === 404 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504) {
+    return true;
+  }
   const lower = message.toLowerCase();
   return (
     lower.includes('not found') ||
@@ -114,7 +117,10 @@ function isModelUnavailable(status: number, message: string): boolean {
     lower.includes('deprecated') ||
     lower.includes('shut down') ||
     lower.includes('no longer available') ||
-    lower.includes('not supported for generatecontent')
+    lower.includes('not supported for generatecontent') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('temporarily unavailable')
   );
 }
 
@@ -193,40 +199,59 @@ export async function handleAiScanTimetableRequest(
 
     const fetchFn = deps.fetchFn ?? fetch;
     let lastErrorMessage = 'Gemini API request failed.';
+    let sawRateLimit = false;
 
     for (const modelName of models) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         modelName
       )}:generateContent`;
 
-      const response = await fetchFn(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: SERVER_VISION_PROMPT },
-                {
-                  inlineData: {
-                    mimeType,
-                    data: base64Data,
-                  },
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            responseSchema: TIMETABLE_JSON_SCHEMA,
-            temperature: 0.1,
+      const generationConfig: Record<string, unknown> = {
+        responseMimeType: 'application/json',
+        responseSchema: TIMETABLE_JSON_SCHEMA,
+        temperature: 0.1,
+      };
+      if (modelName.startsWith('gemini-2.5-flash')) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
+      const timeoutSignal =
+        typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(PER_MODEL_TIMEOUT_MS)
+          : undefined;
+
+      let response: Response;
+      try {
+        response = await fetchFn(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
           },
-        }),
-      });
+          ...(timeoutSignal ? { signal: timeoutSignal } : {}),
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { text: SERVER_VISION_PROMPT },
+                  {
+                    inlineData: {
+                      mimeType,
+                      data: base64Data,
+                    },
+                  },
+                ],
+              },
+            ],
+            generationConfig,
+          }),
+        });
+      } catch (fetchErr) {
+        lastErrorMessage =
+          fetchErr instanceof Error ? fetchErr.message : 'Model request timed out.';
+        continue;
+      }
 
       const payload = (await response.json().catch(() => ({}))) as {
         error?: { message?: string; status?: string };
@@ -240,17 +265,10 @@ export async function handleAiScanTimetableRequest(
       if (!response.ok) {
         const apiMessage = payload.error?.message || `Gemini returned HTTP ${response.status}.`;
         lastErrorMessage = apiMessage;
-
-        if (isModelUnavailable(response.status, apiMessage)) {
-          continue;
-        }
         if (response.status === 429 || payload.error?.status === 'RESOURCE_EXHAUSTED') {
-          throw new OtpHttpError(
-            429,
-            'AI_RATE_LIMITED',
-            'AI Photo scan quota is temporarily busy. Wait a moment and retry, or use Text Import.'
-          );
+          sawRateLimit = true;
         }
+
         if (
           response.status === 401 ||
           response.status === 403 ||
@@ -261,6 +279,10 @@ export async function handleAiScanTimetableRequest(
             'AI_API_NOT_ENABLED',
             'Generative Language API key or Firebase AI Logic is not enabled yet. Check Google AI Studio / Firebase Console or use Text Import.'
           );
+        }
+
+        if (isModelFailoverCandidate(response.status, apiMessage)) {
+          continue;
         }
         throw new OtpHttpError(502, 'AI_UPSTREAM_ERROR', apiMessage);
       }
@@ -299,10 +321,18 @@ export async function handleAiScanTimetableRequest(
       return;
     }
 
+    if (sawRateLimit) {
+      throw new OtpHttpError(
+        429,
+        'AI_RATE_LIMITED',
+        'AI Photo scan quota is temporarily busy. Wait a moment and retry, or use Text Import.'
+      );
+    }
+
     throw new OtpHttpError(
-      502,
+      503,
       'AI_MODEL_UNAVAILABLE',
-      `No compatible Gemini vision model responded (${lastErrorMessage}). Try setting VITE_FIREBASE_AI_MODEL or using Text Import.`
+      `All Gemini vision models are temporarily busy (${lastErrorMessage}). Retry in a few seconds or use Text Import.`
     );
   } catch (error) {
     handleOtpRouteError(res, error);

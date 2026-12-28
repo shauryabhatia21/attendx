@@ -227,8 +227,8 @@ export function AppShell({
                   type="button"
                   onClick={() => onSelectTab(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`font-display group relative flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm tracking-[-0.01em] transition-all duration-200 ${isActive
-                    ? 'bg-gradient-to-r from-[#D7193F] to-[#E51D45] font-bold text-white shadow-lg shadow-[#D7193F]/30'
+                  className={`group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-all duration-200 ${isActive
+                    ? 'bg-[var(--primary)] font-semibold text-white shadow-sm'
                     : 'font-medium text-neutral-400 hover:bg-white/[0.07] hover:text-white'
                     }`}
                 >

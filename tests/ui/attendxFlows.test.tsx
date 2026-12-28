@@ -1414,7 +1414,7 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     expect(getAttendanceBarFill(false, null, 75)).toBe('var(--border-strong)');
     expect(getAttendanceBarFill(true, 75, 75)).toContain('var(--status-safe)');
     expect(getAttendanceBarFill(true, 70, 75)).toBe('var(--status-warn)');
-    expect(getAttendanceBarFill(true, 60, 75)).toContain('var(--primary)');
+    expect(getAttendanceBarFill(true, 60, 75)).toContain('var(--status-risk)');
     expect(getAttendanceBarFill(true, 60, 75, '180deg')).toContain('180deg');
   });
 

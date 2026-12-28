@@ -792,15 +792,33 @@ describe('AI timetable scan endpoint', () => {
     });
   });
 
-  it('falls through 404 models to gemini-2.5-flash and returns extracted JSON', async () => {
+  it('fails over 503 high demand / 404 models to fast gemini-3.5-flash-lite and disables thinking on 2.5-flash', async () => {
     const requestedModels: string[] = [];
-    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+    let sawThinkingDisabled = false;
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const match = /\/models\/([^:]+):generateContent/.exec(url);
       const model = match?.[1] ?? '';
       requestedModels.push(model);
 
-      if (model !== 'gemini-2.5-flash') {
+      if (model === 'gemini-2.5-flash') {
+        const parsedBody = JSON.parse(String(init?.body ?? '{}')) as {
+          generationConfig?: { thinkingConfig?: { thinkingBudget?: number } };
+        };
+        sawThinkingDisabled =
+          parsedBody.generationConfig?.thinkingConfig?.thinkingBudget === 0;
+        return new Response(
+          JSON.stringify({
+            error: {
+              message:
+                'This model is currently experiencing high demand. Spikes in demand are usually temporary.',
+            },
+          }),
+          { status: 503 }
+        );
+      }
+
+      if (model === 'gemini-2.5-flash-lite') {
         return new Response(
           JSON.stringify({ error: { message: 'Model not found' } }),
           { status: 404 }
@@ -850,14 +868,15 @@ describe('AI timetable scan endpoint', () => {
     );
 
     expect(res.statusCode).toBe(200);
+    expect(sawThinkingDisabled).toBe(true);
     expect(requestedModels).toEqual([
-      'gemini-3.8-flash',
-      'gemini-3.5-flash-lite',
       'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-3.5-flash-lite',
     ]);
     expect(res.jsonBody()).toMatchObject({
       ok: true,
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
     });
   });
 });

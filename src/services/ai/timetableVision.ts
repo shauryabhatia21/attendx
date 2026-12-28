@@ -9,7 +9,7 @@ import { SUBJECT_COLORS } from '../../components/uiTypes';
 import { logger } from '../../lib/logger';
 import { validateSubjectInput, validateTimetableSlotInput } from '../../lib/validation';
 import type { DayOfWeek } from '../../types/domain';
-import { getFirebaseApp } from '../firebase/config';
+import { getFirebaseApp, getFirebaseAppCheckSiteKey } from '../firebase/config';
 
 const SHARE_CODE_PREFIX = 'ATTENDX-TT:';
 
@@ -111,7 +111,10 @@ export type TimetableExtractionOutcome =
     };
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
-const MAX_IMAGE_DIM = 1600;
+const MAX_IMAGE_DIM = 1360;
+const FAST_RAW_IMAGE_BYTES = 450 * 1024;
+
+let clientAppCheckBlocked = false;
 
 const TIMETABLE_RESPONSE_SCHEMA = Schema.object({
   description: 'Structured college subjects and weekly class timetable slots extracted from image.',
@@ -170,10 +173,10 @@ function readModelOverride(): string {
 function getModelCandidates(): string[] {
   const override = readModelOverride();
   const base = [
-    'gemini-3.8-flash',
-    'gemini-3.5-flash-lite',
     'gemini-2.5-flash',
     'gemini-2.5-flash-lite',
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
   ];
   return override ? [override, ...base.filter((m) => m !== override)] : base;
 }
@@ -183,6 +186,12 @@ function isModelUnavailableError(err: unknown): boolean {
   return (
     msg.includes('not found') ||
     msg.includes('404') ||
+    msg.includes('503') ||
+    msg.includes('500') ||
+    msg.includes('429') ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
+    msg.includes('temporarily unavailable') ||
     msg.includes('unsupported model') ||
     msg.includes('deprecated') ||
     msg.includes('shut down') ||
@@ -417,7 +426,7 @@ export async function fileToInlineImagePart(file: File): Promise<InlineDataPart>
   if (
     typeof Image === 'undefined' ||
     typeof document === 'undefined' ||
-    (file.size <= 1.8 * 1024 * 1024 &&
+    (file.size <= FAST_RAW_IMAGE_BYTES &&
       /^image\/(?:jpeg|png|webp)$/i.test(fallbackMime))
   ) {
     return { inlineData: { data: fallbackData, mimeType: fallbackMime } };
@@ -439,7 +448,7 @@ export async function fileToInlineImagePart(file: File): Promise<InlineDataPart>
     });
 
     const largest = Math.max(loadedImg.width, loadedImg.height);
-    if (largest <= MAX_IMAGE_DIM && file.size <= 1.8 * 1024 * 1024) {
+    if (largest <= MAX_IMAGE_DIM && file.size <= FAST_RAW_IMAGE_BYTES) {
       return { inlineData: { data: fallbackData, mimeType: fallbackMime } };
     }
 
@@ -453,7 +462,7 @@ export async function fileToInlineImagePart(file: File): Promise<InlineDataPart>
     }
 
     ctx.drawImage(loadedImg, 0, 0, canvas.width, canvas.height);
-    const outUrl = canvas.toDataURL('image/jpeg', 0.86);
+    const outUrl = canvas.toDataURL('image/jpeg', 0.82);
     const outComma = outUrl.indexOf(',');
     return {
       inlineData: {
@@ -558,10 +567,26 @@ export async function extractTimetableFromImage(
         rawJsonText = await scanTimetableViaServerApi(imagePart, deps.fetchFn);
       }
     } else {
+      const fetchImpl = deps?.fetchFn ?? fetch;
       const app = getFirebaseApp();
+      const preferServerFirst =
+        !app || clientAppCheckBlocked || !getFirebaseAppCheckSiteKey();
       let clientErr: unknown = null;
+      let serverErr: unknown = null;
 
-      if (app) {
+      if (preferServerFirst) {
+        try {
+          rawJsonText = await scanTimetableViaServerApi(imagePart, fetchImpl);
+        } catch (err) {
+          serverErr = err;
+        }
+      }
+
+      const serverUnconfigured = Boolean(
+        (serverErr as { serverNotConfigured?: boolean } | null)?.serverNotConfigured
+      );
+
+      if (!rawJsonText && app && (!preferServerFirst || serverUnconfigured)) {
         const ai = getAI(app, { backend: new GoogleAIBackend() });
         const candidates = getModelCandidates();
 
@@ -581,6 +606,11 @@ export async function extractTimetableFromImage(
             break;
           } catch (err) {
             clientErr = err;
+            const errMsg = err instanceof Error ? err.message : String(err);
+            if (/app check|app-check|appcheck/i.test(errMsg)) {
+              clientAppCheckBlocked = true;
+              break;
+            }
             if (!isModelUnavailableError(err)) {
               break;
             }
@@ -588,18 +618,22 @@ export async function extractTimetableFromImage(
         }
       }
 
-      if (!rawJsonText) {
+      if (!rawJsonText && !preferServerFirst) {
         try {
-          rawJsonText = await scanTimetableViaServerApi(imagePart, deps?.fetchFn ?? fetch);
-        } catch (serverErr) {
-          const serverNotConfigured = Boolean(
-            (serverErr as { serverNotConfigured?: boolean } | null)?.serverNotConfigured
-          );
-          if (serverNotConfigured && clientErr) {
-            throw clientErr;
-          }
-          throw serverErr ?? clientErr ?? new Error('Photo scan is unavailable right now.');
+          rawJsonText = await scanTimetableViaServerApi(imagePart, fetchImpl);
+        } catch (err) {
+          serverErr = err;
         }
+      }
+
+      if (!rawJsonText) {
+        const serverNotConfigured = Boolean(
+          (serverErr as { serverNotConfigured?: boolean } | null)?.serverNotConfigured
+        );
+        if (serverNotConfigured && clientErr) {
+          throw clientErr;
+        }
+        throw serverErr ?? clientErr ?? new Error('Photo scan is unavailable right now.');
       }
     }
 

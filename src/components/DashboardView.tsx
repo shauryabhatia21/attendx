@@ -498,70 +498,77 @@ export function DashboardView({
           className="attendx-card attendx-hero-surface attendx-holo-card animate-stagger flex flex-col justify-between p-4 sm:p-6 lg:col-span-8"
           style={{ '--stagger': 0 } as CSSProperties}
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 flex-col items-center justify-center self-center text-center">
-              <p className="font-display text-base leading-none font-extrabold tracking-tight text-[var(--text-primary)] sm:text-lg">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-lg leading-tight font-extrabold tracking-tight text-[var(--text-primary)] sm:text-xl">
                 Overall Attendance
               </p>
               <p
                 key={Math.round(pctValue)}
                 data-testid="overall-percentage"
-                className={`animate-metric-bump tabular-nums font-display mt-1 text-[48px] leading-[0.88] font-extrabold tracking-tight sm:text-[56px] ${
+                className={`animate-metric-bump tabular-nums font-display mt-1.5 text-[50px] leading-[0.88] font-extrabold tracking-tight sm:text-[58px] ${
                   overall.total === 0
                     ? 'text-[var(--text-primary)]'
                     : overall.meetsTarget
                       ? 'text-[var(--status-safe)]'
-                      : 'text-[var(--primary)]'
+                      : 'text-[var(--status-risk)]'
                 }`}
               >
                 {formatPct(overall.percentage)}
               </p>
+              <p className="mt-2 text-xs leading-tight font-semibold text-[var(--text-secondary)]">
+                {overall.total === 0
+                  ? `Mark classes below • Goal ${targetPct}%`
+                  : `${overall.attended} of ${overall.total} attended • ${overall.missed} missed`}
+              </p>
               {analytics.weeklyDeltaPct !== null ? (
                 <p
-                  className={`mt-1.5 inline-flex items-center justify-center gap-1 text-xs leading-none font-bold ${
+                  className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
                     analytics.weeklyDeltaPct >= 0
-                      ? 'text-[var(--status-safe)]'
-                      : 'text-[var(--status-risk)]'
+                      ? 'bg-[var(--status-safe-soft)] text-[var(--status-safe)]'
+                      : 'bg-[var(--status-risk-soft)] text-[var(--status-risk)]'
                   }`}
                 >
                   {analytics.weeklyDeltaPct >= 0 ? (
-                    <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    <TrendingUp className="h-3 w-3" aria-hidden="true" />
                   ) : (
-                    <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    <TrendingDown className="h-3 w-3" aria-hidden="true" />
                   )}
                   <span>
                     {analytics.weeklyDeltaPct >= 0 ? '+' : ''}
-                    {analytics.weeklyDeltaPct.toFixed(1)}% from last week
+                    {analytics.weeklyDeltaPct.toFixed(1)}% this week
                   </span>
                 </p>
-              ) : (
-                <p className="mt-1.5 text-xs leading-tight font-medium text-[var(--text-secondary)]">
-                  {overall.total === 0
-                    ? `Target ${targetPct}% • 0 conducted`
-                    : `${overall.total} conducted • ${overall.missed} missed`}
-                </p>
-              )}
+              ) : null}
             </div>
 
-            <div className="flex shrink-0 flex-col items-center gap-1.5">
+            <div className="flex shrink-0 flex-col items-center gap-2">
               <span
-                className={`shrink-0 rounded-full px-3 py-0.5 text-[11px] font-bold ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-bold ${
                   overall.total === 0
                     ? 'border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] text-[var(--accent-gold)]'
                     : overall.meetsTarget
                       ? 'bg-[var(--status-safe)] text-white shadow-xs'
-                      : 'bg-[var(--primary)] text-white shadow-xs'
+                      : 'bg-[var(--status-risk)] text-white shadow-xs'
                 }`}
               >
-                {overall.total === 0
-                  ? 'Ready'
-                  : overall.meetsTarget
-                    ? 'Safe Zone'
-                    : 'Needs Focus'}
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    overall.total === 0 ? 'bg-[var(--accent-gold)]' : 'bg-white'
+                  }`}
+                />
+                <span>
+                  {overall.total === 0
+                    ? 'Ready'
+                    : overall.meetsTarget
+                      ? 'Safe Zone'
+                      : 'Needs Focus'}
+                </span>
               </span>
 
               {/* Dual-Ring Attendance Progress Dial */}
-              <div className="relative h-[82px] w-[82px] shrink-0 sm:h-28 sm:w-28">
+              <div className="relative h-[86px] w-[86px] shrink-0 sm:h-28 sm:w-28">
                 <div
                   aria-hidden="true"
                   className="absolute -inset-1 rounded-full opacity-75 blur-md"
@@ -630,32 +637,44 @@ export function DashboardView({
             </div>
           </div>
 
-          {/* Mobile aligned metric tiles */}
-          <div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-2.5 lg:hidden">
-            <div className="rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 shadow-xs">
+          {/* Unified Mobile Telemetry Bar */}
+          <div className="mt-4 grid grid-cols-3 divide-x divide-[var(--border-subtle)] rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 py-2.5 shadow-xs lg:hidden">
+            <div className="px-2 text-center">
               <p className="truncate text-[11px] font-semibold text-[var(--text-secondary)]">
                 Attended
               </p>
-              <p className="tabular-nums mt-0.5 text-lg font-extrabold whitespace-nowrap text-[var(--text-primary)]">
+              <p className="tabular-nums font-display mt-0.5 text-lg font-extrabold whitespace-nowrap text-[var(--text-primary)]">
                 {overall.attended} / {overall.total}
               </p>
             </div>
-            <div className="rounded-[20px] border border-[var(--status-safe)]/25 bg-[var(--status-safe-soft)]/45 px-3 py-2.5">
+            <div className="px-2 text-center">
               <p className="truncate text-[11px] font-semibold text-[var(--status-safe)]">
                 Safe Bunks
               </p>
               <p
                 data-testid="overall-safe-bunks"
-                className="tabular-nums mt-0.5 text-lg font-extrabold whitespace-nowrap text-[var(--status-safe)]"
+                className="tabular-nums font-display mt-0.5 text-lg font-extrabold whitespace-nowrap text-[var(--status-safe)]"
               >
                 {overall.maxSafeNow === Number.POSITIVE_INFINITY ? 'All' : overall.maxSafeNow}
               </p>
             </div>
-            <div className="rounded-[20px] border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-2.5">
-              <p className="truncate text-[11px] font-semibold text-[var(--accent-gold)]">
+            <div className="px-2 text-center">
+              <p
+                className={`truncate text-[11px] font-semibold ${
+                  overall.meetsTarget || overall.total === 0
+                    ? 'text-[var(--text-secondary)]'
+                    : 'text-[var(--status-risk)]'
+                }`}
+              >
                 {overall.meetsTarget ? 'Missed' : `To ${targetPct}%`}
               </p>
-              <p className="tabular-nums mt-0.5 text-lg font-extrabold whitespace-nowrap text-[var(--text-primary)]">
+              <p
+                className={`tabular-nums font-display mt-0.5 text-lg font-extrabold whitespace-nowrap ${
+                  overall.meetsTarget || overall.total === 0
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--status-risk)]'
+                }`}
+              >
                 {overall.meetsTarget
                   ? overall.missed
                   : overall.reachable
@@ -670,7 +689,7 @@ export function DashboardView({
             type="button"
             onClick={onOpenAnalytics}
             data-testid="overall-needed-status"
-            className="attendx-press group mt-3.5 flex w-full items-center justify-between gap-3 rounded-[20px] border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-4 py-3 text-left transition-all duration-200 hover:-translate-y-0.5"
+            className="attendx-press group mt-3 flex w-full items-center justify-between gap-3 rounded-[20px] border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 sm:mt-3.5 sm:px-4 sm:py-3"
           >
             <div className="flex items-center gap-3">
               <div
@@ -906,14 +925,14 @@ export function DashboardView({
         <section
           aria-label="Urgent classes today"
           data-testid="dont-miss-today-alert"
-          className="animate-fade-slide flex flex-col justify-between gap-3 rounded-2xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-4 py-3 sm:flex-row sm:items-center"
+          className="animate-fade-slide flex flex-col justify-between gap-3 rounded-2xl border border-[var(--status-risk-border)] bg-[var(--status-risk-soft)] px-4 py-3 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)] text-white shadow-xs">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--status-risk)] text-white shadow-xs">
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="font-display text-xs font-extrabold text-[var(--primary)] uppercase tracking-wide">
+              <p className="font-display text-xs font-extrabold text-[var(--status-risk)] uppercase tracking-wide">
                 Don&apos;t Miss Today
               </p>
               <p className="text-xs font-semibold text-[var(--text-primary)]">
@@ -1120,7 +1139,7 @@ export function DashboardView({
                       isAttended
                         ? 'border-[var(--status-safe)]/30 bg-[var(--status-safe-soft)]/35'
                         : isAbsent
-                          ? 'border-[var(--primary-border)] bg-[var(--bg-banner-tint)]/65'
+                          ? 'border-[var(--status-risk-border)] bg-[var(--status-risk-soft)]/50'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)]'
                     }`}
                   >
@@ -1132,7 +1151,7 @@ export function DashboardView({
                           backgroundColor: isAttended
                             ? 'var(--status-safe)'
                             : isAbsent
-                              ? 'var(--primary)'
+                              ? 'var(--status-risk)'
                               : isCancelled
                                 ? 'var(--border-strong)'
                                 : item.subject.color,
@@ -1180,8 +1199,8 @@ export function DashboardView({
                         aria-label={`Mark ${item.subject.name} absent`}
                         className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition-all active:scale-[0.94] sm:px-3.5 sm:text-xs ${
                           isAbsent
-                            ? 'animate-attend-burst bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
-                            : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--primary-border)] hover:text-[var(--primary)]'
+                            ? 'animate-attend-burst bg-[var(--status-risk)] text-white shadow-sm'
+                            : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--status-risk-border)] hover:text-[var(--status-risk)]'
                         }`}
                       >
                         <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1418,7 +1437,7 @@ export function DashboardView({
                           : item.meetsTarget
                             ? 'text-[var(--status-safe)]'
                             : (item.percentage ?? 0) < item.targetPct - 10
-                              ? 'text-[var(--primary)]'
+                              ? 'text-[var(--status-risk)]'
                               : 'text-[var(--status-warn)]'
                       }`}
                     >

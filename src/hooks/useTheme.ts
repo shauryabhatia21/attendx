@@ -32,7 +32,7 @@ function applyThemeToDocument(mode: ThemeMode): boolean {
     root.style.colorScheme = isDark ? 'dark' : 'light';
     const meta = document.getElementById('attendx-theme-color');
     if (meta) {
-      meta.setAttribute('content', isDark ? '#101113' : '#F7F3EB');
+      meta.setAttribute('content', isDark ? '#0D0E10' : '#F7F3EB');
     }
   }
   return isDark;

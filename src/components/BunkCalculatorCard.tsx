@@ -401,7 +401,7 @@ export function BunkCalculatorCard({
                   ? 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]'
                   : customCalc.meetsTarget
                     ? 'border-[var(--status-safe)]/30 bg-[var(--status-safe-soft)]/55'
-                    : 'border-[var(--primary-border)] bg-[var(--bg-banner-tint)]/75'
+                    : 'border-[var(--status-risk-border)] bg-[var(--status-risk-soft)]/65'
               }`}
             >
               <div className="space-y-1">
@@ -413,7 +413,7 @@ export function BunkCalculatorCard({
                         ? 'text-[var(--text-primary)]'
                         : customCalc.meetsTarget
                           ? 'text-[var(--status-safe)]'
-                          : 'text-[var(--primary)]'
+                          : 'text-[var(--status-risk)]'
                     }`}
                   >
                     {fmtPct(customCalc.pct)}
@@ -425,7 +425,7 @@ export function BunkCalculatorCard({
                         ? 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                         : customCalc.meetsTarget
                           ? 'bg-[var(--status-safe)] text-white shadow-xs'
-                          : 'bg-[var(--primary)] text-white shadow-xs'
+                          : 'bg-[var(--status-risk)] text-white shadow-xs'
                     }`}
                   >
                     {activeTotal === 0
@@ -557,7 +557,7 @@ export function BunkCalculatorCard({
           className={`mt-3.5 grid grid-cols-1 gap-3 rounded-[20px] border p-3.5 transition-colors sm:mt-5 sm:grid-cols-12 sm:items-center sm:gap-4 sm:p-4 ${
             quickResult.meetsTargetAfter
               ? 'border-[var(--status-safe)]/25 bg-[var(--status-safe-soft)]/35'
-              : 'border-[var(--primary-border)] bg-[var(--bg-banner-tint)]/65'
+              : 'border-[var(--status-risk-border)] bg-[var(--status-risk-soft)]/55'
           }`}
         >
           <div className="space-y-1 sm:col-span-5">
@@ -575,7 +575,7 @@ export function BunkCalculatorCard({
                 className={`animate-metric-bump tabular-nums font-display text-3xl font-extrabold sm:text-4xl ${
                   quickResult.meetsTargetAfter
                     ? 'text-[var(--status-safe)]'
-                    : 'text-[var(--primary)]'
+                    : 'text-[var(--status-risk)]'
                 }`}
               >
                 {fmtPct(quickResult.afterPct)}
@@ -598,7 +598,7 @@ export function BunkCalculatorCard({
                 />
               ) : (
                 <ShieldAlert
-                  className="mt-0.5 h-5 w-5 shrink-0 text-[var(--primary)]"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-risk)]"
                   aria-hidden="true"
                 />
               )}

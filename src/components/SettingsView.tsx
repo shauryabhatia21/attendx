@@ -553,21 +553,18 @@ export function SettingsView({
             label: 'Profile & Attendance Target',
             sub: `${profile.displayName} • ${profile.collegeName} • ${profile.targetPercentage}% target`,
             icon: User,
-            iconTone: 'bg-[var(--primary-soft)] text-[var(--primary)]',
             onClick: () => setModal('profile'),
           },
           {
             label: 'Timetable & Subject Management',
             sub: 'Edit weekly classes, rooms & subjects',
             icon: CalendarDays,
-            iconTone: 'bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)]',
             onClick: onOpenTimetable,
           },
           {
             label: 'Account Management',
             sub: 'Password, backup, reset & account removal',
             icon: ShieldAlert,
-            iconTone: 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]',
             onClick: () => {
               setAccountErr(null);
               setAccountMsg(null);
@@ -578,14 +575,12 @@ export function SettingsView({
             label: 'Privacy Policy',
             sub: 'How AttendX protects your records',
             icon: Shield,
-            iconTone: 'bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]',
             onClick: () => setModal('privacy'),
           },
           {
             label: 'About AttendX',
             sub: 'AttendX • Track. Plan. Stay Safe.',
             icon: Info,
-            iconTone: 'bg-[var(--accent-rose-soft)] text-[var(--accent-rose)]',
             onClick: () => setModal('about'),
           },
         ].map((item) => {
@@ -595,22 +590,22 @@ export function SettingsView({
               key={item.label}
               type="button"
               onClick={item.onClick}
-              className="flex w-full items-center justify-between gap-2.5 px-4 py-3.5 text-left transition hover:bg-[var(--bg-subtle)]/55 sm:gap-3 sm:px-5 sm:py-4"
+              className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-[var(--bg-subtle)]/55 sm:px-5 sm:py-4"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${item.iconTone}`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </div>
+              <div className="flex min-w-0 items-center gap-3.5">
+                <Icon
+                  className="h-5 w-5 shrink-0 text-[var(--text-primary)] opacity-85"
+                  strokeWidth={1.85}
+                  aria-hidden="true"
+                />
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[var(--text-primary)] sm:text-[15px]">
+                  <p className="text-[15px] font-medium text-[var(--text-primary)]">
                     {item.label}
                   </p>
                   <p className="truncate text-xs text-[var(--text-secondary)]">{item.sub}</p>
                 </div>
               </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] opacity-75" aria-hidden="true" />
             </button>
           );
         })}
@@ -618,15 +613,13 @@ export function SettingsView({
         <button
           type="button"
           onClick={onSignOut}
-          className="flex w-full items-center justify-between gap-2.5 px-4 py-3.5 text-left text-[var(--primary)] transition hover:bg-[var(--primary-soft)]/50 sm:gap-3 sm:px-5 sm:py-4"
+          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-[var(--status-risk)] transition hover:bg-[var(--status-risk-soft)]/45 sm:px-5 sm:py-4"
         >
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary-soft)]">
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <span className="text-sm font-bold">Logout</span>
+          <div className="flex items-center gap-3.5">
+            <LogOut className="h-5 w-5 shrink-0" strokeWidth={1.85} aria-hidden="true" />
+            <span className="text-[15px] font-medium">Logout</span>
           </div>
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <ChevronRight className="h-4 w-4 opacity-75" aria-hidden="true" />
         </button>
       </section>
 
@@ -721,7 +714,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close profile dialog"
-                className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -921,7 +914,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close account dialog"
-                className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1109,7 +1102,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close privacy policy"
-                className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1146,7 +1139,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close about dialog"
-                className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
