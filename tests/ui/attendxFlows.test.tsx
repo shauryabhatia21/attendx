@@ -693,10 +693,22 @@ describe('AttendX UI Acceptance & Flow Suite', () => {
     await user.click(within(nav).getByRole('button', { name: /Analytics/i }));
 
     expect(await screen.findByText(/Bunk Calculator/i, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: /Safe Bunk Class Counter/i })
+    ).not.toBeInTheDocument();
+    const weeklyChartHeading = screen.getByRole('heading', { name: /Weekly Attendance/i });
+    const analyticsSimRegion = screen.getByRole('region', { name: /Bunk Calculator/i });
+    expect(
+      weeklyChartHeading.compareDocumentPosition(analyticsSimRegion) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(screen.getByTestId('bunk-calc-after-pct')).toHaveTextContent('76.5%'); // Miss 1: 39/51
 
-    await user.click(screen.getByRole('button', { name: /Miss 5 classes/i }));
-    expect(screen.getByTestId('bunk-calc-after-pct')).toHaveTextContent('70.9%'); // 39/55
+    expect(screen.getByTestId('bunk-calc-presets').className).toContain('grid-cols-4');
+    expect(screen.queryByRole('button', { name: /Miss 5/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Miss 2 classes/i }));
+    expect(screen.getByTestId('bunk-calc-after-pct')).toHaveTextContent('75.0%'); // 39/52
 
     await user.click(screen.getByRole('button', { name: /Attend Next 5/i }));
     expect(screen.getByTestId('bunk-calc-after-pct')).toHaveTextContent('80.0%'); // 44/55

@@ -856,7 +856,7 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
         </section>
       </main>
 
-      <div className="relative z-10">
+      <div className="relative z-10 hidden lg:block">
         <BrandFooter />
       </div>
     </div>

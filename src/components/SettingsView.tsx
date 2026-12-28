@@ -294,17 +294,17 @@ export function SettingsView({
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
       {/* Appearance Card matching reference Settings screen */}
       <section aria-label="Appearance settings" className="attendx-card p-4 sm:p-6">
-        <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+        <h2 className="font-display text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
           Appearance
         </h2>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          Choose Light, Dark, or follow your device system setting.
+          Light, Dark, or match your device setting.
         </p>
 
         <div
           role="radiogroup"
           aria-label="Theme preference"
-          className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-[var(--bg-subtle)] p-1.5"
+          className="mt-4 grid grid-cols-3 gap-2 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-1.5"
         >
           {(
             [
@@ -322,9 +322,9 @@ export function SettingsView({
                 role="radio"
                 aria-checked={active}
                 onClick={() => handleThemeSelect(item.id)}
-                className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+                className={`attendx-press flex items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-bold transition ${
                   active
-                    ? 'bg-[var(--primary)] text-white shadow-xs'
+                    ? 'bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -340,8 +340,10 @@ export function SettingsView({
       <section aria-label="Notifications settings" className="attendx-card p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
-            <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">
+              <Bell className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <h2 className="font-display text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
               Notifications
             </h2>
           </div>
@@ -551,18 +553,21 @@ export function SettingsView({
             label: 'Profile & Attendance Target',
             sub: `${profile.displayName} • ${profile.collegeName} • ${profile.targetPercentage}% target`,
             icon: User,
+            iconTone: 'bg-[var(--primary-soft)] text-[var(--primary)]',
             onClick: () => setModal('profile'),
           },
           {
             label: 'Timetable & Subject Management',
-            sub: 'Edit weekly classes, rooms, faculty, and subjects',
+            sub: 'Edit weekly classes, rooms & subjects',
             icon: CalendarDays,
+            iconTone: 'bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)]',
             onClick: onOpenTimetable,
           },
           {
             label: 'Account Management',
-            sub: 'Password, data export, semester reset, and account deletion',
+            sub: 'Password, backup, reset & account removal',
             icon: ShieldAlert,
+            iconTone: 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]',
             onClick: () => {
               setAccountErr(null);
               setAccountMsg(null);
@@ -571,14 +576,16 @@ export function SettingsView({
           },
           {
             label: 'Privacy Policy',
-            sub: 'How AttendX protects your student attendance records',
+            sub: 'How AttendX protects your records',
             icon: Shield,
+            iconTone: 'bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]',
             onClick: () => setModal('privacy'),
           },
           {
             label: 'About AttendX',
             sub: 'AttendX • Track. Plan. Stay Safe.',
             icon: Info,
+            iconTone: 'bg-[var(--accent-rose-soft)] text-[var(--accent-rose)]',
             onClick: () => setModal('about'),
           },
         ].map((item) => {
@@ -588,14 +595,18 @@ export function SettingsView({
               key={item.label}
               type="button"
               onClick={item.onClick}
-              className="flex w-full items-center justify-between gap-2.5 px-4 py-3.5 text-left transition hover:bg-[var(--bg-subtle)]/60 sm:gap-3 sm:px-5 sm:py-4"
+              className="flex w-full items-center justify-between gap-2.5 px-4 py-3.5 text-left transition hover:bg-[var(--bg-subtle)]/55 sm:gap-3 sm:px-5 sm:py-4"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--primary)]">
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${item.iconTone}`}
+                >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[var(--text-primary)]">{item.label}</p>
+                  <p className="text-sm font-bold text-[var(--text-primary)] sm:text-[15px]">
+                    {item.label}
+                  </p>
                   <p className="truncate text-xs text-[var(--text-secondary)]">{item.sub}</p>
                 </div>
               </div>
@@ -710,7 +721,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close profile dialog"
-                className="rounded-lg p-1.5 text-[var(--text-secondary)]"
+                className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -910,7 +921,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close account dialog"
-                className="rounded-lg p-1.5 text-[var(--text-secondary)]"
+                className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1098,7 +1109,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close privacy policy"
-                className="rounded-lg p-1.5 text-[var(--text-secondary)]"
+                className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1135,7 +1146,7 @@ export function SettingsView({
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close about dialog"
-                className="rounded-lg p-1.5 text-[var(--text-secondary)]"
+                className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

@@ -111,35 +111,27 @@ export function AnalyticsView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-            <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
-              Attendance Analytics &amp; Insights
+            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
+              Attendance Analytics
             </h2>
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Charts updated from your marked classes.
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            Live breakdown from your marked classes.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onOpenHistory}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          className="attendx-press inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] shadow-xs transition hover:border-[var(--primary-border)] hover:text-[var(--primary)]"
         >
           <History className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
           <span>View Full History</span>
         </button>
       </div>
-
-      {/* Bunk Calculator Simulator */}
-      <BunkCalculatorCard
-        profile={profile}
-        subjects={subjects}
-        slots={slots}
-        todayLogs={todayLogs}
-        onUpdateSubject={onUpdateSubject}
-        clock={clock}
-      />
 
       {subjects.length === 0 ? (
         <EmptyState
@@ -157,11 +149,11 @@ export function AnalyticsView({
             >
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+                  <h3 className="font-display text-[17px] font-extrabold text-[var(--text-primary)]">
                     Weekly Attendance
                   </h3>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Weekly attendance rate vs {profile.targetPercentage}% target
+                    Weekly rate vs {profile.targetPercentage}% target
                   </p>
                 </div>
                 <span className="tabular-nums shrink-0 rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-bold text-[var(--primary)]">
@@ -175,10 +167,10 @@ export function AnalyticsView({
                   const heightPx = Math.max(8, Math.round((pct / 100) * 120));
                   return (
                     <div key={wk.key} className="flex flex-col items-center justify-end gap-1.5">
-                      <span className="tabular-nums text-[10px] font-bold text-[var(--text-secondary)]">
+                      <span className="tabular-nums text-[11px] font-bold text-[var(--text-primary)]">
                         {wk.percentage === null ? '—' : `${Math.round(pct)}%`}
                       </span>
-                      <div className="flex h-[120px] w-full max-w-[28px] items-end rounded-full bg-[var(--bg-subtle)] p-0.5">
+                      <div className="flex h-[120px] w-full max-w-[28px] items-end rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-0.5">
                         <div
                           className="animate-bar-rise w-full rounded-full transition-all duration-500"
                           style={{
@@ -193,7 +185,7 @@ export function AnalyticsView({
                           }}
                         />
                       </div>
-                      <span className="max-w-full truncate text-[10px] font-semibold text-[var(--text-secondary)]">
+                      <span className="max-w-full truncate text-[10.5px] font-semibold text-[var(--text-secondary)]">
                         {wk.label}
                       </span>
                     </div>
@@ -208,11 +200,11 @@ export function AnalyticsView({
               className="attendx-card flex flex-col justify-between p-4 sm:p-6 lg:col-span-5"
             >
               <div>
-                <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+                <h3 className="font-display text-[17px] font-extrabold text-[var(--text-primary)]">
                   Attended vs Absent
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Distribution across {conducted} conducted classes
+                  {conducted} conducted classes total
                 </p>
               </div>
 
@@ -225,8 +217,8 @@ export function AnalyticsView({
                       r={46}
                       fill="none"
                       stroke="var(--accent-gold)"
-                      strokeOpacity="0.22"
-                      strokeWidth="1"
+                      strokeOpacity="0.28"
+                      strokeWidth="1.1"
                       strokeDasharray="2 5"
                     />
                     <circle
@@ -244,7 +236,7 @@ export function AnalyticsView({
                           cy="50"
                           r={donutRadius}
                           fill="none"
-                          stroke="var(--primary)"
+                          stroke="var(--status-safe)"
                           strokeWidth="12"
                           strokeDasharray={`${attendedArc} ${donutCirc}`}
                           strokeDashoffset={0}
@@ -255,7 +247,7 @@ export function AnalyticsView({
                           cy="50"
                           r={donutRadius}
                           fill="none"
-                          stroke="var(--chart-absent)"
+                          stroke="var(--primary)"
                           strokeWidth="12"
                           strokeDasharray={`${absentArc} ${donutCirc}`}
                           strokeDashoffset={-attendedArc}
@@ -268,10 +260,10 @@ export function AnalyticsView({
                     ) : null}
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="tabular-nums font-display text-xl font-extrabold text-[var(--text-primary)]">
+                    <span className="tabular-nums font-display text-2xl font-extrabold text-[var(--text-primary)]">
                       {conducted === 0 ? '—' : `${Math.round((attended / conducted) * 100)}%`}
                     </span>
-                    <span className="text-[10px] font-semibold text-[var(--text-secondary)]">
+                    <span className="text-[10.5px] font-bold text-[var(--status-safe)]">
                       Present
                     </span>
                   </div>
@@ -279,16 +271,13 @@ export function AnalyticsView({
 
                 <div className="space-y-2.5 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-[var(--primary)]" />
+                    <span className="h-3 w-3 rounded-full bg-[var(--status-safe)]" />
                     <span className="font-semibold text-[var(--text-primary)]">
                       Attended: <strong className="tabular-nums">{attended}</strong>
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span
-                      className="h-3 w-3 rounded-full"
-                      style={{ backgroundColor: 'var(--chart-absent)' }}
-                    />
+                    <span className="h-3 w-3 rounded-full bg-[var(--primary)]" />
                     <span className="font-semibold text-[var(--text-primary)]">
                       Absent: <strong className="tabular-nums">{absent}</strong>
                     </span>
@@ -457,7 +446,7 @@ export function AnalyticsView({
                         </div>
                         <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                           <div
-                            className="h-full rounded-full transition-all duration-500 ease-out"
+                            className="animate-bar-grow h-full rounded-full transition-all duration-500 ease-out"
                             style={{
                               width: `${Math.min(100, Math.max(0, pct))}%`,
                               background: getAttendanceBarFill(
@@ -483,14 +472,14 @@ export function AnalyticsView({
               aria-label="Subject-wise analytics"
               className="attendx-card p-4 sm:p-6 lg:col-span-7"
             >
-              <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+              <h3 className="font-display text-[17px] font-extrabold text-[var(--text-primary)]">
                 Subject-wise Performance
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
-                Click any subject to inspect safe bunks and recovery plan.
+                Tap any subject for safe bunks &amp; recovery.
               </p>
 
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-2.5">
                 {subjectSummaries.map((item) => {
                   const pct = item.percentage ?? 0;
                   return (
@@ -498,25 +487,38 @@ export function AnalyticsView({
                       key={item.subject.id}
                       type="button"
                       onClick={() => setSelectedSubjectId(item.subject.id)}
-                      className="block w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-3 text-left transition hover:border-[var(--border-strong)]"
+                      className="attendx-press block w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3 text-left transition hover:border-[var(--border-strong)]"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
-                          <span>{item.subject.name}</span>
+                        <span className="inline-flex min-w-0 items-center gap-2 font-bold text-[var(--text-primary)]">
+                          <span
+                            aria-hidden="true"
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: item.subject.color }}
+                          />
+                          <span className="truncate text-sm font-bold">{item.subject.name}</span>
                           {item.subject.targetPercentage !== undefined ? (
-                            <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]">
+                            <span className="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]">
                               Goal {item.targetPct}%
                             </span>
                           ) : null}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 font-extrabold text-[var(--text-primary)]">
-                          <span className="tabular-nums">{fmtPct(item.percentage)}</span>
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 font-extrabold ${
+                            item.total === 0
+                              ? 'text-[var(--text-primary)]'
+                              : item.meetsTarget
+                                ? 'text-[var(--status-safe)]'
+                                : 'text-[var(--primary)]'
+                          }`}
+                        >
+                          <span className="tabular-nums text-sm">{fmtPct(item.percentage)}</span>
                           <ChevronRight className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
                         </span>
                       </div>
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                         <div
-                          className="h-full rounded-full transition-all duration-500 ease-out"
+                          className="animate-bar-grow h-full rounded-full transition-all duration-500 ease-out"
                           style={{
                             width: `${Math.min(100, Math.max(0, pct))}%`,
                             background: getAttendanceBarFill(
@@ -538,17 +540,16 @@ export function AnalyticsView({
               aria-label="Semester projections"
               className="attendx-card attendx-holo-card p-4 sm:p-6 lg:col-span-5"
             >
-              <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+              <h3 className="font-display text-[17px] font-extrabold text-[var(--text-primary)]">
                 Semester Projections
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
-                Based on {analytics.projections.remainingClasses} upcoming scheduled classes until{' '}
-                {profile.semesterEndDate}
+                {analytics.projections.remainingClasses} upcoming classes until {profile.semesterEndDate}
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/75 p-3 transition-transform duration-200 hover:-translate-y-0.5 sm:p-3.5">
-                  <p className="text-[11px] font-semibold text-[var(--status-safe)]">
+                <div className="rounded-[20px] border border-[var(--status-safe)]/25 bg-[var(--status-safe-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                  <p className="text-[11px] font-bold text-[var(--status-safe)]">
                     Best Case (100%)
                   </p>
                   <p className="tabular-nums font-display mt-1 text-2xl font-extrabold text-[var(--text-primary)]">
@@ -556,8 +557,8 @@ export function AnalyticsView({
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/75 p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
-                  <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                <div className="rounded-[20px] border border-[var(--accent-indigo-border)] bg-[var(--accent-indigo-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                  <p className="text-[11px] font-bold text-[var(--accent-indigo)]">
                     Current Pace
                   </p>
                   <p className="tabular-nums font-display mt-1 text-2xl font-extrabold text-[var(--text-primary)]">
@@ -565,8 +566,8 @@ export function AnalyticsView({
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
-                  <p className="text-[11px] font-semibold text-[var(--accent-gold)]">
+                <div className="rounded-[20px] border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                  <p className="text-[11px] font-bold text-[var(--accent-gold)]">
                     At 85% Attendance
                   </p>
                   <p className="tabular-nums font-display mt-1 text-2xl font-extrabold text-[var(--text-primary)]">
@@ -574,9 +575,9 @@ export function AnalyticsView({
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
-                  <p className="text-[11px] font-semibold text-[var(--primary)]">
-                    Safe Sem Skips Left
+                <div className="rounded-[20px] border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                  <p className="text-[11px] font-bold text-[var(--primary)]">
+                    Safe Sem Skips
                   </p>
                   <p className="tabular-nums font-display mt-1 text-2xl font-extrabold text-[var(--text-primary)]">
                     {analytics.projections.maxSafeAbsencesLeft}
@@ -587,6 +588,17 @@ export function AnalyticsView({
           </div>
         </>
       )}
+
+      {/* What-If Simulator placed cleanly below charts (no duplicate X/Y form here) */}
+      <BunkCalculatorCard
+        profile={profile}
+        subjects={subjects}
+        slots={slots}
+        todayLogs={todayLogs}
+        onUpdateSubject={onUpdateSubject}
+        variant="simulatorOnly"
+        clock={clock}
+      />
 
       <SubjectDetailsModal
         summary={subjectSummaries.find((s) => s.subject.id === selectedSubjectId) ?? null}

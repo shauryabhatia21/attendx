@@ -1,6 +1,6 @@
 /* AttendX PWA Service Worker — safe network-first navigation & verified static asset cache */
-const SHELL_CACHE = 'attendx-shell-v11';
-const ASSET_CACHE = 'attendx-assets-v11';
+const SHELL_CACHE = 'attendx-shell-v12';
+const ASSET_CACHE = 'attendx-assets-v12';
 const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/health.json',

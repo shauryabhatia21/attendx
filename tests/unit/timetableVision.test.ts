@@ -226,6 +226,27 @@ describe('extractTimetableFromImage', () => {
       room: 'A-202',
     });
   });
+
+  it('surfaces Firebase App Check 401 errors with exact fix guidance while keeping Text Import hint', async () => {
+    const png = new File([new Uint8Array([137, 80, 78, 71])], 'timetable.png', {
+      type: 'image/png',
+    });
+
+    const res = await extractTimetableFromImage(png, {
+      runVision: async () => {
+        throw Object.assign(new Error('[401 ] Firebase App Check token is invalid.'), {
+          code: 'AI/fetch-error',
+        });
+      },
+    });
+
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.reason).toBe('api_not_enabled');
+      expect(res.message).toContain('App Check');
+      expect(res.message).toContain('Text Import');
+    }
+  });
 });
 
 describe('encodeTimetableShareCode', () => {

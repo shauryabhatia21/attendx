@@ -615,17 +615,17 @@ export function TimetableView({
           className="flex items-start justify-between gap-2.5"
         >
           <div className="min-w-0">
-            <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+            <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
               Weekly Timetable
             </h2>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Future schedule edits won&apos;t alter past records.
+              Past attendance stays unchanged when editing slots.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setImportModalOpen(true)}
-            className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-gold)] shadow-xs transition hover:opacity-90 sm:min-h-[40px] sm:px-4 sm:text-xs"
+            className="attendx-press inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-gold)] shadow-xs transition hover:opacity-90 sm:min-h-[40px] sm:px-4 sm:text-xs"
           >
             <Camera className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
             <span>Scan Photo (AI)</span>
@@ -646,7 +646,7 @@ export function TimetableView({
             <button
               type="button"
               onClick={openNewSubject}
-              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:min-h-[40px] sm:px-4"
+              className="attendx-press inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--text-primary)] shadow-xs transition hover:border-[var(--primary-border)] hover:text-[var(--primary)] sm:min-h-[40px] sm:px-4"
             >
               <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
               <span>Add Subject</span>
@@ -654,7 +654,7 @@ export function TimetableView({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-            <div className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
+            <div className="inline-flex items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0.5 shadow-xs">
               <button
                 type="button"
                 onClick={() => setLayoutMode('day')}
@@ -747,12 +747,12 @@ export function TimetableView({
                   onClick={() => setManualDay(d.value)}
                   title={`${d.label}${isHoliday ? ' (Holiday)' : ''}`}
                   aria-pressed={active}
-                  className={`inline-flex items-center justify-center gap-1 rounded-full px-1 py-2 text-[11px] font-bold transition sm:gap-1.5 sm:px-4 sm:py-2 sm:text-xs ${
+                  className={`attendx-press inline-flex items-center justify-center gap-1 rounded-full px-1 py-2 text-[11px] font-bold transition sm:gap-1.5 sm:px-4 sm:py-2 sm:text-xs ${
                     active
-                      ? 'bg-[var(--primary)] text-white shadow-xs'
+                      ? 'bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
                       : isHoliday
-                        ? 'border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/75 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        ? 'border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary-border)] hover:text-[var(--primary)]'
                   }`}
                 >
                   {isTodayDay ? (
@@ -799,7 +799,7 @@ export function TimetableView({
               }
             />
           ) : (
-            <div className="space-y-3">
+            <div key={`day-${selectedDay}`} className="animate-fade-slide space-y-3">
               {selectedEntries.map(({ slot, subject }) =>
                 renderSlotCard(
                   slot,
@@ -860,12 +860,12 @@ export function TimetableView({
       {sortedSubjects.length > 0 ? (
         <section aria-label="Manage subjects" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+            <h3 className="font-display text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
               Subjects ({sortedSubjects.length})
             </h3>
             {unscheduledCount > 0 ? (
               <span className="rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-gold)]">
-                {unscheduledCount} need{unscheduledCount === 1 ? 's' : ''} class slot
+                {unscheduledCount} need{unscheduledCount === 1 ? 's' : ''} slot
               </span>
             ) : null}
           </div>
@@ -882,11 +882,11 @@ export function TimetableView({
                       className="h-3 w-3 shrink-0 rounded-full"
                       style={{ backgroundColor: subject.color }}
                     />
-                    <h4 className="font-display truncate text-sm font-bold text-[var(--text-primary)]">
+                    <h4 className="font-display truncate text-[15px] font-extrabold text-[var(--text-primary)] sm:text-base">
                       {subject.name}
                     </h4>
                   </div>
-                  <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">
+                  <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
                     {[
                       subject.code,
                       subject.faculty,
@@ -894,7 +894,7 @@ export function TimetableView({
                         ? `Goal ${subject.targetPercentage}%`
                         : '',
                       slotCount === 0
-                        ? 'No classes yet'
+                        ? 'No slots yet'
                         : `${slotCount} class${slotCount === 1 ? '' : 'es'}/wk`,
                     ]
                       .filter(Boolean)

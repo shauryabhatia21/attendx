@@ -545,7 +545,7 @@ export function AppShell({
                 className="animate-fade-slide flex items-center justify-between gap-3 rounded-2xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-4 py-3 shadow-sm backdrop-blur-xs"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)] text-white shadow-xs">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-xs">
                     <BellRing className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>
@@ -561,7 +561,7 @@ export function AppShell({
                   type="button"
                   onClick={() => onDismissReminder(reminder.tag)}
                   aria-label={`Dismiss reminder ${reminder.subjectName}`}
-                  className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                  className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -587,7 +587,7 @@ export function AppShell({
               return (
                 <div
                   key={toast.id}
-                  className={`pointer-events-auto animate-fade-slide flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-xl ${toneClasses}`}
+                  className={`pointer-events-auto animate-fade-slide flex items-center justify-between gap-3 rounded-[20px] border px-4 py-3 text-sm font-medium shadow-xl ${toneClasses}`}
                 >
                   {toast.tone === 'success' ? (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34D399]" aria-hidden="true" />

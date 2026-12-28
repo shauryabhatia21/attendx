@@ -498,12 +498,16 @@ async function scanTimetableViaServerApi(
   if (!response.ok || !payload.ok) {
     const serverMsg =
       payload.error || `Server photo scan returned HTTP ${response.status}.`;
+    const isServerUnconfigured = payload.code === 'AI_PHOTO_NOT_CONFIGURED';
     const isSetupMissing =
-      payload.code === 'AI_PHOTO_NOT_CONFIGURED' ||
+      isServerUnconfigured ||
       payload.code === 'AI_API_NOT_ENABLED' ||
       response.status === 503;
     if (isSetupMissing) {
-      throw Object.assign(new Error(serverMsg), { code: 'ai/api-not-enabled' });
+      throw Object.assign(new Error(serverMsg), {
+        code: 'ai/api-not-enabled',
+        serverNotConfigured: isServerUnconfigured,
+      });
     }
     throw new Error(serverMsg);
   }
@@ -588,6 +592,12 @@ export async function extractTimetableFromImage(
         try {
           rawJsonText = await scanTimetableViaServerApi(imagePart, deps?.fetchFn ?? fetch);
         } catch (serverErr) {
+          const serverNotConfigured = Boolean(
+            (serverErr as { serverNotConfigured?: boolean } | null)?.serverNotConfigured
+          );
+          if (serverNotConfigured && clientErr) {
+            throw clientErr;
+          }
           throw serverErr ?? clientErr ?? new Error('Photo scan is unavailable right now.');
         }
       }
@@ -621,6 +631,15 @@ export async function extractTimetableFromImage(
     logger.warn('ai.timetable_vision.failed', { error: err });
     const msg = err instanceof Error ? err.message : String(err);
     const code = (err as { code?: string })?.code ?? '';
+
+    if (/app check|app-check|appcheck/i.test(msg)) {
+      return {
+        ok: false,
+        reason: 'api_not_enabled',
+        message:
+          'Photo scan is blocked by Firebase App Check (401). Add GEMINI_API_KEY in Vercel, or turn off App Check enforcement / register AttendX Web in Firebase Console -> App Check. Please use Text Import right below.',
+      };
+    }
 
     if (
       code.includes('api-not-enabled') ||
