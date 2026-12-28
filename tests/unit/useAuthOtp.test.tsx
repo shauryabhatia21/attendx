@@ -120,49 +120,35 @@ describe('useAuth Email OTP & Login Tracking state machine', () => {
     vi.clearAllMocks();
   });
 
-  it('requires fresh 6-digit OTP on every Email sign-in, remembers verified session across reloads, and clears on sign-out', async () => {
-    let storedSession: {
-      uid: string;
-      email: string;
-      signInKey: string;
-      verifiedAt: string;
-      proofToken: string;
-    } | null = null;
-
+  it('allows direct password-only Email sign-in without OTP prompt (including across reloads) and delegates password reset to 6-digit OTP', async () => {
     const otpClient: OtpClientService = {
       getSignInKey: (u) => u.metadata?.lastSignInTime ?? 'default',
-      readVerifiedSession: (uid, key) =>
-        storedSession && storedSession.uid === uid && storedSession.signInKey === key
-          ? storedSession
-          : null,
-      saveVerifiedSession: (record) => {
-        storedSession = record;
-      },
-      clearVerifiedSession: () => {
-        storedSession = null;
-      },
-      sendOtp: vi.fn(async (_token, mode) => ({
-        challengeToken: 'v1.chal.sig',
-        expiresAt: new Date(Date.now() + 600_000).toISOString(),
-        cooldownSeconds: 25,
-        maskedEmail: 'sh***@bennett.edu',
-        sentAtMs: Date.now(),
-        mode,
-      })),
-      verifyOtp: vi.fn(async () => ({
-        verifiedAt: '2026-12-27T17:00:00.000Z',
-        proofToken: 'v1.proof.sig',
-        email: 'shaurya@bennett.edu',
-      })),
+      readVerifiedSession: () => null,
+      saveVerifiedSession: vi.fn(),
+      clearVerifiedSession: vi.fn(),
+      sendOtp: vi.fn(),
+      verifyOtp: vi.fn(),
       checkBackendHealth: vi.fn(async () => ({
         ok: true,
         configured: true,
-        provider: 'resend' as const,
-        hasResendKey: true,
+        provider: 'gmail-smtp' as const,
+        hasResendKey: false,
         hasSigningSecret: true,
         hasProjectId: true,
         fromEmailConfigured: true,
         missing: [],
+      })),
+      sendPasswordResetOtp: vi.fn(async () => ({
+        challengeToken: 'v1.reset_chal.sig',
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+        cooldownSeconds: 25,
+        maskedEmail: 'sh***@bennett.edu',
+        sentAtMs: Date.now(),
+        mode: 'password_reset' as const,
+      })),
+      confirmPasswordResetOtp: vi.fn(async () => ({
+        email: 'shaurya@bennett.edu',
+        message: 'Password updated successfully.',
       })),
     };
 
@@ -189,26 +175,8 @@ describe('useAuth Email OTP & Login Tracking state machine', () => {
       await result.current.signIn('shaurya@bennett.edu', 'Pass1234!');
     });
 
-    await waitFor(() => expect(result.current.otpRequired).toBe(true));
-    expect(mocks.mockRecordAuthActivity).toHaveBeenCalledWith(
-      expect.objectContaining({
-        uid: 'u_1',
-        authProvider: 'email_otp',
-        eventType: 'login_otp_pending',
-      })
-    );
-
-    await act(async () => {
-      await result.current.sendLoginOtp?.();
-    });
-    expect(otpClient.sendOtp).toHaveBeenCalledWith('firebase-id-token', 'signin');
-
-    await act(async () => {
-      await result.current.verifyLoginOtp?.('482915');
-    });
-
     expect(result.current.otpRequired).toBe(false);
-    expect(storedSession?.signInKey).toBe('login-1');
+    expect(otpClient.sendOtp).not.toHaveBeenCalled();
     expect(mocks.mockRecordAuthActivity).toHaveBeenCalledWith(
       expect.objectContaining({
         uid: 'u_1',
@@ -217,17 +185,28 @@ describe('useAuth Email OTP & Login Tracking state machine', () => {
       })
     );
 
-    // Reloading the same verified login session skips re-prompting OTP
+    // Reloading the signed-in session keeps otpRequired=false
     act(() => {
       mocks.emitAuth(userSession1);
     });
     await waitFor(() => expect(result.current.otpRequired).toBe(false));
 
-    // Signing out clears proof and subsequent login demands OTP again
+    // Forgot password triggers 6-digit Email OTP reset
     await act(async () => {
-      await result.current.signOut();
+      const chal = await result.current.sendPasswordResetOtp?.('shaurya@bennett.edu');
+      expect(chal?.challengeToken).toBe('v1.reset_chal.sig');
+      const res = await result.current.confirmPasswordResetWithOtp?.({
+        email: 'shaurya@bennett.edu',
+        otp: '619204',
+        newPassword: 'NewPassword99!',
+        challengeToken: 'v1.reset_chal.sig',
+      });
+      expect(res?.email).toBe('shaurya@bennett.edu');
     });
-    expect(storedSession).toBeNull();
+    expect(otpClient.sendPasswordResetOtp).toHaveBeenCalledWith('shaurya@bennett.edu');
+    expect(otpClient.confirmPasswordResetOtp).toHaveBeenCalledWith(
+      expect.objectContaining({ otp: '619204', newPassword: 'NewPassword99!' })
+    );
   });
 
   it('allows Google Sign-In directly without OTP prompt and records google_login tracking', async () => {
@@ -324,6 +303,12 @@ describe('useAuth Email OTP & Login Tracking state machine', () => {
     expect(result.current.otpRequired).toBe(true);
     expect(result.current.otpMode).toBe('signup');
     expect(result.current.pendingDisplayName).toBe('Friend');
+
+    // Reloading before verifying Sign-Up OTP keeps OTP gate active
+    act(() => {
+      mocks.emitAuth(newStudent);
+    });
+    await waitFor(() => expect(result.current.otpRequired).toBe(true));
     expect(mocks.mockRecordAuthActivity).toHaveBeenCalledWith(
       expect.objectContaining({
         uid: 'u_new_student',

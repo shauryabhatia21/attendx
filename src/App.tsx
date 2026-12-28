@@ -116,10 +116,12 @@ import {
   checkOtpBackendHealth,
   checkSystemHealth,
   clearSetupDraft,
+  deleteAdminTrackedUser,
   deleteAllUserData,
   deleteSubject,
   deleteTimetableSlot,
   deleteTrackedUserDirectoryEntry,
+  deleteTrackedUserFirestoreRecordsAsAdmin,
   exportAllUserData,
   fetchAttendanceHistoryPage,
   fetchAdminFirebaseOverview,
@@ -313,6 +315,7 @@ export function App({
   const [adminOtpHealth, setAdminOtpHealth] = useState<OtpBackendHealthStatus | null>(null);
   const [adminOverview, setAdminOverview] = useState<AdminFirebaseOverviewResult | null>(null);
   const [adminCheckingHealth, setAdminCheckingHealth] = useState<boolean>(false);
+  const [deletedUserIds, setDeletedUserIds] = useState<string[]>([]);
 
   const isAdminUser = Boolean(auth.isAdmin || profile?.role === 'admin');
   const isProfileLoading =
@@ -638,11 +641,13 @@ export function App({
   }, [uid, auth.otpRequired, isAdminUser, adminTracking]);
 
   const mergedTrackedUsers = useMemo(() => {
+    const deletedSet = new Set(deletedUserIds);
     const byUid = new Map<string, TrackedUserAccount>();
     for (const user of adminOverview?.users ?? []) {
-      byUid.set(user.uid, user);
+      if (!deletedSet.has(user.uid)) byUid.set(user.uid, user);
     }
     for (const user of trackedUsers) {
+      if (deletedSet.has(user.uid)) continue;
       const existing = byUid.get(user.uid);
       if (!existing) {
         byUid.set(user.uid, user);
@@ -662,18 +667,78 @@ export function App({
     return Array.from(byUid.values()).sort((a, b) =>
       b.lastLoginAt.localeCompare(a.lastLoginAt)
     );
-  }, [adminOverview, trackedUsers]);
+  }, [adminOverview, trackedUsers, deletedUserIds]);
 
   const mergedLoginEvents = useMemo(() => {
+    const deletedSet = new Set(deletedUserIds);
     const byKey = new Map<string, LoginActivityEvent>();
     for (const evt of adminOverview?.events ?? []) {
-      byKey.set(evt.id, evt);
+      if (!deletedSet.has(evt.uid)) byKey.set(evt.id, evt);
     }
     for (const evt of loginEvents) {
-      byKey.set(evt.id, evt);
+      if (!deletedSet.has(evt.uid)) byKey.set(evt.id, evt);
     }
     return Array.from(byKey.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [adminOverview, loginEvents]);
+  }, [adminOverview, loginEvents, deletedUserIds]);
+
+  const handleDeleteTrackedUser = useCallback(
+    async (targetUser: TrackedUserAccount) => {
+      if (targetUser.role === 'admin' || targetUser.uid === 'admin_shaurya') {
+        throw new Error('Admin account cannot be deleted from this panel.');
+      }
+      const storedAdmin = readStoredAdminSession();
+      const currentUser = authUserRef.current;
+      const idToken =
+        currentUser && typeof currentUser.getIdToken === 'function'
+          ? await currentUser.getIdToken().catch(() => undefined)
+          : undefined;
+
+      const serverRes = await deleteAdminTrackedUser({
+        uid: targetUser.uid,
+        email: targetUser.email,
+        adminToken: storedAdmin?.adminToken,
+        idToken,
+      });
+
+      let deletedOnlyFirestore = false;
+      if (!serverRes.ok) {
+        if (
+          serverRes.code === 'FIREBASE_ADMIN_NOT_CONFIGURED' &&
+          uid &&
+          uid !== 'admin_shaurya'
+        ) {
+          await deleteTrackedUserFirestoreRecordsAsAdmin(targetUser.uid);
+          deletedOnlyFirestore = true;
+        } else {
+          throw new Error(serverRes.error || 'Unable to delete user account.');
+        }
+      }
+
+      setDeletedUserIds((prev) =>
+        prev.includes(targetUser.uid) ? prev : [...prev, targetUser.uid]
+      );
+      setTrackedUsers((prev) => prev.filter((u) => u.uid !== targetUser.uid));
+      setLoginEvents((prev) => prev.filter((evt) => evt.uid !== targetUser.uid));
+      setAdminOverview((prev) =>
+        prev
+          ? {
+              ...prev,
+              users: prev.users.filter((u) => u.uid !== targetUser.uid),
+              events: prev.events.filter((evt) => evt.uid !== targetUser.uid),
+            }
+          : null
+      );
+
+      pushToast(
+        deletedOnlyFirestore ? 'info' : 'success',
+        deletedOnlyFirestore
+          ? `Removed ${targetUser.email} from Firestore directory. Add FIREBASE_SERVICE_ACCOUNT_JSON to Vercel to delete Auth login too.`
+          : `Deleted ${targetUser.email} permanently.`
+      );
+      void refreshAdminDiagnostics();
+    },
+    [uid, pushToast, refreshAdminDiagnostics]
+  );
 
   const effectiveAdminError = adminOverview?.firebaseAdminConnected ? null : adminTrackingError;
 
@@ -1580,6 +1645,7 @@ export function App({
                 otpHealth={adminOtpHealth}
                 adminOverview={adminOverview}
                 onRefreshDiagnostics={() => void refreshAdminDiagnostics()}
+                onDeleteUser={handleDeleteTrackedUser}
               />
             </Suspense>
           ) : null}

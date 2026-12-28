@@ -76,11 +76,13 @@ export {
 export {
   checkOtpBackendHealth,
   clearVerifiedOtpSession,
+  confirmPasswordResetOtpRequest,
   defaultOtpClientService,
   getSignInKey,
   readVerifiedOtpSession,
   saveVerifiedOtpSession,
   sendEmailOtpRequest,
+  sendPasswordResetOtpRequest,
   verifyEmailOtpRequest,
   type OtpBackendHealthStatus,
   type OtpChallengeState,
@@ -91,6 +93,7 @@ export {
 
 export {
   deleteTrackedUserDirectoryEntry,
+  deleteTrackedUserFirestoreRecordsAsAdmin,
   recordAuthActivity,
   subscribeAdminLoginEvents,
   subscribeAdminUserDirectory,
@@ -105,11 +108,13 @@ export {
 
 export {
   clearStoredAdminSession,
+  deleteAdminTrackedUser,
   fetchAdminFirebaseOverview,
   readStoredAdminSession,
   saveStoredAdminSession,
   verifyAdminCredentials,
   verifyAdminSession,
+  type AdminDeleteUserResponse,
   type AdminFirebaseOverviewResult,
   type AdminSessionCheckResult,
   type AdminSessionRecord,

@@ -4,6 +4,7 @@ import {
   GoogleRedirectStartedError,
   changeUserPassword,
   clearStoredAdminSession,
+  confirmPasswordResetOtpRequest,
   consumeGoogleRedirectResult,
   defaultOtpClientService,
   deleteCurrentAuthUser,
@@ -14,6 +15,7 @@ import {
   recordAuthActivity,
   saveStoredAdminSession,
   sendPasswordReset,
+  sendPasswordResetOtpRequest,
   signInWithEmail,
   signInWithGoogle,
   signOutUser,
@@ -29,6 +31,50 @@ import {
 } from '../services/firebase';
 
 const PENDING_SIGNUP_NAME_PREFIX = 'attendx_pending_signup_name_v1:';
+const PENDING_SIGNUP_OTP_PREFIX = 'attendx_pending_signup_otp_v1:';
+
+function readPendingSignupOtpFlag(uid?: string): boolean {
+  if (!uid || typeof window === 'undefined') return false;
+  try {
+    return (
+      window.localStorage?.getItem(`${PENDING_SIGNUP_OTP_PREFIX}${uid}`) === '1' ||
+      window.sessionStorage?.getItem(`${PENDING_SIGNUP_OTP_PREFIX}${uid}`) === '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function savePendingSignupOtpFlag(uid: string): void {
+  if (!uid || typeof window === 'undefined') return;
+  try {
+    window.localStorage?.setItem(`${PENDING_SIGNUP_OTP_PREFIX}${uid}`, '1');
+    window.sessionStorage?.setItem(`${PENDING_SIGNUP_OTP_PREFIX}${uid}`, '1');
+  } catch {
+    // Ignore storage quota errors cleanly.
+  }
+}
+
+function clearPendingSignupOtpFlag(uid?: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const store of [window.localStorage, window.sessionStorage]) {
+      if (!store) continue;
+      if (uid) {
+        store.removeItem(`${PENDING_SIGNUP_OTP_PREFIX}${uid}`);
+      } else {
+        for (let i = store.length - 1; i >= 0; i -= 1) {
+          const key = store.key(i);
+          if (key?.startsWith(PENDING_SIGNUP_OTP_PREFIX)) {
+            store.removeItem(key);
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}
 
 function readPendingSignupName(uid?: string): string {
   if (typeof window === 'undefined' || !uid) return '';
@@ -84,6 +130,13 @@ export interface UseAuthState {
   signUp: (email: string, password: string, displayName?: string) => Promise<User>;
   signInGoogle: () => Promise<User>;
   sendPasswordReset: (email: string) => Promise<void>;
+  sendPasswordResetOtp?: (email: string) => Promise<OtpChallengeState>;
+  confirmPasswordResetWithOtp?: (params: {
+    email: string;
+    otp: string;
+    newPassword: string;
+    challengeToken: string;
+  }) => Promise<{ email: string; message: string }>;
   changePassword: (currentPassword: string, nextPassword: string) => Promise<void>;
   deleteAuthUser: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -243,15 +296,23 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         }
       }
 
+      const pendingSignupUid = forceFreshOtpForEmailRef.current === normalizedEmail;
       if (admin || signInProvider !== 'password') {
         return { resolvedUser: nextUser, admin, needsOtp: false };
+      }
+
+      // Sign-In uses password only (no 2FA OTP); OTP only remains required if an unverified Sign-Up OTP is still pending.
+      const pendingSignup = pendingSignupUid || readPendingSignupOtpFlag(nextUser.uid);
+      if (!pendingSignup) {
+        return { resolvedUser: nextUser, admin: false, needsOtp: false };
       }
 
       const existing = otpClient.readVerifiedSession(
         nextUser.uid,
         otpClient.getSignInKey(nextUser)
       );
-      if (forceFreshOtpForEmailRef.current !== normalizedEmail && existing) {
+      if (existing) {
+        clearPendingSignupOtpFlag(nextUser.uid);
         return { resolvedUser: nextUser, admin: false, needsOtp: false };
       }
 
@@ -343,8 +404,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
       setBusy(true);
       authActionInFlightRef.current = true;
       const normalizedEmail = email.trim().toLowerCase();
-      forceFreshOtpForEmailRef.current = normalizedEmail;
-      otpClient.clearVerifiedSession();
+      forceFreshOtpForEmailRef.current = null;
       clearStoredAdminSession();
 
       let signedInUser: User | null = null;
@@ -412,24 +472,19 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
             return signedInUser;
           }
 
-          const health = await otpClient.checkBackendHealth().catch(() => null);
-          const otpActive = Boolean(health?.configured);
-          otpClient.clearVerifiedSession(signedInUser.uid);
-          if (!otpActive) {
-            forceFreshOtpForEmailRef.current = null;
-          }
+          // Password-only Login: skip OTP gate on sign-in and log user straight into the app
+          clearPendingSignupOtpFlag(signedInUser.uid);
+          forceFreshOtpForEmailRef.current = null;
           setIsAdmin(false);
-          setOtpRequired(otpActive);
+          setOtpRequired(false);
+          setOtpChallenge(null);
           setUser(signedInUser);
           void recordAuthActivity({
             uid: signedInUser.uid,
             email: signedInUser.email ?? normalizedEmail,
-            displayName:
-              otpActive && !signedInUser.emailVerified
-                ? 'Not Registered User'
-                : signedInUser.displayName,
+            displayName: signedInUser.displayName,
             authProvider: 'email_otp',
-            eventType: otpActive ? 'login_otp_pending' : 'otp_verified',
+            eventType: 'otp_verified',
           }).catch(() => {});
           return signedInUser;
         }
@@ -512,6 +567,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         );
         otpClient.clearVerifiedSession(created.uid);
         if (otpActive) {
+          savePendingSignupOtpFlag(created.uid);
           pendingSignupNameRef.current = cleanName
             ? { uid: created.uid, name: cleanName }
             : null;
@@ -520,6 +576,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
           }
           setPendingDisplayName(cleanName);
         } else {
+          clearPendingSignupOtpFlag(created.uid);
           forceFreshOtpForEmailRef.current = null;
           pendingSignupNameRef.current = null;
           clearPendingSignupName(created.uid);
@@ -657,6 +714,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
         }
 
         forceFreshOtpForEmailRef.current = null;
+        clearPendingSignupOtpFlag(user.uid);
         otpClient.saveVerifiedSession({
           uid: user.uid,
           email: verified.email || user.email || '',
@@ -699,6 +757,48 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
     }
   }, []);
 
+  const handleSendPasswordResetOtp = useCallback(
+    async (email: string): Promise<OtpChallengeState> => {
+      setError(null);
+      setBusy(true);
+      try {
+        const sendFn = otpClient.sendPasswordResetOtp ?? sendPasswordResetOtpRequest;
+        return await sendFn(email);
+      } catch (err) {
+        const mapped = mapAuthErrorMessage(err);
+        setError(mapped);
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [otpClient]
+  );
+
+  const handleConfirmPasswordResetOtp = useCallback(
+    async (params: {
+      email: string;
+      otp: string;
+      newPassword: string;
+      challengeToken: string;
+    }): Promise<{ email: string; message: string }> => {
+      setError(null);
+      setBusy(true);
+      try {
+        const confirmFn =
+          otpClient.confirmPasswordResetOtp ?? confirmPasswordResetOtpRequest;
+        return await confirmFn(params);
+      } catch (err) {
+        const mapped = mapAuthErrorMessage(err);
+        setError(mapped);
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [otpClient]
+  );
+
   const handleChangePassword = useCallback(
     async (currentPassword: string, nextPassword: string): Promise<void> => {
       setError(null);
@@ -722,6 +822,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
       const uidToClear = user?.uid;
       await deleteCurrentAuthUser();
       otpClient.clearVerifiedSession(uidToClear);
+      clearPendingSignupOtpFlag(uidToClear);
       clearPendingSignupName(uidToClear);
       clearStoredAdminSession();
       forceFreshOtpForEmailRef.current = null;
@@ -745,6 +846,7 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
     setBusy(true);
     try {
       otpClient.clearVerifiedSession(user?.uid);
+      clearPendingSignupOtpFlag(user?.uid);
       clearPendingSignupName(user?.uid);
       clearStoredAdminSession();
       forceFreshOtpForEmailRef.current = null;
@@ -781,6 +883,8 @@ export function useAuth(otpClient: OtpClientService = defaultOtpClientService): 
     signUp,
     signInGoogle,
     sendPasswordReset: handlePasswordReset,
+    sendPasswordResetOtp: handleSendPasswordResetOtp,
+    confirmPasswordResetWithOtp: handleConfirmPasswordResetOtp,
     changePassword: handleChangePassword,
     deleteAuthUser: handleDeleteAuthUser,
     signOut,

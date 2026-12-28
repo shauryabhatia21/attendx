@@ -5,12 +5,15 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
   limit,
   onSnapshot,
   orderBy,
   query,
   setDoc,
+  where,
+  writeBatch,
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -231,6 +234,47 @@ export async function deleteTrackedUserDirectoryEntry(uid: string): Promise<void
   const db = getActiveFirestore();
   if (!db || !uid) return;
   await deleteDoc(doc(db, 'accountDirectory', uid));
+}
+
+export async function deleteTrackedUserFirestoreRecordsAsAdmin(uid: string): Promise<number> {
+  const db = getActiveFirestore();
+  if (!db || !uid) return 0;
+
+  const refs: Array<ReturnType<typeof doc>> = [
+    doc(db, 'accountDirectory', uid),
+    doc(db, 'users', uid, 'profile', 'default'),
+    doc(db, 'users', uid, 'settings', 'default'),
+    doc(db, 'users', uid, 'setupDraft', 'default'),
+  ];
+
+  const [subjectsSnap, timetableSnap, attendanceSnap, eventsSnap] = await Promise.all([
+    getDocs(collection(db, 'users', uid, 'subjects')).catch(() => null),
+    getDocs(collection(db, 'users', uid, 'timetable')).catch(() => null),
+    getDocs(collection(db, 'users', uid, 'attendance')).catch(() => null),
+    getDocs(query(collection(db, 'loginEvents'), where('uid', '==', uid), limit(300))).catch(
+      () => null
+    ),
+  ]);
+
+  for (const snap of [subjectsSnap, timetableSnap, attendanceSnap, eventsSnap]) {
+    if (snap) {
+      for (const item of snap.docs) {
+        refs.push(item.ref);
+      }
+    }
+  }
+
+  let deleted = 0;
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = writeBatch(db);
+    const slice = refs.slice(i, i + 400);
+    for (const ref of slice) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+    deleted += slice.length;
+  }
+  return deleted;
 }
 
 export function subscribeAdminUserDirectory(

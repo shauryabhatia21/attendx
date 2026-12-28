@@ -473,3 +473,266 @@ export async function fetchFirebaseAdminOverview(
     ...(authErrors.length > 0 ? { warning: authErrors.join('; ') } : {}),
   };
 }
+
+export interface AdminAuthLookupUser {
+  uid: string;
+  email: string;
+  displayName?: string;
+  emailVerified: boolean;
+  isAdminClaim: boolean;
+}
+
+export async function lookupFirebaseAuthUserByEmail(
+  emailInput: string,
+  sourceEnv: Record<string, string | undefined> = process.env,
+  fetchFn: typeof fetch = fetch
+): Promise<AdminAuthLookupUser | null> {
+  const env: AdminEnvConfig = resolveAdminEnv(sourceEnv);
+  const creds = resolveServiceAccountCredentials(sourceEnv, env.firebaseProjectId);
+  if (!creds || !creds.projectId) {
+    throw new Error('FIREBASE_ADMIN_NOT_CONFIGURED');
+  }
+
+  const normalizedEmail = emailInput.trim().toLowerCase();
+  if (!normalizedEmail) return null;
+
+  const accessToken = await getGoogleAdminAccessToken(creds, fetchFn);
+  const res = await fetchFn(
+    `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(
+      creds.projectId
+    )}/accounts:lookup`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email: [normalizedEmail] }),
+    }
+  );
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Firebase Auth lookup failed (${res.status}): ${errText}`);
+  }
+
+  const data = (await res.json()) as { users?: IdentityToolkitUser[] };
+  const found = data.users?.[0];
+  if (!found?.localId) return null;
+
+  let isAdminClaim = false;
+  try {
+    const claims = found.customAttributes
+      ? (JSON.parse(found.customAttributes) as Record<string, unknown>)
+      : {};
+    isAdminClaim = claims.role === 'admin';
+  } catch {
+    isAdminClaim = false;
+  }
+
+  return {
+    uid: found.localId,
+    email: (found.email ?? normalizedEmail).trim().toLowerCase(),
+    displayName: found.displayName?.trim() || undefined,
+    emailVerified: Boolean(found.emailVerified),
+    isAdminClaim,
+  };
+}
+
+export async function updateFirebaseUserPasswordByAdmin(
+  uid: string,
+  newPassword: string,
+  sourceEnv: Record<string, string | undefined> = process.env,
+  fetchFn: typeof fetch = fetch
+): Promise<void> {
+  const env: AdminEnvConfig = resolveAdminEnv(sourceEnv);
+  const creds = resolveServiceAccountCredentials(sourceEnv, env.firebaseProjectId);
+  if (!creds || !creds.projectId) {
+    throw new Error('FIREBASE_ADMIN_NOT_CONFIGURED');
+  }
+
+  const accessToken = await getGoogleAdminAccessToken(creds, fetchFn);
+  const res = await fetchFn(
+    `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(
+      creds.projectId
+    )}/accounts:update`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        localId: uid,
+        password: newPassword,
+        emailVerified: true,
+      }),
+    }
+  );
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Unable to update password in Firebase Auth (${res.status}): ${errText}`);
+  }
+}
+
+export interface DeleteFirebaseUserResult {
+  ok: true;
+  uid: string;
+  deletedAuthUser: boolean;
+  deletedFirestoreDocs: number;
+}
+
+const USER_SUBCOLLECTIONS = [
+  'profile',
+  'subjects',
+  'timetable',
+  'attendance',
+  'settings',
+  'setupDraft',
+] as const;
+
+export async function deleteFirebaseUserCompletely(
+  uidInput: string,
+  sourceEnv: Record<string, string | undefined> = process.env,
+  fetchFn: typeof fetch = fetch
+): Promise<DeleteFirebaseUserResult> {
+  const uid = uidInput.trim();
+  if (!uid) {
+    throw new Error('Target user ID is required.');
+  }
+
+  const env: AdminEnvConfig = resolveAdminEnv(sourceEnv);
+  const creds = resolveServiceAccountCredentials(sourceEnv, env.firebaseProjectId);
+  if (!creds || !creds.projectId) {
+    throw new Error('FIREBASE_ADMIN_NOT_CONFIGURED');
+  }
+
+  const accessToken = await getGoogleAdminAccessToken(creds, fetchFn);
+  const authHeaders = { Authorization: `Bearer ${accessToken}` };
+
+  // Safety check: verify target is not an admin user
+  const lookupRes = await fetchFn(
+    `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(
+      creds.projectId
+    )}/accounts:lookup`,
+    {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localId: [uid] }),
+    }
+  );
+
+  let authUserExists = false;
+  if (lookupRes.ok) {
+    const lookupData = (await lookupRes.json()) as { users?: IdentityToolkitUser[] };
+    const targetUser = lookupData.users?.[0];
+    if (targetUser) {
+      authUserExists = true;
+      const targetEmail = (targetUser.email ?? '').trim().toLowerCase();
+      let isClaimAdmin = false;
+      try {
+        const claims = targetUser.customAttributes
+          ? (JSON.parse(targetUser.customAttributes) as Record<string, unknown>)
+          : {};
+        isClaimAdmin = claims.role === 'admin';
+      } catch {
+        isClaimAdmin = false;
+      }
+      if (isClaimAdmin || (env.adminEmail && targetEmail === env.adminEmail)) {
+        throw new Error('CANNOT_DELETE_ADMIN');
+      }
+    }
+  }
+
+  let deletedAuthUser = false;
+  if (authUserExists) {
+    const delAuthRes = await fetchFn(
+      `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(
+        creds.projectId
+      )}/accounts:delete`,
+      {
+        method: 'POST',
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ localId: uid }),
+      }
+    );
+    if (!delAuthRes.ok) {
+      const errBody = await delAuthRes.text().catch(() => '');
+      if (!/USER_NOT_FOUND/i.test(errBody)) {
+        throw new Error(`Unable to delete Firebase Auth account (${delAuthRes.status}): ${errBody}`);
+      }
+    } else {
+      deletedAuthUser = true;
+    }
+  }
+
+  const docsBase = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    creds.projectId
+  )}/databases/(default)/documents`;
+  const docPathsToDelete = new Set<string>([`accountDirectory/${encodeURIComponent(uid)}`]);
+
+  for (const subcol of USER_SUBCOLLECTIONS) {
+    const listUrl = `${docsBase}/users/${encodeURIComponent(uid)}/${subcol}?pageSize=300`;
+    const listRes = await fetchFn(listUrl, { headers: authHeaders });
+    if (!listRes.ok) continue;
+    const listJson = (await listRes.json()) as { documents?: Array<{ name?: string }> };
+    for (const docItem of listJson.documents ?? []) {
+      const marker = '/databases/(default)/documents/';
+      const idx = docItem.name?.indexOf(marker) ?? -1;
+      if (idx >= 0 && docItem.name) {
+        docPathsToDelete.add(docItem.name.slice(idx + marker.length));
+      }
+    }
+  }
+
+  // Query loginEvents matching uid so login history is also wiped cleanly
+  const queryRes = await fetchFn(`${docsBase}:runQuery`, {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'loginEvents' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'uid' },
+            op: 'EQUAL',
+            value: { stringValue: uid },
+          },
+        },
+        limit: 300,
+      },
+    }),
+  });
+  if (queryRes.ok) {
+    const rows = (await queryRes.json().catch(() => [])) as Array<{
+      document?: { name?: string };
+    }>;
+    for (const row of rows) {
+      const marker = '/databases/(default)/documents/';
+      const docName = row.document?.name;
+      const idx = docName?.indexOf(marker) ?? -1;
+      if (idx >= 0 && docName) {
+        docPathsToDelete.add(docName.slice(idx + marker.length));
+      }
+    }
+  }
+
+  let deletedFirestoreDocs = 0;
+  for (const relPath of docPathsToDelete) {
+    const delRes = await fetchFn(`${docsBase}/${relPath}`, {
+      method: 'DELETE',
+      headers: authHeaders,
+    });
+    if (delRes.ok) {
+      deletedFirestoreDocs += 1;
+    }
+  }
+
+  return {
+    ok: true,
+    uid,
+    deletedAuthUser,
+    deletedFirestoreDocs,
+  };
+}

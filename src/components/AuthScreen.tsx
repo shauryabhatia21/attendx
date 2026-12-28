@@ -1,4 +1,12 @@
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -6,12 +14,15 @@ import {
   Eye,
   EyeOff,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Sun,
+  Timer,
   Zap,
 } from 'lucide-react';
 import type { UseAuthState } from '../hooks/useAuth';
+import type { OtpChallengeState } from '../services/firebase';
 import type { ThemeMode } from '../types/domain';
 import { AmbientBackdrop } from './AmbientBackdrop';
 import { AttendXLogo, BrandFooter } from './AttendXLogo';
@@ -23,6 +34,13 @@ interface AuthScreenProps {
   onToggleTheme: (next: ThemeMode) => void;
 }
 
+function formatTimerMMSS(totalSeconds: number): string {
+  const safe = Math.max(0, totalSeconds);
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
   const [displayName, setDisplayName] = useState('');
@@ -32,7 +50,142 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState<string | null>(null);
 
+  // Forgot-password 6-digit OTP state
+  const [resetChallenge, setResetChallenge] = useState<OtpChallengeState | null>(null);
+  const [resetDigits, setResetDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resetNowMs, setResetNowMs] = useState(() => Date.now());
+  const [allowLinkFallback, setAllowLinkFallback] = useState(false);
+  const resetDigitRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    if (mode !== 'reset' || !resetChallenge) return;
+    const timer = window.setInterval(() => setResetNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [mode, resetChallenge]);
+
+  const resetOtpCode = resetDigits.join('');
+  const resetExpirySec = resetChallenge
+    ? Math.max(0, Math.ceil((new Date(resetChallenge.expiresAt).getTime() - resetNowMs) / 1000))
+    : 0;
+  const resetCooldownSec = resetChallenge
+    ? Math.max(
+        0,
+        Math.ceil(
+          (resetChallenge.sentAtMs + resetChallenge.cooldownSeconds * 1000 - resetNowMs) / 1000
+        )
+      )
+    : 0;
+
   const visibleError = localError ?? auth.error;
+
+  function resetForgotPasswordState() {
+    setResetChallenge(null);
+    setResetDigits(['', '', '', '', '', '']);
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setAllowLinkFallback(false);
+  }
+
+  function updateResetDigit(index: number, rawValue: string) {
+    setLocalError(null);
+    auth.clearError();
+    const cleaned = rawValue.replace(/\D/g, '');
+    if (!cleaned) {
+      setResetDigits((prev) => {
+        const next = [...prev];
+        next[index] = '';
+        return next;
+      });
+      return;
+    }
+    if (cleaned.length > 1) {
+      const next = ['', '', '', '', '', ''];
+      for (let i = 0; i < 6; i += 1) {
+        next[i] = cleaned[i] ?? '';
+      }
+      setResetDigits(next);
+      resetDigitRefs.current[Math.min(5, cleaned.length - 1)]?.focus();
+      return;
+    }
+    setResetDigits((prev) => {
+      const next = [...prev];
+      next[index] = cleaned;
+      return next;
+    });
+    if (index < 5) {
+      resetDigitRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleResetDigitKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Backspace' && !resetDigits[index] && index > 0) {
+      setLocalError(null);
+      setResetDigits((prev) => {
+        const next = [...prev];
+        next[index - 1] = '';
+        return next;
+      });
+      resetDigitRefs.current[index - 1]?.focus();
+      event.preventDefault();
+    } else if (event.key === 'ArrowLeft' && index > 0) {
+      resetDigitRefs.current[index - 1]?.focus();
+      event.preventDefault();
+    } else if (event.key === 'ArrowRight' && index < 5) {
+      resetDigitRefs.current[index + 1]?.focus();
+      event.preventDefault();
+    }
+  }
+
+  function handleResetDigitPaste(event: ClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData.getData('text').replace(/\D/g, '');
+    if (!pasted) return;
+    event.preventDefault();
+    setLocalError(null);
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < 6; i += 1) {
+      next[i] = pasted[i] ?? '';
+    }
+    setResetDigits(next);
+    resetDigitRefs.current[Math.min(5, pasted.length - 1)]?.focus();
+  }
+
+  async function requestPasswordResetOtp() {
+    setLocalError(null);
+    setResetSent(null);
+    setAllowLinkFallback(false);
+    auth.clearError();
+    if (!email.trim()) {
+      setLocalError('Please enter your email address.');
+      return;
+    }
+    if (!auth.sendPasswordResetOtp) {
+      await auth.sendPasswordReset(email);
+      setResetSent('Password reset instructions sent to your email.');
+      return;
+    }
+    try {
+      const challenge = await auth.sendPasswordResetOtp(email);
+      setResetChallenge(challenge);
+      setResetNowMs(Date.now());
+      setResetDigits(['', '', '', '', '', '']);
+      setResetSent(
+        `6-digit OTP sent to ${challenge.maskedEmail || email.trim().toLowerCase()}.`
+      );
+      window.setTimeout(() => resetDigitRefs.current[0]?.focus(), 50);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      const code = (err as { code?: string })?.code ?? '';
+      if (
+        code === 'FIREBASE_ADMIN_NOT_CONFIGURED' ||
+        /FIREBASE_SERVICE_ACCOUNT_JSON/i.test(msg)
+      ) {
+        setAllowLinkFallback(true);
+      }
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,9 +204,40 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
     }
 
     if (mode === 'reset') {
+      if (!resetChallenge) {
+        await requestPasswordResetOtp();
+        return;
+      }
+      if (resetOtpCode.length !== 6) {
+        setLocalError('Please enter the 6-digit OTP code sent to your email.');
+        return;
+      }
+      if (resetExpirySec <= 0) {
+        setLocalError('OTP code expired. Please resend a fresh 6-digit OTP.');
+        return;
+      }
+      if (newPassword.length < 6) {
+        setLocalError('New password must be at least 6 characters.');
+        return;
+      }
+      if (newPassword !== confirmNewPassword) {
+        setLocalError('Passwords do not match.');
+        return;
+      }
+
       try {
-        await auth.sendPasswordReset(email);
-        setResetSent('Password reset link sent to your email.');
+        const res = await auth.confirmPasswordResetWithOtp?.({
+          email,
+          otp: resetOtpCode,
+          newPassword,
+          challengeToken: resetChallenge.challengeToken,
+        });
+        resetForgotPasswordState();
+        setPassword('');
+        setMode('signin');
+        setResetSent(
+          res?.message || 'Password updated successfully. Sign in with your new password.'
+        );
       } catch {
         // Error surfaced in auth.error
       }
@@ -236,18 +420,40 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
             </h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               {mode === 'signin'
-                ? 'Sign in to check your classes and safe bunks.'
+                ? 'Sign in with your email and password.'
                 : mode === 'signup'
                   ? 'Start tracking your semester attendance with AttendX.'
-                  : 'Enter your email and we will send a password reset link.'}
+                  : resetChallenge
+                    ? 'Enter the 6-digit OTP from your email and choose a new password.'
+                    : 'Enter your account email to receive a 6-digit password reset OTP.'}
             </p>
 
             {visibleError ? (
               <div
                 role="alert"
-                className="animate-fade-slide mt-4 rounded-xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-3.5 py-2.5 text-xs font-semibold text-[var(--primary)]"
+                className="animate-fade-slide mt-4 space-y-2 rounded-xl border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-3.5 py-2.5 text-xs font-semibold text-[var(--primary)]"
               >
-                {visibleError}
+                <p>{visibleError}</p>
+                {mode === 'reset' && allowLinkFallback ? (
+                  <button
+                    type="button"
+                    disabled={auth.busy}
+                    onClick={() => {
+                      setLocalError(null);
+                      auth.clearError();
+                      void auth
+                        .sendPasswordReset(email)
+                        .then(() => {
+                          setAllowLinkFallback(false);
+                          setResetSent('Password reset email link sent as fallback.');
+                        })
+                        .catch(() => {});
+                    }}
+                    className="inline-flex items-center rounded-full border border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-bold text-[var(--primary)] hover:bg-[var(--primary-soft)]"
+                  >
+                    Send reset link via Firebase instead
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
@@ -294,12 +500,139 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
                   name="username"
                   autoComplete="username"
                   required
+                  readOnly={mode === 'reset' && Boolean(resetChallenge)}
                   placeholder="student@college.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="attendx-input w-full rounded-2xl px-4 py-2.5 text-sm"
                 />
               </div>
+
+              {mode === 'reset' && resetChallenge ? (
+                <div className="animate-fade-slide space-y-3.5">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="reset-otp-digit-0"
+                        className="text-xs font-semibold text-[var(--text-primary)]"
+                      >
+                        6-Digit Verification OTP
+                      </label>
+                      <span
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums ${
+                          resetExpirySec <= 60
+                            ? 'text-[var(--primary)]'
+                            : 'text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        <Timer className="h-3 w-3" aria-hidden="true" />
+                        {resetExpirySec > 0
+                          ? `Expires ${formatTimerMMSS(resetExpirySec)}`
+                          : 'OTP expired'}
+                      </span>
+                    </div>
+                    <div
+                      className="grid grid-cols-6 gap-2"
+                      onPaste={handleResetDigitPaste}
+                    >
+                      {resetDigits.map((digit, index) => (
+                        <input
+                          key={index}
+                          id={`reset-otp-digit-${index}`}
+                          ref={(el) => {
+                            resetDigitRefs.current[index] = el;
+                          }}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={6}
+                          aria-label={`Reset OTP digit ${index + 1} of 6`}
+                          value={digit}
+                          disabled={auth.busy}
+                          onChange={(e) => updateResetDigit(index, e.target.value)}
+                          onKeyDown={(e) => handleResetDigitKeyDown(index, e)}
+                          className="attendx-input h-11 w-full rounded-xl text-center text-lg font-extrabold tabular-nums"
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => resetForgotPasswordState()}
+                        className="font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      >
+                        Change email
+                      </button>
+                      <button
+                        type="button"
+                        disabled={auth.busy || resetCooldownSec > 0}
+                        onClick={() => void requestPasswordResetOtp()}
+                        className="inline-flex items-center gap-1 font-bold text-[var(--primary)] disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={`h-3 w-3 ${auth.busy ? 'animate-spin' : ''}`}
+                          aria-hidden="true"
+                        />
+                        {resetCooldownSec > 0
+                          ? `Resend in ${resetCooldownSec}s`
+                          : 'Resend 6-digit OTP'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reset-new-password"
+                      className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      New Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="reset-new-password"
+                        type={showNewPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        required
+                        placeholder="At least 6 characters"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="attendx-input w-full rounded-2xl py-2.5 pr-11 pl-4 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+                      >
+                        {showNewPassword ? (
+                          <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reset-confirm-password"
+                      className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      Confirm New Password
+                    </label>
+                    <input
+                      id="reset-confirm-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      placeholder="Re-enter new password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      className="attendx-input w-full rounded-2xl px-4 py-2.5 text-sm"
+                    />
+                  </div>
+                </div>
+              ) : null}
 
               {mode !== 'reset' ? (
                 <div>
@@ -314,8 +647,10 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
                       <button
                         type="button"
                         onClick={() => {
+                          resetForgotPasswordState();
                           setMode('reset');
                           setLocalError(null);
+                          setResetSent(null);
                           auth.clearError();
                         }}
                         className="text-xs font-semibold text-[var(--primary)] hover:underline"
@@ -363,14 +698,16 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
                       ? 'Sign In'
                       : mode === 'signup'
                         ? 'Create Account'
-                        : 'Send Reset Link'}
+                        : resetChallenge
+                          ? 'Verify OTP & Update Password'
+                          : 'Send 6-Digit OTP'}
                 </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              {mode !== 'reset' ? (
+              {mode === 'signup' ? (
                 <p className="text-center text-[11px] font-medium text-[var(--text-secondary)]">
-                  6-digit Email OTP verification applies to email sign-in &amp; sign-up.
+                  New accounts verify via a 6-digit Email OTP code.
                 </p>
               ) : null}
             </form>
@@ -379,6 +716,7 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
               <button
                 type="button"
                 onClick={() => {
+                  resetForgotPasswordState();
                   setMode('signin');
                   setLocalError(null);
                   setResetSent(null);

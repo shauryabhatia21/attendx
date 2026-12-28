@@ -200,6 +200,18 @@ function makeAuth(overrides: Partial<UseAuthState> = {}): UseAuthState {
     signUp: vi.fn(async () => user),
     signInGoogle: vi.fn(async () => user),
     sendPasswordReset: vi.fn(async () => undefined),
+    sendPasswordResetOtp: vi.fn(async () => ({
+      challengeToken: 'v1.reset.sig',
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      cooldownSeconds: 25,
+      maskedEmail: 'sh*****@bennett.edu',
+      sentAtMs: Date.now(),
+      mode: 'password_reset' as const,
+    })),
+    confirmPasswordResetWithOtp: vi.fn(async ({ email }) => ({
+      email,
+      message: 'Password updated successfully.',
+    })),
     changePassword: vi.fn(async () => undefined),
     deleteAuthUser: vi.fn(async () => undefined),
     signOut: vi.fn(async () => undefined),
@@ -639,5 +651,182 @@ describe('AttendX Email OTP Gate & Admin-Only Backend Dashboard', () => {
     expect(
       await screen.findByRole('heading', { name: /User Emails & Login Activity/i })
     ).toBeInTheDocument();
+  });
+
+  it('supports Forgot Password via 6-digit Email OTP and password-only Sign In without OTP prompt', async () => {
+    const user = userEvent.setup();
+    const sendPasswordResetOtp = vi.fn(async () => ({
+      challengeToken: 'v1.pwreset.sig',
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      cooldownSeconds: 25,
+      maskedEmail: 'sh*****@bennett.edu',
+      sentAtMs: Date.now(),
+      mode: 'password_reset' as const,
+    }));
+    const confirmPasswordResetWithOtp = vi.fn(async () => ({
+      email: 'shaurya@bennett.edu',
+      message: 'Password updated successfully. Sign in with your new password.',
+    }));
+
+    const authState = makeAuth({
+      user: null,
+      sendPasswordResetOtp,
+      confirmPasswordResetWithOtp,
+    });
+
+    render(<App repo={makeMinimalRepo(null)} authHook={() => authState} />);
+
+    // Sign In should only ask for Email & Password (no login OTP notice)
+    expect(screen.queryByText(/OTP verification applies to email sign-in/i)).not.toBeInTheDocument();
+
+    // Open Forgot password? flow
+    await user.click(screen.getByRole('button', { name: /Forgot password\?/i }));
+    await user.type(screen.getByLabelText(/Email Address/i), 'shaurya@bennett.edu');
+    await user.click(screen.getByRole('button', { name: /Send 6-Digit OTP/i }));
+
+    await waitFor(() => {
+      expect(sendPasswordResetOtp).toHaveBeenCalledWith('shaurya@bennett.edu');
+    });
+
+    const firstDigit = await screen.findByLabelText(/Reset OTP digit 1 of 6/i);
+    await user.click(firstDigit);
+    await user.paste('742910');
+
+    await user.type(screen.getByLabelText(/^New Password$/i), 'NewStrongPass9');
+    await user.type(screen.getByLabelText(/Confirm New Password/i), 'NewStrongPass9');
+    await user.click(screen.getByRole('button', { name: /Verify OTP & Update Password/i }));
+
+    await waitFor(() => {
+      expect(confirmPasswordResetWithOtp).toHaveBeenCalledWith({
+        email: 'shaurya@bennett.edu',
+        otp: '742910',
+        newPassword: 'NewStrongPass9',
+        challengeToken: 'v1.pwreset.sig',
+      });
+    });
+
+    // Returns cleanly to Sign In tab with confirmation status
+    expect(await screen.findByText(/Password updated successfully/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Welcome back/i })).toBeInTheDocument();
+  });
+
+  it('allows Admin to delete non-admin users from the Admin Dashboard with confirmation modal while protecting admin accounts', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/admin/delete-user')) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            uid: 'u_pending',
+            deletedAuthUser: true,
+            deletedFirestoreDocs: 3,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const trackedUsers: TrackedUserAccount[] = [
+        {
+          uid: 'u_admin',
+          email: 'attendxbyshaurya@gmail.com',
+          displayName: 'Shaurya Admin',
+          authProvider: 'email_otp',
+          role: 'admin',
+          emailVerified: true,
+          lastLoginStatus: 'verified',
+          onboardingCompleted: true,
+          loginCount: 5,
+          firstLoginAt: '2026-12-20T09:00:00.000Z',
+          lastLoginAt: '2026-12-27T16:10:00.000Z',
+          lastPlatform: 'web',
+          updatedAt: '2026-12-27T16:10:00.000Z',
+        },
+        {
+          uid: 'u_pending',
+          email: 'rohan@college.edu',
+          displayName: 'Not Registered User',
+          authProvider: 'email_otp',
+          role: 'student',
+          emailVerified: false,
+          lastLoginStatus: 'otp_pending',
+          onboardingCompleted: false,
+          loginCount: 1,
+          firstLoginAt: '2026-12-27T15:30:00.000Z',
+          lastLoginAt: '2026-12-27T15:30:00.000Z',
+          lastPlatform: 'android',
+          updatedAt: '2026-12-27T15:30:00.000Z',
+        },
+      ];
+
+      render(
+        <App
+          repo={makeMinimalRepo(makeStudentProfile('admin'))}
+          authHook={() => makeAuth({ isAdmin: true })}
+          initialTab="backend"
+          checkHealth={async () => ({
+            ok: true,
+            service: 'attendx',
+            version: '1.0.0',
+            firestoreReachable: true,
+            authReady: true,
+            firebaseConfigured: true,
+            emulatorMode: false,
+            staticHealthOk: true,
+            latencyMs: 12,
+            timestamp: '2026-12-27T16:15:00.000Z',
+            detail: 'Connected',
+          })}
+          checkOtpHealth={async () => ({
+            ok: true,
+            configured: true,
+            provider: 'gmail-smtp',
+            hasResendKey: false,
+            hasSigningSecret: true,
+            hasProjectId: true,
+            fromEmailConfigured: true,
+            missing: [],
+          })}
+          adminTracking={{ users: trackedUsers, events: [] }}
+        />
+      );
+
+      expect(
+        await screen.findByRole('heading', { name: /User Emails & Login Activity/i })
+      ).toBeInTheDocument();
+
+      // Admin row is protected (no delete button); student row has Delete button
+      expect(
+        screen.queryByRole('button', { name: /Delete user attendxbyshaurya@gmail\.com/i })
+      ).not.toBeInTheDocument();
+      const deleteBtns = screen.getAllByRole('button', {
+        name: /Delete user rohan@college\.edu/i,
+      });
+      await user.click(deleteBtns[0]);
+
+      const dialog = await screen.findByRole('dialog', { name: /Delete User Account\?/i });
+      expect(within(dialog).getByText('rohan@college.edu')).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: /Delete User Permanently/i }));
+
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith(
+          '/api/admin/delete-user',
+          expect.objectContaining({
+            method: 'POST',
+            body: JSON.stringify({ uid: 'u_pending', email: 'rohan@college.edu' }),
+          })
+        );
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByText('rohan@college.edu')).not.toBeInTheDocument();
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

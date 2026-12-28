@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   OtpHttpError,
@@ -20,6 +21,52 @@ import {
   fetchFirebaseAdminOverview,
   resetFirebaseAdminCacheForTests,
 } from '../../api/_lib/firebaseAdminRest';
+import { handlePasswordResetOtpRequest } from '../../api/otp/reset-password';
+import { handleAdminDeleteUserRequest } from '../../api/admin/delete-user';
+
+function makeMockReq(
+  method: string,
+  headers: Record<string, string> = {},
+  body?: unknown
+): IncomingMessage & { body?: unknown } {
+  return {
+    method,
+    headers,
+    body,
+    async *[Symbol.asyncIterator]() {},
+  } as unknown as IncomingMessage & { body?: unknown };
+}
+
+function makeMockRes(): ServerResponse & {
+  headersMap: Record<string, string>;
+  bodyText: string;
+  jsonBody: () => Record<string, unknown>;
+} {
+  const headersMap: Record<string, string> = {};
+  let bodyText = '';
+  return {
+    statusCode: 200,
+    headersMap,
+    get bodyText() {
+      return bodyText;
+    },
+    setHeader(k: string, v: string) {
+      headersMap[k.toLowerCase()] = String(v);
+      return this;
+    },
+    end(chunk?: string | Buffer) {
+      if (chunk) bodyText += chunk.toString();
+      return this;
+    },
+    jsonBody() {
+      return JSON.parse(bodyText || '{}') as Record<string, unknown>;
+    },
+  } as unknown as ServerResponse & {
+    headersMap: Record<string, string>;
+    bodyText: string;
+    jsonBody: () => Record<string, unknown>;
+  };
+}
 
 const TEST_ENV: OtpEnvConfig = {
   resendApiKey: 're_test_key_123456',
@@ -465,5 +512,256 @@ describe('Email OTP server service (Resend + HMAC)', () => {
     expect(mergedStudent?.loginCount).toBe(4);
     expect(mergedAdmin?.role).toBe('admin');
     expect(connected.events).toHaveLength(1);
+  });
+
+  it('sends 6-digit password reset OTP via Gmail SMTP and updates Firebase password after OTP confirmation', async () => {
+    resetFirebaseAdminCacheForTests();
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+
+    const resetEnv: Record<string, string> = {
+      FIREBASE_PROJECT_ID: 'attendx-14a0c',
+      OTP_SIGNING_SECRET: TEST_ENV.signingSecret,
+      GMAIL_USER: 'attendx.sender@gmail.com',
+      GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop',
+      FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+        project_id: 'attendx-14a0c',
+        client_email: 'firebase-adminsdk@attendx-14a0c.iam.gserviceaccount.com',
+        private_key: privateKey,
+      }),
+    };
+
+    const updatedPayloads: Array<Record<string, unknown>> = [];
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === 'https://oauth2.googleapis.com/token') {
+        return new Response(JSON.stringify({ access_token: 'admin-access-tok', expires_in: 3600 }), {
+          status: 200,
+        });
+      }
+      if (url.includes('/accounts:lookup')) {
+        return new Response(
+          JSON.stringify({
+            users: [
+              {
+                localId: 'uid_reset_1',
+                email: 'rohan@bennett.edu',
+                displayName: 'Rohan',
+                emailVerified: true,
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/accounts:update')) {
+        updatedPayloads.push(JSON.parse(String(init?.body || '{}')) as Record<string, unknown>);
+        return new Response(JSON.stringify({ localId: 'uid_reset_1' }), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    const sendSmtpSpy = vi.fn(async () => ({ messageId: 'reset-msg-1' }));
+
+    const sendRes = makeMockRes();
+    await handlePasswordResetOtpRequest(
+      makeMockReq('POST', {}, { action: 'send', email: 'rohan@bennett.edu' }),
+      sendRes,
+      resetEnv,
+      {
+        fetchFn: mockFetch as unknown as typeof fetch,
+        sendSmtpMail: sendSmtpSpy,
+        nowMs: () => 1_700_000_000_000,
+        randomOtp: () => '314159',
+      }
+    );
+
+    expect(sendRes.statusCode).toBe(200);
+    const sendJson = sendRes.jsonBody();
+    expect(sendJson.ok).toBe(true);
+    expect(sendJson.provider).toBe('gmail-smtp');
+    expect(sendSmtpSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'rohan@bennett.edu',
+        subject: expect.stringContaining('314159'),
+      })
+    );
+
+    // Wrong OTP must be rejected before password changes
+    const wrongRes = makeMockRes();
+    await handlePasswordResetOtpRequest(
+      makeMockReq('POST', {}, {
+        action: 'confirm',
+        email: 'rohan@bennett.edu',
+        otp: '000000',
+        newPassword: 'NewPass123!',
+        challengeToken: sendJson.challengeToken,
+      }),
+      wrongRes,
+      resetEnv,
+      {
+        fetchFn: mockFetch as unknown as typeof fetch,
+        nowMs: () => 1_700_000_010_000,
+      }
+    );
+    expect(wrongRes.statusCode).toBe(400);
+    expect(updatedPayloads).toHaveLength(0);
+
+    // Valid OTP updates Firebase Auth password immediately
+    const okRes = makeMockRes();
+    await handlePasswordResetOtpRequest(
+      makeMockReq('POST', {}, {
+        action: 'confirm',
+        email: 'rohan@bennett.edu',
+        otp: '314159',
+        newPassword: 'NewPass123!',
+        challengeToken: sendJson.challengeToken,
+      }),
+      okRes,
+      resetEnv,
+      {
+        fetchFn: mockFetch as unknown as typeof fetch,
+        nowMs: () => 1_700_000_020_000,
+      }
+    );
+    expect(okRes.statusCode).toBe(200);
+    expect(okRes.jsonBody().ok).toBe(true);
+    expect(updatedPayloads).toEqual([
+      expect.objectContaining({
+        localId: 'uid_reset_1',
+        password: 'NewPass123!',
+        emailVerified: true,
+      }),
+    ]);
+  });
+
+  it('requires Admin authorization to delete users, protects admin account, and wipes Firebase Auth + Firestore records', async () => {
+    resetFirebaseAdminCacheForTests();
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+
+    const adminEnvConfig: AdminEnvConfig = {
+      ...TEST_ENV,
+      adminEmail: 'attendxbyshaurya@gmail.com',
+      adminPasswordHash: hashAdminPassword('SampleAdminPass#1', '0123456789abcdef0123456789abcdef'),
+    };
+    const loggedIn = verifyAdminCredentialsLogin(
+      'attendxbyshaurya@gmail.com',
+      'SampleAdminPass#1',
+      adminEnvConfig
+    );
+
+    const serverEnv: Record<string, string> = {
+      FIREBASE_PROJECT_ID: 'attendx-14a0c',
+      OTP_SIGNING_SECRET: TEST_ENV.signingSecret,
+      ADMIN_EMAIL: 'attendxbyshaurya@gmail.com',
+      FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+        project_id: 'attendx-14a0c',
+        client_email: 'firebase-adminsdk@attendx-14a0c.iam.gserviceaccount.com',
+        private_key: privateKey,
+      }),
+    };
+
+    const deletedPaths: string[] = [];
+    const deletedAuthUids: string[] = [];
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === 'https://oauth2.googleapis.com/token') {
+        return new Response(JSON.stringify({ access_token: 'admin-access-tok', expires_in: 3600 }), {
+          status: 200,
+        });
+      }
+      if (url.includes('/accounts:lookup')) {
+        return new Response(
+          JSON.stringify({
+            users: [{ localId: 'u_victim', email: 'victim@college.edu' }],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/accounts:delete')) {
+        const body = JSON.parse(String(init?.body || '{}')) as { localId: string };
+        deletedAuthUids.push(body.localId);
+        return new Response('{}', { status: 200 });
+      }
+      if (init?.method === 'DELETE') {
+        deletedPaths.push(url);
+        return new Response('{}', { status: 200 });
+      }
+      if (url.includes('/documents/users/u_victim/subjects')) {
+        return new Response(
+          JSON.stringify({
+            documents: [
+              {
+                name: 'projects/attendx-14a0c/databases/(default)/documents/users/u_victim/subjects/sub1',
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes(':runQuery')) {
+        return new Response(
+          JSON.stringify([
+            {
+              document: {
+                name: 'projects/attendx-14a0c/databases/(default)/documents/loginEvents/evt_victim',
+              },
+            },
+          ]),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ documents: [] }), { status: 200 });
+    });
+
+    // Rejects unauthorized requests
+    const unauthRes = makeMockRes();
+    await handleAdminDeleteUserRequest(
+      makeMockReq('POST', {}, { uid: 'u_victim', email: 'victim@college.edu' }),
+      unauthRes,
+      serverEnv,
+      mockFetch as unknown as typeof fetch
+    );
+    expect(unauthRes.statusCode).toBe(403);
+
+    // Blocks deleting admin account
+    const protectRes = makeMockRes();
+    await handleAdminDeleteUserRequest(
+      makeMockReq(
+        'POST',
+        { authorization: `Bearer ${loggedIn.adminToken}` },
+        { uid: 'uid_admin', email: 'attendxbyshaurya@gmail.com' }
+      ),
+      protectRes,
+      serverEnv,
+      mockFetch as unknown as typeof fetch
+    );
+    expect(protectRes.statusCode).toBe(400);
+
+    // Succeeds for student account and deletes Auth + Firestore docs
+    const okRes = makeMockRes();
+    await handleAdminDeleteUserRequest(
+      makeMockReq(
+        'POST',
+        { authorization: `Bearer ${loggedIn.adminToken}` },
+        { uid: 'u_victim', email: 'victim@college.edu' }
+      ),
+      okRes,
+      serverEnv,
+      mockFetch as unknown as typeof fetch
+    );
+    expect(okRes.statusCode).toBe(200);
+    expect(okRes.jsonBody()).toMatchObject({ ok: true, uid: 'u_victim', deletedAuthUser: true });
+    expect(deletedAuthUids).toEqual(['u_victim']);
+    expect(deletedPaths.some((p) => p.includes('/accountDirectory/u_victim'))).toBe(true);
+    expect(deletedPaths.some((p) => p.includes('/users/u_victim/subjects/sub1'))).toBe(true);
+    expect(deletedPaths.some((p) => p.includes('/loginEvents/evt_victim'))).toBe(true);
   });
 });

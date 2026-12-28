@@ -1,6 +1,6 @@
 import type { User } from 'firebase/auth';
 
-export type OtpFlowMode = 'signup' | 'signin';
+export type OtpFlowMode = 'signup' | 'signin' | 'password_reset';
 
 export type OtpEmailProvider = 'gmail-smtp' | 'smtp' | 'brevo' | 'resend' | 'none';
 
@@ -48,6 +48,13 @@ export interface OtpClientService {
     challengeToken: string
   ) => Promise<{ verifiedAt: string; proofToken: string; email: string }>;
   checkBackendHealth: () => Promise<OtpBackendHealthStatus>;
+  sendPasswordResetOtp?: (email: string) => Promise<OtpChallengeState>;
+  confirmPasswordResetOtp?: (params: {
+    email: string;
+    otp: string;
+    newPassword: string;
+    challengeToken: string;
+  }) => Promise<{ email: string; message: string }>;
 }
 
 const OTP_STORAGE_PREFIX = 'attendx_otp_session_v1:';
@@ -231,6 +238,85 @@ export async function checkOtpBackendHealth(): Promise<OtpBackendHealthStatus> {
   }
 }
 
+export async function sendPasswordResetOtpRequest(
+  email: string
+): Promise<OtpChallengeState> {
+  const response = await fetch(buildApiUrl('/api/otp/reset-password'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'send', email: email.trim().toLowerCase() }),
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    code?: string;
+    challengeToken?: string;
+    expiresAt?: string;
+    cooldownSeconds?: number;
+    maskedEmail?: string;
+    provider?: OtpEmailProvider;
+  };
+
+  if (!response.ok || !payload.ok || !payload.challengeToken || !payload.expiresAt) {
+    const err = new Error(
+      payload.error || `Unable to send password reset OTP (HTTP ${response.status}).`
+    ) as Error & { code?: string };
+    if (payload.code) err.code = payload.code;
+    throw err;
+  }
+
+  return {
+    challengeToken: payload.challengeToken,
+    expiresAt: payload.expiresAt,
+    cooldownSeconds: payload.cooldownSeconds ?? 25,
+    maskedEmail: payload.maskedEmail ?? '',
+    sentAtMs: Date.now(),
+    mode: 'password_reset',
+    provider: payload.provider,
+  };
+}
+
+export async function confirmPasswordResetOtpRequest(params: {
+  email: string;
+  otp: string;
+  newPassword: string;
+  challengeToken: string;
+}): Promise<{ email: string; message: string }> {
+  const response = await fetch(buildApiUrl('/api/otp/reset-password'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'confirm',
+      email: params.email.trim().toLowerCase(),
+      otp: params.otp.trim(),
+      newPassword: params.newPassword,
+      challengeToken: params.challengeToken,
+    }),
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    code?: string;
+    email?: string;
+    message?: string;
+  };
+
+  if (!response.ok || !payload.ok) {
+    const err = new Error(
+      payload.error || `Password reset OTP verification failed (HTTP ${response.status}).`
+    ) as Error & { code?: string };
+    if (payload.code) err.code = payload.code;
+    throw err;
+  }
+
+  return {
+    email: payload.email ?? params.email.trim().toLowerCase(),
+    message: payload.message ?? 'Password updated successfully. You can now sign in.',
+  };
+}
+
 export const defaultOtpClientService: OtpClientService = {
   getSignInKey,
   readVerifiedSession: readVerifiedOtpSession,
@@ -239,4 +325,6 @@ export const defaultOtpClientService: OtpClientService = {
   sendOtp: sendEmailOtpRequest,
   verifyOtp: verifyEmailOtpRequest,
   checkBackendHealth: checkOtpBackendHealth,
+  sendPasswordResetOtp: sendPasswordResetOtpRequest,
+  confirmPasswordResetOtp: confirmPasswordResetOtpRequest,
 };

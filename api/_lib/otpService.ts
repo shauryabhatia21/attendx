@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import nodemailer from 'nodemailer';
 
-export type OtpMode = 'signup' | 'signin';
+export type OtpMode = 'signup' | 'signin' | 'password_reset';
 export type OtpEmailProvider = 'gmail-smtp' | 'smtp' | 'brevo' | 'resend' | 'none';
 
 export interface OtpEnvConfig {
@@ -388,7 +388,11 @@ function buildOtpEmailHtml(params: {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
   const actionLabel =
-    params.mode === 'signup' ? 'verify your new AttendX account' : 'complete your AttendX sign-in';
+    params.mode === 'password_reset'
+      ? 'reset your AttendX account password'
+      : params.mode === 'signup'
+        ? 'verify your new AttendX account'
+        : 'complete your AttendX sign-in';
 
   return `
 <!DOCTYPE html>
@@ -470,6 +474,130 @@ async function defaultSendSmtpMail(mail: SmtpMailPayload): Promise<{ messageId?:
   return { messageId: typeof info.messageId === 'string' ? info.messageId : undefined };
 }
 
+async function deliverOtpEmail(params: {
+  toEmail: string;
+  recipientName?: string;
+  subject: string;
+  html: string;
+  text: string;
+  env: OtpEnvConfig;
+  deps: SendOtpDependencies;
+}): Promise<{ provider: Exclude<OtpEmailProvider, 'none'>; messageId?: string }> {
+  const { toEmail, recipientName, subject, html, text, env, deps } = params;
+  const sender = resolveSenderConfig(env);
+
+  if (sender.provider === 'gmail-smtp' || sender.provider === 'smtp') {
+    const smtpHost =
+      env.smtpHost || (env.gmailUser && env.gmailAppPassword ? 'smtp.gmail.com' : '');
+    const smtpUser = env.smtpUser || env.gmailUser || '';
+    const smtpPass =
+      env.smtpPass ||
+      (env.gmailAppPassword ? env.gmailAppPassword.replace(/\s+/g, '') : '');
+    const port = env.smtpPort ?? 465;
+    const from = env.smtpFromEmail || `AttendX <${smtpUser}>`;
+    const sendSmtp = deps.sendSmtpMail ?? defaultSendSmtpMail;
+    try {
+      const info = await sendSmtp({
+        host: smtpHost,
+        port,
+        secure: port === 465,
+        user: smtpUser,
+        pass: smtpPass,
+        from,
+        to: toEmail,
+        subject,
+        html,
+        text,
+      });
+      return { provider: sender.provider, messageId: info.messageId };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'SMTP delivery failed';
+      throw new OtpHttpError(502, 'SMTP_DELIVERY_FAILED', `Unable to send OTP via SMTP: ${msg}`);
+    }
+  }
+
+  if (sender.provider === 'brevo' && env.brevoApiKey && env.brevoSenderEmail) {
+    const fetchFn = deps.fetchImpl ?? fetch;
+    const parsedSender = extractEmailParts(env.brevoSenderEmail);
+    const brevoResponse = await fetchFn('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': env.brevoApiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: {
+          name: env.brevoSenderName || parsedSender.name,
+          email: parsedSender.email,
+        },
+        to: [
+          {
+            email: toEmail,
+            ...(recipientName ? { name: recipientName } : {}),
+          },
+        ],
+        subject,
+        htmlContent: html,
+        textContent: text,
+      }),
+    });
+    const brevoBody = (await brevoResponse.json().catch(() => ({}))) as {
+      messageId?: string;
+      message?: string;
+    };
+    if (!brevoResponse.ok) {
+      const rawMsg = brevoBody.message || `Brevo failed with status ${brevoResponse.status}`;
+      throw new OtpHttpError(
+        brevoResponse.status === 401 || brevoResponse.status === 403 ? 502 : 400,
+        'EMAIL_DELIVERY_FAILED',
+        `Unable to send OTP email via Brevo: ${rawMsg}`
+      );
+    }
+    return { provider: 'brevo', messageId: brevoBody.messageId };
+  }
+
+  const fetchFn = deps.fetchImpl ?? fetch;
+  const resendResponse = await fetchFn('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.resendApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: env.resendFromEmail || 'AttendX <onboarding@resend.dev>',
+      to: [toEmail],
+      subject,
+      html,
+      text,
+    }),
+  });
+
+  const resendBody = (await resendResponse.json().catch(() => ({}))) as {
+    id?: string;
+    message?: string;
+    error?: { message?: string };
+  };
+
+  if (!resendResponse.ok) {
+    const rawMsg =
+      resendBody.message ||
+      resendBody.error?.message ||
+      `Resend failed with status ${resendResponse.status}`;
+    const isSandboxRestriction =
+      rawMsg.toLowerCase().includes('only send testing emails') ||
+      rawMsg.toLowerCase().includes('verify a domain');
+    throw new OtpHttpError(
+      resendResponse.status === 401 || resendResponse.status === 403 ? 502 : 400,
+      isSandboxRestriction ? 'RESEND_DOMAIN_REQUIRED' : 'EMAIL_DELIVERY_FAILED',
+      isSandboxRestriction
+        ? `${rawMsg} Configure free Gmail SMTP (GMAIL_USER + GMAIL_APP_PASSWORD) or Brevo (BREVO_API_KEY + BREVO_SENDER_EMAIL) to deliver 6-digit OTPs to every student email.`
+        : `Unable to send OTP email: ${rawMsg}`
+    );
+  }
+  return { provider: 'resend', messageId: resendBody.id };
+}
+
 export async function issueAndSendEmailOtp(
   caller: VerifiedFirebaseCaller,
   mode: OtpMode,
@@ -518,132 +646,20 @@ export async function issueAndSendEmailOtp(
   const challengeToken = `v1.${payloadB64}.${sigB64}`;
 
   const expiresMinutes = Math.round(OTP_TTL_MS / 60000);
-  const subject = `${otp} is your AttendX verification code`;
-  const html = buildOtpEmailHtml({
-    otp,
+  const delivery = await deliverOtpEmail({
+    toEmail: caller.email,
     recipientName: caller.name,
-    mode,
-    expiresMinutes,
+    subject: `${otp} is your AttendX verification code`,
+    html: buildOtpEmailHtml({
+      otp,
+      recipientName: caller.name,
+      mode,
+      expiresMinutes,
+    }),
+    text: `Your AttendX 6-digit verification code is ${otp}. It expires in ${expiresMinutes} minutes.`,
+    env,
+    deps,
   });
-  const text = `Your AttendX 6-digit verification code is ${otp}. It expires in ${expiresMinutes} minutes.`;
-
-  const sender = resolveSenderConfig(env);
-  let deliveredMessageId: string | undefined;
-  let deliveredProvider: Exclude<OtpEmailProvider, 'none'> = 'resend';
-
-  if (sender.provider === 'gmail-smtp' || sender.provider === 'smtp') {
-    const smtpHost =
-      env.smtpHost || (env.gmailUser && env.gmailAppPassword ? 'smtp.gmail.com' : '');
-    const smtpUser = env.smtpUser || env.gmailUser || '';
-    const smtpPass =
-      env.smtpPass ||
-      (env.gmailAppPassword ? env.gmailAppPassword.replace(/\s+/g, '') : '');
-    const port = env.smtpPort ?? 465;
-    const from = env.smtpFromEmail || `AttendX <${smtpUser}>`;
-    const sendSmtp = deps.sendSmtpMail ?? defaultSendSmtpMail;
-    try {
-      const info = await sendSmtp({
-        host: smtpHost,
-        port,
-        secure: port === 465,
-        user: smtpUser,
-        pass: smtpPass,
-        from,
-        to: caller.email,
-        subject,
-        html,
-        text,
-      });
-      deliveredMessageId = info.messageId;
-      deliveredProvider = sender.provider;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'SMTP delivery failed';
-      throw new OtpHttpError(502, 'SMTP_DELIVERY_FAILED', `Unable to send OTP via SMTP: ${msg}`);
-    }
-  } else if (sender.provider === 'brevo' && env.brevoApiKey && env.brevoSenderEmail) {
-    const fetchFn = deps.fetchImpl ?? fetch;
-    const parsedSender = extractEmailParts(env.brevoSenderEmail);
-    const brevoResponse = await fetchFn('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': env.brevoApiKey,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        sender: {
-          name: env.brevoSenderName || parsedSender.name,
-          email: parsedSender.email,
-        },
-        to: [
-          {
-            email: caller.email,
-            ...(caller.name ? { name: caller.name } : {}),
-          },
-        ],
-        subject,
-        htmlContent: html,
-        textContent: text,
-      }),
-    });
-    const brevoBody = (await brevoResponse.json().catch(() => ({}))) as {
-      messageId?: string;
-      message?: string;
-      code?: string;
-    };
-    if (!brevoResponse.ok) {
-      const rawMsg =
-        brevoBody.message || `Brevo failed with status ${brevoResponse.status}`;
-      throw new OtpHttpError(
-        brevoResponse.status === 401 || brevoResponse.status === 403 ? 502 : 400,
-        'EMAIL_DELIVERY_FAILED',
-        `Unable to send OTP email via Brevo: ${rawMsg}`
-      );
-    }
-    deliveredMessageId = brevoBody.messageId;
-    deliveredProvider = 'brevo';
-  } else {
-    const fetchFn = deps.fetchImpl ?? fetch;
-    const resendResponse = await fetchFn('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.resendApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: env.resendFromEmail || 'AttendX <onboarding@resend.dev>',
-        to: [caller.email],
-        subject,
-        html,
-        text,
-      }),
-    });
-
-    const resendBody = (await resendResponse.json().catch(() => ({}))) as {
-      id?: string;
-      message?: string;
-      error?: { message?: string };
-    };
-
-    if (!resendResponse.ok) {
-      const rawMsg =
-        resendBody.message ||
-        resendBody.error?.message ||
-        `Resend failed with status ${resendResponse.status}`;
-      const isSandboxRestriction =
-        rawMsg.toLowerCase().includes('only send testing emails') ||
-        rawMsg.toLowerCase().includes('verify a domain');
-      throw new OtpHttpError(
-        resendResponse.status === 401 || resendResponse.status === 403 ? 502 : 400,
-        isSandboxRestriction ? 'RESEND_DOMAIN_REQUIRED' : 'EMAIL_DELIVERY_FAILED',
-        isSandboxRestriction
-          ? `${rawMsg} Configure free Gmail SMTP (GMAIL_USER + GMAIL_APP_PASSWORD) or Brevo (BREVO_API_KEY + BREVO_SENDER_EMAIL) to deliver 6-digit OTPs to every student email.`
-          : `Unable to send OTP email: ${rawMsg}`
-      );
-    }
-    deliveredMessageId = resendBody.id;
-    deliveredProvider = 'resend';
-  }
 
   sendCooldownByUid.set(caller.uid, nowMs + RESEND_COOLDOWN_MS);
 
@@ -653,8 +669,187 @@ export async function issueAndSendEmailOtp(
     expiresAt: new Date(exp).toISOString(),
     cooldownSeconds: Math.round(RESEND_COOLDOWN_MS / 1000),
     maskedEmail: maskEmailAddress(caller.email),
-    provider: deliveredProvider,
-    messageId: deliveredMessageId,
+    provider: delivery.provider,
+    messageId: delivery.messageId,
+  };
+}
+
+export async function issueAndSendPasswordResetOtp(
+  target: { uid: string; email: string; displayName?: string },
+  env: OtpEnvConfig = resolveOtpEnv(),
+  deps: SendOtpDependencies = {}
+): Promise<SendOtpResult> {
+  assertOtpEnvConfigured(env);
+
+  const normalizedEmail = target.email.trim().toLowerCase();
+  const nowMs = (deps.nowMs ?? Date.now)();
+  pruneTransientMaps(nowMs);
+
+  const cooldownKey = `pwreset:${normalizedEmail}`;
+  const cooldownUntil = sendCooldownByUid.get(cooldownKey) ?? 0;
+  if (cooldownUntil > nowMs) {
+    const remainingSec = Math.max(1, Math.ceil((cooldownUntil - nowMs) / 1000));
+    throw new OtpHttpError(
+      429,
+      'OTP_COOLDOWN',
+      `Please wait ${remainingSec}s before requesting another OTP code.`
+    );
+  }
+
+  const otp = deps.randomOtp
+    ? deps.randomOtp()
+    : String(crypto.randomInt(100000, 1000000));
+  if (!/^\d{6}$/.test(otp)) {
+    throw new OtpHttpError(500, 'OTP_GENERATION_FAILED', 'Generated OTP code was invalid.');
+  }
+
+  const cid = crypto.randomUUID();
+  const exp = nowMs + OTP_TTL_MS;
+  const otpHash = hmacSign(
+    env.signingSecret,
+    `pwreset:${cid}:${target.uid}:${normalizedEmail}:${exp}:${otp}`
+  );
+  const payload: ChallengePayload = {
+    cid,
+    uid: target.uid,
+    email: normalizedEmail,
+    authTime: 0,
+    mode: 'password_reset',
+    exp,
+    otpHash,
+  };
+  const payloadB64 = toBase64Url(JSON.stringify(payload));
+  const sigB64 = hmacSign(env.signingSecret, `pwrch:${payloadB64}`);
+  const challengeToken = `v1.${payloadB64}.${sigB64}`;
+
+  const expiresMinutes = Math.round(OTP_TTL_MS / 60000);
+  const delivery = await deliverOtpEmail({
+    toEmail: normalizedEmail,
+    recipientName: target.displayName,
+    subject: `${otp} is your AttendX password reset code`,
+    html: buildOtpEmailHtml({
+      otp,
+      recipientName: target.displayName,
+      mode: 'password_reset',
+      expiresMinutes,
+    }),
+    text: `Your AttendX 6-digit password reset code is ${otp}. It expires in ${expiresMinutes} minutes.`,
+    env,
+    deps,
+  });
+
+  sendCooldownByUid.set(cooldownKey, nowMs + RESEND_COOLDOWN_MS);
+
+  return {
+    ok: true,
+    challengeToken,
+    expiresAt: new Date(exp).toISOString(),
+    cooldownSeconds: Math.round(RESEND_COOLDOWN_MS / 1000),
+    maskedEmail: maskEmailAddress(normalizedEmail),
+    provider: delivery.provider,
+    messageId: delivery.messageId,
+  };
+}
+
+export function verifyPasswordResetOtpChallenge(
+  input: { email: string; otp: string; challengeToken: string },
+  env: OtpEnvConfig = resolveOtpEnv(),
+  nowMs: number = Date.now()
+): { cid: string; uid: string; email: string } {
+  if (!env.signingSecret) {
+    throw new OtpHttpError(
+      503,
+      'OTP_EMAIL_NOT_CONFIGURED',
+      'OTP_SIGNING_SECRET is missing on the server.'
+    );
+  }
+
+  pruneTransientMaps(nowMs);
+
+  const normalizedEmail = input.email.trim().toLowerCase();
+  const submittedOtp = input.otp.trim();
+  if (!/^\d{6}$/.test(submittedOtp)) {
+    throw new OtpHttpError(400, 'INVALID_OTP_FORMAT', 'Please enter a valid 6-digit OTP code.');
+  }
+
+  const parts = input.challengeToken.trim().split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') {
+    throw new OtpHttpError(400, 'INVALID_CHALLENGE', 'Invalid password reset OTP token.');
+  }
+
+  const [, payloadB64, sigB64] = parts;
+  const expectedSig = hmacSign(env.signingSecret, `pwrch:${payloadB64}`);
+  if (!safeEqualStrings(sigB64, expectedSig)) {
+    throw new OtpHttpError(400, 'INVALID_CHALLENGE', 'OTP challenge signature verification failed.');
+  }
+
+  let payload: ChallengePayload;
+  try {
+    payload = JSON.parse(fromBase64Url(payloadB64).toString('utf8')) as ChallengePayload;
+  } catch {
+    throw new OtpHttpError(400, 'INVALID_CHALLENGE', 'Corrupted OTP challenge payload.');
+  }
+
+  if (payload.mode !== 'password_reset' || payload.email !== normalizedEmail || !payload.uid) {
+    throw new OtpHttpError(
+      403,
+      'CHALLENGE_ACCOUNT_MISMATCH',
+      'This OTP code does not match the entered email address. Request a new code.'
+    );
+  }
+
+  if (consumedChallenges.has(payload.cid)) {
+    throw new OtpHttpError(
+      400,
+      'OTP_ALREADY_USED',
+      'This OTP code has already been used. Please request a fresh code.'
+    );
+  }
+
+  if (nowMs > payload.exp) {
+    throw new OtpHttpError(
+      400,
+      'OTP_EXPIRED',
+      'This OTP code has expired. Tap Resend OTP to get a new 6-digit code.'
+    );
+  }
+
+  const attemptEntry = attemptsByChallengeId.get(payload.cid) ?? {
+    count: 0,
+    expiresAtMs: payload.exp,
+  };
+  if (attemptEntry.count >= MAX_VERIFY_ATTEMPTS) {
+    throw new OtpHttpError(
+      429,
+      'TOO_MANY_ATTEMPTS',
+      'Too many incorrect OTP attempts. Please request a new code.'
+    );
+  }
+
+  const expectedOtpHash = hmacSign(
+    env.signingSecret,
+    `pwreset:${payload.cid}:${payload.uid}:${normalizedEmail}:${payload.exp}:${submittedOtp}`
+  );
+  if (!safeEqualStrings(expectedOtpHash, payload.otpHash)) {
+    attemptEntry.count += 1;
+    attemptsByChallengeId.set(payload.cid, attemptEntry);
+    const left = Math.max(0, MAX_VERIFY_ATTEMPTS - attemptEntry.count);
+    throw new OtpHttpError(
+      400,
+      'OTP_INCORRECT',
+      left > 0
+        ? `Incorrect 6-digit OTP (${left} attempt${left === 1 ? '' : 's'} remaining).`
+        : 'Incorrect 6-digit OTP. Too many attempts — please request a new code.'
+    );
+  }
+
+  consumedChallenges.set(payload.cid, payload.exp);
+  attemptsByChallengeId.delete(payload.cid);
+
+  return {
+    cid: payload.cid,
+    uid: payload.uid,
+    email: normalizedEmail,
   };
 }
 

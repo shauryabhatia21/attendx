@@ -11,7 +11,9 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import type { AdminFirebaseOverviewResult } from '../services/firebase/adminAuthService';
 import type { OtpBackendHealthStatus } from '../services/firebase/otpService';
@@ -31,6 +33,7 @@ interface BackendDashboardViewProps {
   otpHealth: OtpBackendHealthStatus | null;
   adminOverview?: AdminFirebaseOverviewResult | null;
   onRefreshDiagnostics: () => void;
+  onDeleteUser?: (user: TrackedUserAccount) => Promise<void>;
 }
 
 type UserFilter = 'all' | 'verified' | 'pending' | 'email_otp' | 'google';
@@ -99,10 +102,35 @@ export function BackendDashboardView({
   otpHealth,
   adminOverview = null,
   onRefreshDiagnostics,
+  onDeleteUser,
 }: BackendDashboardViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState<UserFilter>('all');
   const [subView, setSubView] = useState<BackendSubView>('users');
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<TrackedUserAccount | null>(null);
+  const [deletingUid, setDeletingUid] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const openDeleteDialog = (targetUser: TrackedUserAccount) => {
+    setDeleteError(null);
+    setPendingDeleteUser(targetUser);
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!pendingDeleteUser || !onDeleteUser) return;
+    setDeleteError(null);
+    setDeletingUid(pendingDeleteUser.uid);
+    try {
+      await onDeleteUser(pendingDeleteUser);
+      setPendingDeleteUser(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Unable to delete this user right now.'
+      );
+    } finally {
+      setDeletingUid(null);
+    }
+  };
 
   const stats = useMemo(() => {
     const totalUsers = trackedUsers.length;
@@ -293,7 +321,7 @@ export function BackendDashboardView({
             {otpHealth?.configured
               ? otpHealth.universalDelivery === false
                 ? 'Resend onboarding@resend.dev only delivers 6-digit OTPs to the Resend owner email. Add GMAIL_USER + GMAIL_APP_PASSWORD or BREVO_API_KEY + BREVO_SENDER_EMAIL in Vercel for free all-email 6-digit OTP delivery.'
-                : `Active provider: ${otpHealth.provider} (free all-email delivery), HMAC signing secret, and Firebase check ready.`
+                : `Active provider: ${otpHealth.provider} (Sign-Up & Forgot-Password OTP), HMAC signing secret, and Firebase check ready.`
               : otpHealth?.missing.length
                 ? `Missing: ${otpHealth.missing.join(', ')}`
                 : 'Checking /api/otp/send configuration...'}
@@ -462,12 +490,14 @@ export function BackendDashboardView({
                         <th className="py-2.5 px-3">Logins</th>
                         <th className="py-2.5 px-3">College &amp; Setup</th>
                         <th className="py-2.5 px-3">Platform</th>
-                        <th className="py-2.5 pl-3">Last Login</th>
+                        <th className="py-2.5 px-3">Last Login</th>
+                        {onDeleteUser ? <th className="py-2.5 pl-3 text-right">Actions</th> : null}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)]">
                       {filteredUsers.map((user) => {
                         const unregistered = isUnregisteredUser(user);
+                        const canDelete = Boolean(onDeleteUser) && user.role !== 'admin';
                         return (
                           <tr key={user.uid} className="hover:bg-[var(--bg-surface-2)]/70">
                             <td className="py-3 pr-3">
@@ -485,7 +515,13 @@ export function BackendDashboardView({
                             </td>
                             <td className="py-3 px-3">
                               <div className="font-medium">
-                                {user.authProvider === 'google' ? 'Google OAuth' : 'Email + 6-Digit OTP'}
+                                {user.authProvider === 'google'
+                                  ? 'Google OAuth'
+                                  : unregistered
+                                    ? 'Email (Signup OTP Pending)'
+                                    : user.otpVerifiedAt
+                                      ? 'Email + Password (OTP Verified)'
+                                      : 'Email + Password'}
                               </div>
                               <span
                                 className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -524,12 +560,32 @@ export function BackendDashboardView({
                                 {user.userAgentSummary || '—'}
                               </div>
                             </td>
-                            <td className="py-3 pl-3 tabular-nums">
+                            <td className="py-3 px-3 tabular-nums">
                               <div>{formatTimestamp(user.lastLoginAt)}</div>
                               <div className="text-[var(--text-secondary)]">
                                 Joined {formatTimestamp(user.firstLoginAt)}
                               </div>
                             </td>
+                            {onDeleteUser ? (
+                              <td className="py-3 pl-3 text-right">
+                                {canDelete ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openDeleteDialog(user)}
+                                    disabled={deletingUid === user.uid}
+                                    aria-label={`Delete user ${user.email}`}
+                                    className="inline-flex items-center gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-bold text-red-600 transition hover:bg-red-500 hover:text-white disabled:opacity-50 dark:text-red-300"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Delete</span>
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                                    Protected
+                                  </span>
+                                )}
+                              </td>
+                            ) : null}
                           </tr>
                         );
                       })}
@@ -540,6 +596,7 @@ export function BackendDashboardView({
                 <div className="grid grid-cols-1 gap-3 md:hidden">
                   {filteredUsers.map((user) => {
                     const unregistered = isUnregisteredUser(user);
+                    const canDelete = Boolean(onDeleteUser) && user.role !== 'admin';
                     return (
                       <div
                         key={user.uid}
@@ -567,12 +624,26 @@ export function BackendDashboardView({
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--text-secondary)]">
-                          <span>{user.authProvider === 'google' ? 'Google' : 'Email OTP'}</span>
+                          <span>{user.authProvider === 'google' ? 'Google' : 'Email'}</span>
                           <span>· {user.loginCount} login(s)</span>
                           <span>· {user.lastPlatform}</span>
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">
-                          Last login: {formatTimestamp(user.lastLoginAt)}
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <span className="text-[11px] text-[var(--text-secondary)]">
+                            Last login: {formatTimestamp(user.lastLoginAt)}
+                          </span>
+                          {canDelete ? (
+                            <button
+                              type="button"
+                              onClick={() => openDeleteDialog(user)}
+                              disabled={deletingUid === user.uid}
+                              aria-label={`Delete user ${user.email}`}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-[11px] font-bold text-red-600 transition hover:bg-red-500 hover:text-white disabled:opacity-50 dark:text-red-300"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Delete</span>
+                            </button>
+                          ) : null}
                         </div>
                       </div>
                     );
@@ -619,6 +690,82 @@ export function BackendDashboardView({
           </div>
         )}
       </section>
+
+      {pendingDeleteUser ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-user-modal-title"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div className="attendx-card animate-modal-in w-full max-w-md space-y-4 p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  id="delete-user-modal-title"
+                  className="font-display text-lg font-extrabold text-[var(--text-primary)]"
+                >
+                  Delete User Account?
+                </h3>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  This permanently removes their login account, profile, timetable, attendance records, and directory history.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !deletingUid && setPendingDeleteUser(null)}
+                aria-label="Close delete user confirmation"
+                className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5 text-xs space-y-1">
+              <p className="font-bold text-sm text-[var(--text-primary)]">
+                {isUnregisteredUser(pendingDeleteUser)
+                  ? 'Not Registered User'
+                  : pendingDeleteUser.displayName}
+              </p>
+              <p className="text-[var(--text-secondary)]">{pendingDeleteUser.email}</p>
+              <p className="font-mono text-[11px] text-[var(--text-secondary)]">
+                UID: {pendingDeleteUser.uid}
+              </p>
+            </div>
+
+            {deleteError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-semibold text-red-600 dark:text-red-300"
+              >
+                {deleteError}
+              </div>
+            ) : null}
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deletingUid !== null}
+                onClick={() => setPendingDeleteUser(null)}
+                className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingUid !== null}
+                onClick={() => void confirmDeleteUser()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {deletingUid ? 'Deleting...' : 'Delete User Permanently'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -194,3 +194,78 @@ export async function fetchAdminFirebaseOverview(params?: {
     return null;
   }
 }
+
+export interface AdminDeleteUserResponse {
+  ok: boolean;
+  uid: string;
+  deletedAuthUser?: boolean;
+  deletedFirestoreDocs?: number;
+  code?: string;
+  error?: string;
+}
+
+export async function deleteAdminTrackedUser(params: {
+  uid: string;
+  email?: string;
+  adminToken?: string;
+  idToken?: string;
+}): Promise<AdminDeleteUserResponse> {
+  if (typeof fetch !== 'function') {
+    return { ok: false, uid: params.uid, code: 'NETWORK_UNAVAILABLE', error: 'Fetch unavailable.' };
+  }
+  const token = params.adminToken || params.idToken;
+  if (!token) {
+    return {
+      ok: false,
+      uid: params.uid,
+      code: 'ADMIN_REQUIRED',
+      error: 'Admin session token is required to delete users.',
+    };
+  }
+
+  try {
+    const response = await fetch(buildApiUrl('/api/admin/delete-user'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        uid: params.uid,
+        ...(params.email ? { email: params.email } : {}),
+      }),
+    });
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      ok?: boolean;
+      uid?: string;
+      deletedAuthUser?: boolean;
+      deletedFirestoreDocs?: number;
+      code?: string;
+      error?: string;
+    };
+
+    if (!response.ok || !payload.ok) {
+      return {
+        ok: false,
+        uid: params.uid,
+        code: payload.code || `HTTP_${response.status}`,
+        error: payload.error || `Unable to delete user (HTTP ${response.status}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      uid: payload.uid || params.uid,
+      deletedAuthUser: payload.deletedAuthUser,
+      deletedFirestoreDocs: payload.deletedFirestoreDocs,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      uid: params.uid,
+      code: 'NETWORK_ERROR',
+      error: err instanceof Error ? err.message : 'Network error deleting user.',
+    };
+  }
+}
