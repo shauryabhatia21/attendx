@@ -1,6 +1,12 @@
 import { generateKeyPairSync } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ATTENDX_EMAIL_LOGO_CID,
+  getAttendxEmailLogoBuffer,
+} from '../../api/_lib/otpEmailLogo';
 import {
   OtpHttpError,
   buildOtpEmailHtml,
@@ -138,9 +144,27 @@ describe('Email OTP server service (Resend + HMAC)', () => {
         port: 465,
         user: 'attendx.sender@gmail.com',
         pass: 'abcdefghijklmnop',
+        replyTo: 'attendx.sender@gmail.com',
         to: 'shaurya@college.edu',
+        headers: expect.objectContaining({
+          'Auto-Submitted': 'auto-generated',
+          'X-Auto-Response-Suppress': 'All',
+        }),
+        attachments: [
+          expect.objectContaining({
+            filename: 'attendx-logo.png',
+            contentType: 'image/png',
+            cid: ATTENDX_EMAIL_LOGO_CID,
+            contentDisposition: 'inline',
+          }),
+        ],
       })
     );
+    const smtpSentPayload = (sendSmtpSpy.mock.calls[0] as unknown[] | undefined)?.[0] as
+      | { html?: string }
+      | undefined;
+    expect(smtpSentPayload?.html).toContain(`cid:${ATTENDX_EMAIL_LOGO_CID}`);
+    expect(smtpSentPayload?.html).not.toContain('attendx-beta-rosy.vercel.app');
 
     const brevoEnv: OtpEnvConfig = {
       signingSecret: TEST_ENV.signingSecret,
@@ -899,11 +923,18 @@ describe('AttendX themed OTP email renderer', () => {
     expect(signupHtml).toContain('https://attendx-beta-rosy.vercel.app/icons/attendx-email-logo.png');
     expect(signupHtml).not.toContain('border-radius:12px');
     expect(signupHtml).not.toContain('<a ');
+    expect(signupHtml).not.toContain('display:none');
+    expect(signupHtml).not.toContain('&#847;');
     expect(signupHtml).toContain('739104');
     expect(signupHtml).toContain('Track. Plan. Stay Safe.');
     expect(signupHtml).toContain('Shaurya Bhatia');
     expect(signupHtml).not.toContain('<script>alert(1)</script>');
     expect(signupHtml).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+
+    const diskPng = fs.readFileSync(
+      path.join(process.cwd(), 'public/icons/attendx-email-logo.png')
+    );
+    expect(getAttendxEmailLogoBuffer().equals(diskPng)).toBe(true);
 
     const resetHtml = buildOtpEmailHtml({
       otp: '314159',

@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import nodemailer from 'nodemailer';
+import {
+  ATTENDX_EMAIL_LOGO_CID,
+  getAttendxEmailLogoBuffer,
+} from './otpEmailLogo.js';
 
 export type OtpMode = 'signup' | 'signin' | 'password_reset';
 export type OtpEmailProvider = 'gmail-smtp' | 'smtp' | 'brevo' | 'resend' | 'none';
@@ -414,7 +418,7 @@ function getOtpEmailCopy(mode: OtpMode) {
       leadText:
         'Use the 6-digit OTP below in AttendX to reset your account password.',
       securityNote:
-        'Did not request a password reset? You can safely ignore this email — your password stays unchanged.',
+        'Did not request a password reset? You can ignore this email — your password stays unchanged.',
     };
   }
   if (mode === 'signup') {
@@ -425,7 +429,7 @@ function getOtpEmailCopy(mode: OtpMode) {
       leadText:
         'Use the 6-digit OTP below in AttendX to verify your email and finish signing up.',
       securityNote:
-        'Never share this one-time OTP code with anyone.',
+        'Enter this code directly inside AttendX. If you did not request it, you can ignore this email.',
     };
   }
   return {
@@ -435,7 +439,7 @@ function getOtpEmailCopy(mode: OtpMode) {
     leadText:
       'Use the 6-digit OTP below inside AttendX to confirm your request.',
     securityNote:
-      'Never share this one-time OTP code with anyone.',
+      'Enter this code directly inside AttendX. If you did not request it, you can ignore this email.',
   };
 }
 
@@ -473,15 +477,15 @@ export function buildOtpEmailHtml(params: {
   mode: OtpMode;
   expiresMinutes: number;
   appUrl?: string;
+  logoSrc?: string;
 }): string {
   const safeName = escapeEmailHtml(params.recipientName?.trim() || 'Student');
   const safeOtp = escapeEmailHtml(params.otp.trim());
   const appUrl = normalizePublicAppUrl(params.appUrl);
-  const safeLogoUrl = escapeEmailHtml(`${appUrl}/icons/attendx-email-logo.png`);
-  const copy = getOtpEmailCopy(params.mode);
-  const preheader = escapeEmailHtml(
-    `Your AttendX 6-digit OTP is ${params.otp} (valid for ${params.expiresMinutes} minutes) to ${copy.actionSummary}.`
+  const safeLogoUrl = escapeEmailHtml(
+    params.logoSrc?.trim() || `${appUrl}/icons/attendx-email-logo.png`
   );
+  const copy = getOtpEmailCopy(params.mode);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -499,7 +503,6 @@ export function buildOtpEmailHtml(params: {
     </style>
   </head>
   <body style="margin:0;padding:0;background-color:#F7F3EB;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#171717;-webkit-font-smoothing:antialiased;">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${preheader}&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;</div>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F7F3EB;">
       <tr>
         <td align="center" style="padding:28px 14px;">
@@ -570,6 +573,14 @@ export function buildOtpEmailHtml(params: {
 </html>`.trim();
 }
 
+export interface SmtpAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+  cid: string;
+  contentDisposition: 'inline' | 'attachment';
+}
+
 export interface SmtpMailPayload {
   host: string;
   port: number;
@@ -577,10 +588,13 @@ export interface SmtpMailPayload {
   user: string;
   pass: string;
   from: string;
+  replyTo?: string;
   to: string;
   subject: string;
   html: string;
   text: string;
+  headers?: Record<string, string>;
+  attachments?: SmtpAttachment[];
 }
 
 export interface SendOtpDependencies {
@@ -613,10 +627,13 @@ async function defaultSendSmtpMail(mail: SmtpMailPayload): Promise<{ messageId?:
   });
   const info = await transporter.sendMail({
     from: mail.from,
+    ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
     to: mail.to,
     subject: mail.subject,
     html: mail.html,
     text: mail.text,
+    ...(mail.headers ? { headers: mail.headers } : {}),
+    ...(mail.attachments ? { attachments: mail.attachments } : {}),
   });
   return { messageId: typeof info.messageId === 'string' ? info.messageId : undefined };
 }
@@ -626,11 +643,13 @@ async function deliverOtpEmail(params: {
   recipientName?: string;
   subject: string;
   html: string;
+  smtpHtml?: string;
   text: string;
+  challengeId?: string;
   env: OtpEnvConfig;
   deps: SendOtpDependencies;
 }): Promise<{ provider: Exclude<OtpEmailProvider, 'none'>; messageId?: string }> {
-  const { toEmail, recipientName, subject, html, text, env, deps } = params;
+  const { toEmail, recipientName, subject, html, smtpHtml, text, challengeId, env, deps } = params;
   const sender = resolveSenderConfig(env);
 
   if (sender.provider === 'gmail-smtp' || sender.provider === 'smtp') {
@@ -642,6 +661,7 @@ async function deliverOtpEmail(params: {
       (env.gmailAppPassword ? env.gmailAppPassword.replace(/\s+/g, '') : '');
     const port = env.smtpPort ?? 465;
     const from = env.smtpFromEmail || `AttendX <${smtpUser}>`;
+    const replyTo = extractEmailParts(from).email || smtpUser;
     const sendSmtp = deps.sendSmtpMail ?? defaultSendSmtpMail;
     try {
       const info = await sendSmtp({
@@ -651,10 +671,25 @@ async function deliverOtpEmail(params: {
         user: smtpUser,
         pass: smtpPass,
         from,
+        replyTo,
         to: toEmail,
         subject,
-        html,
+        html: smtpHtml ?? html,
         text,
+        headers: {
+          'Auto-Submitted': 'auto-generated',
+          'X-Auto-Response-Suppress': 'All',
+          ...(challengeId ? { 'X-Entity-Ref-ID': challengeId } : {}),
+        },
+        attachments: [
+          {
+            filename: 'attendx-logo.png',
+            content: getAttendxEmailLogoBuffer(),
+            contentType: 'image/png',
+            cid: ATTENDX_EMAIL_LOGO_CID,
+            contentDisposition: 'inline',
+          },
+        ],
       });
       return { provider: sender.provider, messageId: info.messageId };
     } catch (err) {
@@ -797,12 +832,21 @@ export async function issueAndSendEmailOtp(
     toEmail: caller.email,
     recipientName: caller.name,
     subject: `${otp} is your AttendX verification code`,
+    challengeId: cid,
     html: buildOtpEmailHtml({
       otp,
       recipientName: caller.name,
       mode,
       expiresMinutes,
       appUrl: env.publicAppUrl,
+    }),
+    smtpHtml: buildOtpEmailHtml({
+      otp,
+      recipientName: caller.name,
+      mode,
+      expiresMinutes,
+      appUrl: env.publicAppUrl,
+      logoSrc: `cid:${ATTENDX_EMAIL_LOGO_CID}`,
     }),
     text: buildOtpEmailText({
       otp,
@@ -881,12 +925,21 @@ export async function issueAndSendPasswordResetOtp(
     toEmail: normalizedEmail,
     recipientName: target.displayName,
     subject: `${otp} is your AttendX password reset code`,
+    challengeId: cid,
     html: buildOtpEmailHtml({
       otp,
       recipientName: target.displayName,
       mode: 'password_reset',
       expiresMinutes,
       appUrl: env.publicAppUrl,
+    }),
+    smtpHtml: buildOtpEmailHtml({
+      otp,
+      recipientName: target.displayName,
+      mode: 'password_reset',
+      expiresMinutes,
+      appUrl: env.publicAppUrl,
+      logoSrc: `cid:${ATTENDX_EMAIL_LOGO_CID}`,
     }),
     text: buildOtpEmailText({
       otp,
