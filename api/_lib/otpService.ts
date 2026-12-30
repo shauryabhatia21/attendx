@@ -22,6 +22,7 @@ export interface OtpEnvConfig {
   firebaseProjectId?: string;
   firebaseAuthEmulatorHost?: string;
   allowEmulatorAuth?: boolean;
+  publicAppUrl?: string;
   nodeEnv?: string;
 }
 
@@ -128,8 +129,26 @@ export function resolveOtpEnv(source: Record<string, string | undefined> = proce
     allowEmulatorAuth:
       source.ALLOW_FIREBASE_EMULATOR_AUTH === 'true' ||
       source.VITE_USE_FIREBASE_EMULATORS === 'true',
+    publicAppUrl: normalizePublicAppUrl(
+      source.PUBLIC_APP_URL?.trim() ||
+        source.VITE_PUBLIC_APP_URL?.trim() ||
+        (source.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+          ? `https://${source.VERCEL_PROJECT_PRODUCTION_URL.trim().replace(/^https?:\/\//i, '')}`
+          : undefined)
+    ),
     nodeEnv: source.NODE_ENV?.trim() || undefined,
   };
+}
+
+const DEFAULT_PUBLIC_APP_URL = 'https://attendx-beta-rosy.vercel.app';
+
+function normalizePublicAppUrl(raw?: string): string {
+  if (!raw) return DEFAULT_PUBLIC_APP_URL;
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\/[^/\s]+/i.test(trimmed)) {
+    return DEFAULT_PUBLIC_APP_URL;
+  }
+  return trimmed;
 }
 
 function resolveSenderConfig(env: OtpEnvConfig): {
@@ -377,45 +396,235 @@ function pruneTransientMaps(nowMs: number): void {
   }
 }
 
-function buildOtpEmailHtml(params: {
+function escapeEmailHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getOtpEmailCopy(mode: OtpMode) {
+  if (mode === 'password_reset') {
+    return {
+      badgeLabel: 'PASSWORD RESET',
+      headline: 'Reset your AttendX password',
+      actionSummary: 'reset your AttendX password',
+      leadText:
+        'We received a request to update your password. Enter this 6-digit verification code in AttendX to choose a new password.',
+      advisoryTitle: 'Security Notice',
+      advisoryBody:
+        'Didn’t request a password reset? Ignore this email safely — your password and attendance records remain unchanged.',
+      ctaLabel: 'Return to AttendX',
+    };
+  }
+  if (mode === 'signup') {
+    return {
+      badgeLabel: 'NEW ACCOUNT OTP',
+      headline: 'Verify your email to start tracking',
+      actionSummary: 'activate your new AttendX account',
+      leadText:
+        'Welcome to AttendX. Enter the 6-digit verification code below to confirm your email and unlock your attendance tracker.',
+      advisoryTitle: 'Built for 75% Attendance Precision',
+      advisoryBody:
+        'Real-time safe-bunk math, weekly Mon–Sun timetable sync, AI photo schedule import, and 10-minute pre-class reminders.',
+      ctaLabel: 'Open AttendX Workspace',
+    };
+  }
+  return {
+    badgeLabel: 'SIGN-IN SECURITY',
+    headline: 'Confirm your AttendX sign-in',
+    actionSummary: 'complete your AttendX sign-in',
+    leadText:
+      'Enter the 6-digit verification code below inside AttendX to securely finish signing in.',
+    advisoryTitle: 'Security Tip',
+    advisoryBody:
+      'Never share this one-time code with anyone. AttendX never asks for your OTP over chat, call, or external links.',
+    ctaLabel: 'Open AttendX',
+  };
+}
+
+export function buildOtpEmailText(params: {
   otp: string;
   recipientName?: string;
   mode: OtpMode;
   expiresMinutes: number;
+  appUrl?: string;
 }): string {
-  const safeName = (params.recipientName || 'Student')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-  const actionLabel =
-    params.mode === 'password_reset'
-      ? 'reset your AttendX account password'
-      : params.mode === 'signup'
-        ? 'verify your new AttendX account'
-        : 'complete your AttendX sign-in';
+  const name = params.recipientName?.trim() || 'Student';
+  const appUrl = normalizePublicAppUrl(params.appUrl);
+  const copy = getOtpEmailCopy(params.mode);
 
-  return `
-<!DOCTYPE html>
-<html lang="en">
-  <body style="margin:0;padding:24px;background:#F7F3EB;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#171717;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:20px;border:1px solid rgba(23,23,23,0.08);overflow:hidden;">
+  return [
+    'ATTENDX — Track. Plan. Stay Safe.',
+    '',
+    `Hi ${name},`,
+    '',
+    copy.leadText,
+    '',
+    `6-Digit OTP Code: ${params.otp}`,
+    `Expires in: ${params.expiresMinutes} minutes (one-time use only)`,
+    '',
+    `${copy.advisoryTitle}: ${copy.advisoryBody}`,
+    '',
+    `${copy.ctaLabel}: ${appUrl}`,
+    '',
+    '—',
+    'AttendX · Track. Plan. Stay Safe.',
+    'Designed & Created by Shaurya Bhatia',
+  ].join('\n');
+}
+
+export function buildOtpEmailHtml(params: {
+  otp: string;
+  recipientName?: string;
+  mode: OtpMode;
+  expiresMinutes: number;
+  appUrl?: string;
+}): string {
+  const safeName = escapeEmailHtml(params.recipientName?.trim() || 'Student');
+  const safeOtp = escapeEmailHtml(params.otp.trim());
+  const appUrl = normalizePublicAppUrl(params.appUrl);
+  const safeAppUrl = escapeEmailHtml(appUrl);
+  const safeIconUrl = escapeEmailHtml(`${appUrl}/icons/icon-192.png`);
+  const copy = getOtpEmailCopy(params.mode);
+  const digits = safeOtp.slice(0, 6).split('');
+  const preheader = escapeEmailHtml(
+    `Your AttendX 6-digit code is ${params.otp} (valid for ${params.expiresMinutes} minutes) to ${copy.actionSummary}.`
+  );
+
+  const digitBoxesHtml = digits
+    .map(
+      (digit) =>
+        `<span class="ax-digit" style="display:inline-block;width:40px;height:50px;line-height:50px;margin:0 3px;background-color:#FFFFFF;border:1.5px solid #E9BAC3;border-radius:12px;font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:26px;font-weight:800;color:#D7193F;text-align:center;vertical-align:middle;box-shadow:0 2px 6px rgba(215,25,63,0.08);">${digit}</span>`
+    )
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>${safeOtp} — AttendX Verification</title>
+    <style>
+      @media (prefers-color-scheme: dark) {
+        .ax-canvas { background-color: #101113 !important; color: #F5F5F7 !important; }
+        .ax-card { background-color: #18191D !important; border-color: rgba(255,255,255,0.12) !important; box-shadow: 0 18px 44px rgba(0,0,0,0.6) !important; }
+        .ax-divider { border-color: rgba(255,255,255,0.09) !important; }
+        .ax-title { color: #F5F5F7 !important; }
+        .ax-muted { color: #B4B8C2 !important; }
+        .ax-badge { background-color: rgba(229,29,69,0.18) !important; border-color: rgba(251,113,133,0.34) !important; color: #FB7185 !important; }
+        .ax-otp-panel { background-color: #1F2026 !important; border-color: rgba(251,113,133,0.28) !important; }
+        .ax-digit { background-color: #141519 !important; border-color: rgba(251,113,133,0.42) !important; color: #E51D45 !important; }
+        .ax-copy-pill { background-color: #141519 !important; border-color: rgba(255,255,255,0.14) !important; color: #F5F5F7 !important; }
+        .ax-gold-pill { background-color: rgba(229,180,102,0.15) !important; color: #E5B466 !important; }
+        .ax-rose-pill { background-color: rgba(229,29,69,0.16) !important; color: #FB7185 !important; }
+        .ax-advisory { background-color: #141519 !important; border-color: rgba(229,180,102,0.28) !important; }
+        .ax-cta { background-color: #E51D45 !important; }
+        .ax-footer { background-color: #141519 !important; border-color: rgba(255,255,255,0.09) !important; color: #B4B8C2 !important; }
+      }
+      @media only screen and (max-width: 480px) {
+        .ax-pad { padding-left: 18px !important; padding-right: 18px !important; }
+        .ax-digit { width: 35px !important; height: 44px !important; line-height: 44px !important; margin: 0 2px !important; font-size: 22px !important; }
+      }
+    </style>
+  </head>
+  <body class="ax-canvas" style="margin:0;padding:0;background-color:#F7F3EB;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#171717;-webkit-font-smoothing:antialiased;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${preheader}&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;</div>
+    <table role="presentation" class="ax-canvas" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F7F3EB;">
       <tr>
-        <td style="padding:28px 28px 18px 28px;border-bottom:1px solid rgba(23,23,23,0.06);">
-          <div style="display:inline-block;padding:6px 12px;border-radius:999px;background:#FDECEF;color:#D7193F;font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">AttendX Security</div>
-          <h1 style="margin:14px 0 6px 0;font-size:22px;line-height:1.25;color:#171717;">Your 6-digit verification code</h1>
-          <p style="margin:0;font-size:14px;line-height:1.55;color:#77736D;">Hi ${safeName}, enter the code below to ${actionLabel}.</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:28px;text-align:center;">
-          <div style="display:inline-block;padding:16px 28px;border-radius:16px;background:#F7F3EB;border:1px solid rgba(215,25,63,0.22);font-size:34px;font-weight:800;letter-spacing:0.32em;color:#D7193F;font-variant-numeric:tabular-nums;">${params.otp}</div>
-          <p style="margin:18px 0 0 0;font-size:13px;color:#77736D;">This code expires in <strong>${params.expiresMinutes} minutes</strong>. Never share this code with anyone.</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:16px 28px 24px 28px;background:#FAF7F1;border-top:1px solid rgba(23,23,23,0.06);font-size:12px;color:#77736D;">
-          AttendX · Track. Plan. Stay Safe.<br/>
-          Designed &amp; Created by Shaurya Bhatia
+        <td align="center" style="padding:28px 14px;">
+          <table role="presentation" class="ax-card" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#FFFFFF;border-radius:24px;border:1px solid #E7DFD1;overflow:hidden;box-shadow:0 14px 34px rgba(44,34,24,0.08);">
+            <!-- Top AttendX Crimson-Wine-Champagne Signature Strip -->
+            <tr>
+              <td height="6" style="height:6px;line-height:6px;font-size:0;background-color:#D7193F;background-image:linear-gradient(90deg,#981032 0%,#D7193F 58%,#B87324 100%);">&nbsp;</td>
+            </tr>
+
+            <!-- Header: Brand Identity + Mode Badge -->
+            <tr>
+              <td class="ax-pad ax-divider" style="padding:24px 28px 20px 28px;border-bottom:1px solid #EFE9DC;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td valign="middle" style="text-align:left;">
+                      <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                        <tr>
+                          <td valign="middle" style="padding-right:12px;">
+                            <a href="${safeAppUrl}" style="text-decoration:none;display:block;">
+                              <img src="${safeIconUrl}" width="42" height="42" alt="AttendX" style="display:block;width:42px;height:42px;border-radius:12px;border:1px solid rgba(215,25,63,0.2);background-color:#D7193F;color:#FFFFFF;font-weight:800;font-size:16px;text-align:center;line-height:42px;" />
+                            </a>
+                          </td>
+                          <td valign="middle">
+                            <div class="ax-title" style="font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:19px;font-weight:800;line-height:1.15;letter-spacing:-0.02em;color:#171717;">AttendX</div>
+                            <div class="ax-muted" style="font-size:12px;font-weight:500;line-height:1.3;color:#68635B;">Track. Plan. Stay Safe.</div>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                    <td valign="middle" align="right" style="text-align:right;">
+                      <span class="ax-badge" style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:#FDF1F3;border:1px solid #F2C3CE;color:#D7193F;font-size:10px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;white-space:nowrap;">${copy.badgeLabel}</span>
+                    </td>
+                  </tr>
+                </table>
+
+                <h1 class="ax-title" style="margin:22px 0 8px 0;font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:23px;font-weight:800;line-height:1.25;letter-spacing:-0.02em;color:#171717;">${copy.headline}</h1>
+                <p class="ax-muted" style="margin:0;font-size:14.5px;line-height:1.6;color:#68635B;">Hi <strong class="ax-title" style="color:#171717;font-weight:700;">${safeName}</strong>, ${copy.leadText}</p>
+              </td>
+            </tr>
+
+            <!-- Center OTP Showcase Card -->
+            <tr>
+              <td class="ax-pad" style="padding:24px 28px 18px 28px;">
+                <table role="presentation" class="ax-otp-panel" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FBF9F5;border:1px solid #EBD5D5;border-radius:20px;">
+                  <tr>
+                    <td align="center" style="padding:22px 14px 20px 14px;">
+                      <div class="ax-muted" style="font-size:11px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#68635B;margin-bottom:14px;">Your 6-Digit Verification Code</div>
+                      <div style="margin:0 auto;text-align:center;white-space:nowrap;">${digitBoxesHtml}</div>
+                      <div style="margin-top:14px;">
+                        <span class="ax-copy-pill" style="display:inline-block;padding:6px 14px;border-radius:999px;background-color:#FFFFFF;border:1px solid #E7DFD1;font-size:12.5px;color:#68635B;">Quick copy: <strong class="ax-title" style="color:#171717;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;letter-spacing:0.12em;">${safeOtp}</strong></span>
+                      </div>
+                      <div style="margin-top:14px;text-align:center;">
+                        <span class="ax-gold-pill" style="display:inline-block;margin:3px 4px;padding:5px 11px;border-radius:999px;background-color:#FDF6EB;color:#9A5E1B;font-size:11.5px;font-weight:700;">Expires in ${params.expiresMinutes} minutes</span>
+                        <span class="ax-rose-pill" style="display:inline-block;margin:3px 4px;padding:5px 11px;border-radius:999px;background-color:#FDF1F3;color:#981032;font-size:11.5px;font-weight:700;">One-time security code</span>
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Advisory + Action CTA -->
+            <tr>
+              <td class="ax-pad" style="padding:4px 28px 26px 28px;">
+                <table role="presentation" class="ax-advisory" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FDF6EB;border:1px solid #EEDBC0;border-radius:16px;">
+                  <tr>
+                    <td style="padding:14px 16px;">
+                      <div style="font-size:11.5px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#B87324;margin-bottom:4px;">${copy.advisoryTitle}</div>
+                      <p class="ax-muted" style="margin:0;font-size:13px;line-height:1.55;color:#68635B;">${copy.advisoryBody}</p>
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:18px;">
+                  <tr>
+                    <td align="center">
+                      <a href="${safeAppUrl}" target="_blank" rel="noopener noreferrer" class="ax-cta" style="display:inline-block;padding:12px 26px;border-radius:999px;background-color:#D7193F;color:#FFFFFF;font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13.5px;font-weight:800;letter-spacing:0.01em;text-decoration:none;">${copy.ctaLabel} &rarr;</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Brand Footer -->
+            <tr>
+              <td class="ax-pad ax-footer" style="padding:18px 28px 22px 28px;background-color:#F6F1E6;border-top:1px solid #EFE9DC;text-align:center;">
+                <div class="ax-title" style="font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:800;color:#171717;">AttendX &middot; Track. Plan. Stay Safe.</div>
+                <div class="ax-muted" style="margin-top:4px;font-size:12px;color:#68635B;">Designed &amp; Created by <strong class="ax-title" style="color:#171717;font-weight:700;">Shaurya Bhatia</strong></div>
+              </td>
+            </tr>
+          </table>
         </td>
       </tr>
     </table>
@@ -655,8 +864,15 @@ export async function issueAndSendEmailOtp(
       recipientName: caller.name,
       mode,
       expiresMinutes,
+      appUrl: env.publicAppUrl,
     }),
-    text: `Your AttendX 6-digit verification code is ${otp}. It expires in ${expiresMinutes} minutes.`,
+    text: buildOtpEmailText({
+      otp,
+      recipientName: caller.name,
+      mode,
+      expiresMinutes,
+      appUrl: env.publicAppUrl,
+    }),
     env,
     deps,
   });
@@ -732,8 +948,15 @@ export async function issueAndSendPasswordResetOtp(
       recipientName: target.displayName,
       mode: 'password_reset',
       expiresMinutes,
+      appUrl: env.publicAppUrl,
     }),
-    text: `Your AttendX 6-digit password reset code is ${otp}. It expires in ${expiresMinutes} minutes.`,
+    text: buildOtpEmailText({
+      otp,
+      recipientName: target.displayName,
+      mode: 'password_reset',
+      expiresMinutes,
+      appUrl: env.publicAppUrl,
+    }),
     env,
     deps,
   });

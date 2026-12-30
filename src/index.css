@@ -22,8 +22,8 @@
   --color-crimson: #d7193f;
   --color-crimson-dark: #e51d45;
   --color-cream: #f7f3eb;
-  --color-charcoal: #0d0e10;
-  --color-charcoal-card: #17181c;
+  --color-charcoal: #101113;
+  --color-charcoal-card: #18191d;
 }
 
 @layer base {
@@ -220,22 +220,13 @@
     }
   }
 
-  /* Delicate warm-blush editorial sheen for Light hero; clean matte charcoal in Dark */
+  /* Delicate warm-blush editorial sheen for primary summary hero cards */
   .attendx-hero-surface {
     background-image: linear-gradient(
       152deg,
-      var(--bg-surface) 62%,
+      var(--bg-surface) 58%,
       var(--bg-banner-tint) 100%
     );
-  }
-
-  .dark .attendx-hero-surface {
-    background-image: none;
-  }
-
-  .dark .attendx-holo-card {
-    border-color: var(--border-subtle);
-    box-shadow: var(--shadow-card);
   }
 
   .attendx-input {
