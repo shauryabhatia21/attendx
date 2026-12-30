@@ -884,7 +884,7 @@ describe('AI timetable scan endpoint', () => {
 });
 
 describe('AttendX themed OTP email renderer', () => {
-  it('renders AttendX light & dark palette, official emblem, 6 digit boxes, and XSS-safe copy across modes', () => {
+  it('renders Light-theme AttendX layout with unclipped logo, OTP-only card, zero buttons/links, and XSS escaping', () => {
     const signupHtml = buildOtpEmailHtml({
       otp: '739104',
       recipientName: 'Shaurya <script>alert(1)</script>',
@@ -894,12 +894,11 @@ describe('AttendX themed OTP email renderer', () => {
     });
 
     expect(signupHtml).toContain('#F7F3EB');
+    expect(signupHtml).toContain('#FFFFFF');
     expect(signupHtml).toContain('#D7193F');
-    expect(signupHtml).toContain('#101113');
-    expect(signupHtml).toContain('#E51D45');
-    expect(signupHtml).toContain('#E5B466');
-    expect(signupHtml).toContain('https://attendx-beta-rosy.vercel.app/icons/icon-192.png');
-    expect(signupHtml).toContain('NEW ACCOUNT OTP');
+    expect(signupHtml).toContain('https://attendx-beta-rosy.vercel.app/icons/attendx-email-logo.png');
+    expect(signupHtml).not.toContain('border-radius:12px');
+    expect(signupHtml).not.toContain('<a ');
     expect(signupHtml).toContain('739104');
     expect(signupHtml).toContain('Track. Plan. Stay Safe.');
     expect(signupHtml).toContain('Shaurya Bhatia');
@@ -913,8 +912,9 @@ describe('AttendX themed OTP email renderer', () => {
       expiresMinutes: 10,
     });
     expect(resetHtml).toContain('PASSWORD RESET');
-    expect(resetHtml).toContain('Reset your AttendX password');
+    expect(resetHtml).toContain('Reset your password');
     expect(resetHtml).toContain('314159');
+    expect(resetHtml).not.toContain('<a ');
 
     const resetText = buildOtpEmailText({
       otp: '314159',
@@ -922,8 +922,9 @@ describe('AttendX themed OTP email renderer', () => {
       mode: 'password_reset',
       expiresMinutes: 10,
     });
-    expect(resetText).toContain('ATTENDX — Track. Plan. Stay Safe.');
+    expect(resetText).toContain('AttendX — Track. Plan. Stay Safe.');
     expect(resetText).toContain('314159');
+    expect(resetText).not.toContain('https://');
     expect(resetText).toContain('Designed & Created by Shaurya Bhatia');
   });
 });

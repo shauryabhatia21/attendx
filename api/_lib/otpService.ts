@@ -409,39 +409,33 @@ function getOtpEmailCopy(mode: OtpMode) {
   if (mode === 'password_reset') {
     return {
       badgeLabel: 'PASSWORD RESET',
-      headline: 'Reset your AttendX password',
+      headline: 'Reset your password',
       actionSummary: 'reset your AttendX password',
       leadText:
-        'We received a request to update your password. Enter this 6-digit verification code in AttendX to choose a new password.',
-      advisoryTitle: 'Security Notice',
-      advisoryBody:
-        'Didn’t request a password reset? Ignore this email safely — your password and attendance records remain unchanged.',
-      ctaLabel: 'Return to AttendX',
+        'Use the 6-digit OTP below in AttendX to reset your account password.',
+      securityNote:
+        'Did not request a password reset? You can safely ignore this email — your password stays unchanged.',
     };
   }
   if (mode === 'signup') {
     return {
-      badgeLabel: 'NEW ACCOUNT OTP',
-      headline: 'Verify your email to start tracking',
-      actionSummary: 'activate your new AttendX account',
+      badgeLabel: 'EMAIL OTP',
+      headline: 'Verify your email',
+      actionSummary: 'verify your AttendX account',
       leadText:
-        'Welcome to AttendX. Enter the 6-digit verification code below to confirm your email and unlock your attendance tracker.',
-      advisoryTitle: 'Built for 75% Attendance Precision',
-      advisoryBody:
-        'Real-time safe-bunk math, weekly Mon–Sun timetable sync, AI photo schedule import, and 10-minute pre-class reminders.',
-      ctaLabel: 'Open AttendX Workspace',
+        'Use the 6-digit OTP below in AttendX to verify your email and finish signing up.',
+      securityNote:
+        'Never share this one-time OTP code with anyone.',
     };
   }
   return {
-    badgeLabel: 'SIGN-IN SECURITY',
-    headline: 'Confirm your AttendX sign-in',
+    badgeLabel: 'EMAIL OTP',
+    headline: 'Your verification code',
     actionSummary: 'complete your AttendX sign-in',
     leadText:
-      'Enter the 6-digit verification code below inside AttendX to securely finish signing in.',
-    advisoryTitle: 'Security Tip',
-    advisoryBody:
-      'Never share this one-time code with anyone. AttendX never asks for your OTP over chat, call, or external links.',
-    ctaLabel: 'Open AttendX',
+      'Use the 6-digit OTP below inside AttendX to confirm your request.',
+    securityNote:
+      'Never share this one-time OTP code with anyone.',
   };
 }
 
@@ -453,22 +447,19 @@ export function buildOtpEmailText(params: {
   appUrl?: string;
 }): string {
   const name = params.recipientName?.trim() || 'Student';
-  const appUrl = normalizePublicAppUrl(params.appUrl);
   const copy = getOtpEmailCopy(params.mode);
 
   return [
-    'ATTENDX — Track. Plan. Stay Safe.',
+    'AttendX — Track. Plan. Stay Safe.',
     '',
     `Hi ${name},`,
     '',
     copy.leadText,
     '',
-    `6-Digit OTP Code: ${params.otp}`,
-    `Expires in: ${params.expiresMinutes} minutes (one-time use only)`,
+    `OTP Code: ${params.otp}`,
+    `Valid for: ${params.expiresMinutes} minutes (one-time use)`,
     '',
-    `${copy.advisoryTitle}: ${copy.advisoryBody}`,
-    '',
-    `${copy.ctaLabel}: ${appUrl}`,
+    copy.securityNote,
     '',
     '—',
     'AttendX · Track. Plan. Stay Safe.',
@@ -486,142 +477,89 @@ export function buildOtpEmailHtml(params: {
   const safeName = escapeEmailHtml(params.recipientName?.trim() || 'Student');
   const safeOtp = escapeEmailHtml(params.otp.trim());
   const appUrl = normalizePublicAppUrl(params.appUrl);
-  const safeAppUrl = escapeEmailHtml(appUrl);
-  const safeIconUrl = escapeEmailHtml(`${appUrl}/icons/icon-192.png`);
+  const safeLogoUrl = escapeEmailHtml(`${appUrl}/icons/attendx-email-logo.png`);
   const copy = getOtpEmailCopy(params.mode);
-  const digits = safeOtp.slice(0, 6).split('');
   const preheader = escapeEmailHtml(
-    `Your AttendX 6-digit code is ${params.otp} (valid for ${params.expiresMinutes} minutes) to ${copy.actionSummary}.`
+    `Your AttendX 6-digit OTP is ${params.otp} (valid for ${params.expiresMinutes} minutes) to ${copy.actionSummary}.`
   );
 
-  const digitBoxesHtml = digits
-    .map(
-      (digit) =>
-        `<span class="ax-digit" style="display:inline-block;width:40px;height:50px;line-height:50px;margin:0 3px;background-color:#FFFFFF;border:1.5px solid #E9BAC3;border-radius:12px;font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:26px;font-weight:800;color:#D7193F;text-align:center;vertical-align:middle;box-shadow:0 2px 6px rgba(215,25,63,0.08);">${digit}</span>`
-    )
-    .join('');
-
   return `<!DOCTYPE html>
-<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="supported-color-schemes" content="light dark" />
-    <title>${safeOtp} — AttendX Verification</title>
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>${safeOtp} — AttendX OTP</title>
     <style>
-      @media (prefers-color-scheme: dark) {
-        .ax-canvas { background-color: #101113 !important; color: #F5F5F7 !important; }
-        .ax-card { background-color: #18191D !important; border-color: rgba(255,255,255,0.12) !important; box-shadow: 0 18px 44px rgba(0,0,0,0.6) !important; }
-        .ax-divider { border-color: rgba(255,255,255,0.09) !important; }
-        .ax-title { color: #F5F5F7 !important; }
-        .ax-muted { color: #B4B8C2 !important; }
-        .ax-badge { background-color: rgba(229,29,69,0.18) !important; border-color: rgba(251,113,133,0.34) !important; color: #FB7185 !important; }
-        .ax-otp-panel { background-color: #1F2026 !important; border-color: rgba(251,113,133,0.28) !important; }
-        .ax-digit { background-color: #141519 !important; border-color: rgba(251,113,133,0.42) !important; color: #E51D45 !important; }
-        .ax-copy-pill { background-color: #141519 !important; border-color: rgba(255,255,255,0.14) !important; color: #F5F5F7 !important; }
-        .ax-gold-pill { background-color: rgba(229,180,102,0.15) !important; color: #E5B466 !important; }
-        .ax-rose-pill { background-color: rgba(229,29,69,0.16) !important; color: #FB7185 !important; }
-        .ax-advisory { background-color: #141519 !important; border-color: rgba(229,180,102,0.28) !important; }
-        .ax-cta { background-color: #E51D45 !important; }
-        .ax-footer { background-color: #141519 !important; border-color: rgba(255,255,255,0.09) !important; color: #B4B8C2 !important; }
-      }
       @media only screen and (max-width: 480px) {
         .ax-pad { padding-left: 18px !important; padding-right: 18px !important; }
-        .ax-digit { width: 35px !important; height: 44px !important; line-height: 44px !important; margin: 0 2px !important; font-size: 22px !important; }
+        .ax-otp-text { font-size: 30px !important; letter-spacing: 0.2em !important; }
       }
     </style>
   </head>
-  <body class="ax-canvas" style="margin:0;padding:0;background-color:#F7F3EB;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#171717;-webkit-font-smoothing:antialiased;">
+  <body style="margin:0;padding:0;background-color:#F7F3EB;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#171717;-webkit-font-smoothing:antialiased;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${preheader}&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;</div>
-    <table role="presentation" class="ax-canvas" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F7F3EB;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F7F3EB;">
       <tr>
         <td align="center" style="padding:28px 14px;">
-          <table role="presentation" class="ax-card" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#FFFFFF;border-radius:24px;border:1px solid #E7DFD1;overflow:hidden;box-shadow:0 14px 34px rgba(44,34,24,0.08);">
-            <!-- Top AttendX Crimson-Wine-Champagne Signature Strip -->
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#FFFFFF;border-radius:24px;border:1px solid #EAE2D3;overflow:hidden;box-shadow:0 10px 28px rgba(44,34,24,0.08);">
+            <!-- AttendX Light Theme Crimson Top Accent -->
             <tr>
-              <td height="6" style="height:6px;line-height:6px;font-size:0;background-color:#D7193F;background-image:linear-gradient(90deg,#981032 0%,#D7193F 58%,#B87324 100%);">&nbsp;</td>
+              <td height="5" style="height:5px;line-height:5px;font-size:0;background-color:#D7193F;">&nbsp;</td>
             </tr>
 
-            <!-- Header: Brand Identity + Mode Badge -->
+            <!-- Header: Uncropped Emblem + Brand Name + Mode Pill -->
             <tr>
-              <td class="ax-pad ax-divider" style="padding:24px 28px 20px 28px;border-bottom:1px solid #EFE9DC;">
+              <td class="ax-pad" style="padding:24px 28px 20px 28px;border-bottom:1px solid #EFE9DC;background-color:#FFFFFF;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                   <tr>
+                    <td width="46" valign="middle" style="width:46px;min-width:46px;padding-right:12px;">
+                      <img src="${safeLogoUrl}" width="46" height="46" alt="AttendX Logo" style="display:block;width:46px;height:46px;min-width:46px;max-width:46px;border:0;outline:none;text-decoration:none;" />
+                    </td>
                     <td valign="middle" style="text-align:left;">
-                      <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <div style="font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:20px;font-weight:800;line-height:1.15;letter-spacing:-0.02em;color:#171717;">AttendX</div>
+                      <div style="font-size:12px;font-weight:500;line-height:1.3;color:#68635B;">Track. Plan. Stay Safe.</div>
+                    </td>
+                    <td valign="middle" align="right" style="text-align:right;white-space:nowrap;">
+                      <span style="display:inline-block;padding:5px 11px;border-radius:999px;background-color:#FDF1F3;border:1px solid #F2C3CE;color:#D7193F;font-size:10px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;">${copy.badgeLabel}</span>
+                    </td>
+                  </tr>
+                </table>
+
+                <h1 style="margin:22px 0 8px 0;font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:23px;font-weight:800;line-height:1.25;letter-spacing:-0.02em;color:#171717;">${copy.headline}</h1>
+                <p style="margin:0;font-size:14.5px;line-height:1.6;color:#68635B;">Hi <strong style="color:#171717;font-weight:700;">${safeName}</strong>, ${copy.leadText}</p>
+              </td>
+            </tr>
+
+            <!-- OTP Only Focus Panel (Zero Buttons / Zero Links) -->
+            <tr>
+              <td class="ax-pad" style="padding:24px 28px 20px 28px;background-color:#FFFFFF;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F7F3EB;border:1px solid #EAE2D3;border-radius:20px;">
+                  <tr>
+                    <td align="center" style="padding:22px 16px;">
+                      <div style="font-size:11px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#68635B;margin-bottom:14px;">6-Digit Verification OTP</div>
+                      <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto;background-color:#FFFFFF;border:1.5px solid #EFAFC0;border-radius:14px;">
                         <tr>
-                          <td valign="middle" style="padding-right:12px;">
-                            <a href="${safeAppUrl}" style="text-decoration:none;display:block;">
-                              <img src="${safeIconUrl}" width="42" height="42" alt="AttendX" style="display:block;width:42px;height:42px;border-radius:12px;border:1px solid rgba(215,25,63,0.2);background-color:#D7193F;color:#FFFFFF;font-weight:800;font-size:16px;text-align:center;line-height:42px;" />
-                            </a>
-                          </td>
-                          <td valign="middle">
-                            <div class="ax-title" style="font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:19px;font-weight:800;line-height:1.15;letter-spacing:-0.02em;color:#171717;">AttendX</div>
-                            <div class="ax-muted" style="font-size:12px;font-weight:500;line-height:1.3;color:#68635B;">Track. Plan. Stay Safe.</div>
+                          <td align="center" style="padding:14px 26px;">
+                            <span class="ax-otp-text" style="font-family:'Manrope','SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:0.24em;line-height:1.15;color:#D7193F;font-variant-numeric:tabular-nums;">${safeOtp}</span>
                           </td>
                         </tr>
                       </table>
-                    </td>
-                    <td valign="middle" align="right" style="text-align:right;">
-                      <span class="ax-badge" style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:#FDF1F3;border:1px solid #F2C3CE;color:#D7193F;font-size:10px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;white-space:nowrap;">${copy.badgeLabel}</span>
+                      <p style="margin:14px 0 0 0;font-size:12.5px;line-height:1.5;color:#68635B;">Expires in <strong style="color:#171717;font-weight:700;">${params.expiresMinutes} minutes</strong> &middot; One-time use only</p>
                     </td>
                   </tr>
                 </table>
 
-                <h1 class="ax-title" style="margin:22px 0 8px 0;font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:23px;font-weight:800;line-height:1.25;letter-spacing:-0.02em;color:#171717;">${copy.headline}</h1>
-                <p class="ax-muted" style="margin:0;font-size:14.5px;line-height:1.6;color:#68635B;">Hi <strong class="ax-title" style="color:#171717;font-weight:700;">${safeName}</strong>, ${copy.leadText}</p>
+                <p style="margin:18px 0 0 0;font-size:13px;line-height:1.55;color:#68635B;text-align:center;">${copy.securityNote}</p>
               </td>
             </tr>
 
-            <!-- Center OTP Showcase Card -->
+            <!-- Light Cream Brand Footer -->
             <tr>
-              <td class="ax-pad" style="padding:24px 28px 18px 28px;">
-                <table role="presentation" class="ax-otp-panel" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FBF9F5;border:1px solid #EBD5D5;border-radius:20px;">
-                  <tr>
-                    <td align="center" style="padding:22px 14px 20px 14px;">
-                      <div class="ax-muted" style="font-size:11px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#68635B;margin-bottom:14px;">Your 6-Digit Verification Code</div>
-                      <div style="margin:0 auto;text-align:center;white-space:nowrap;">${digitBoxesHtml}</div>
-                      <div style="margin-top:14px;">
-                        <span class="ax-copy-pill" style="display:inline-block;padding:6px 14px;border-radius:999px;background-color:#FFFFFF;border:1px solid #E7DFD1;font-size:12.5px;color:#68635B;">Quick copy: <strong class="ax-title" style="color:#171717;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;letter-spacing:0.12em;">${safeOtp}</strong></span>
-                      </div>
-                      <div style="margin-top:14px;text-align:center;">
-                        <span class="ax-gold-pill" style="display:inline-block;margin:3px 4px;padding:5px 11px;border-radius:999px;background-color:#FDF6EB;color:#9A5E1B;font-size:11.5px;font-weight:700;">Expires in ${params.expiresMinutes} minutes</span>
-                        <span class="ax-rose-pill" style="display:inline-block;margin:3px 4px;padding:5px 11px;border-radius:999px;background-color:#FDF1F3;color:#981032;font-size:11.5px;font-weight:700;">One-time security code</span>
-                      </div>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
-            <!-- Advisory + Action CTA -->
-            <tr>
-              <td class="ax-pad" style="padding:4px 28px 26px 28px;">
-                <table role="presentation" class="ax-advisory" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FDF6EB;border:1px solid #EEDBC0;border-radius:16px;">
-                  <tr>
-                    <td style="padding:14px 16px;">
-                      <div style="font-size:11.5px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#B87324;margin-bottom:4px;">${copy.advisoryTitle}</div>
-                      <p class="ax-muted" style="margin:0;font-size:13px;line-height:1.55;color:#68635B;">${copy.advisoryBody}</p>
-                    </td>
-                  </tr>
-                </table>
-
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:18px;">
-                  <tr>
-                    <td align="center">
-                      <a href="${safeAppUrl}" target="_blank" rel="noopener noreferrer" class="ax-cta" style="display:inline-block;padding:12px 26px;border-radius:999px;background-color:#D7193F;color:#FFFFFF;font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13.5px;font-weight:800;letter-spacing:0.01em;text-decoration:none;">${copy.ctaLabel} &rarr;</a>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
-            <!-- Brand Footer -->
-            <tr>
-              <td class="ax-pad ax-footer" style="padding:18px 28px 22px 28px;background-color:#F6F1E6;border-top:1px solid #EFE9DC;text-align:center;">
-                <div class="ax-title" style="font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:800;color:#171717;">AttendX &middot; Track. Plan. Stay Safe.</div>
-                <div class="ax-muted" style="margin-top:4px;font-size:12px;color:#68635B;">Designed &amp; Created by <strong class="ax-title" style="color:#171717;font-weight:700;">Shaurya Bhatia</strong></div>
+              <td class="ax-pad" style="padding:16px 28px 20px 28px;background-color:#FAF7F1;border-top:1px solid #EFE9DC;text-align:center;">
+                <div style="font-family:'Manrope','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12.5px;font-weight:800;color:#171717;">AttendX &middot; Track. Plan. Stay Safe.</div>
+                <div style="margin-top:4px;font-size:11.5px;color:#68635B;">Designed &amp; Created by <strong style="color:#171717;font-weight:700;">Shaurya Bhatia</strong></div>
               </td>
             </tr>
           </table>
