@@ -2,11 +2,11 @@
   /* AttendX Light Theme — Warm Linen Cream, Pure Cards, Crimson + Wine Burgundy + Champagne Gold */
   --bg-canvas: #f7f3eb;
   --bg-surface: #ffffff;
-  --bg-surface-2: #fbf9f5;
-  --bg-subtle: #efe9dc;
+  --bg-surface-2: #faf7f1;
+  --bg-subtle: #efe9dd;
   --bg-input: #f6f1e6;
-  --bg-banner-tint: #fdf1f3;
-  --bg-gold-tint: #fdf6eb;
+  --bg-banner-tint: #fdf2f4;
+  --bg-gold-tint: #fdf7ec;
   --sidebar-bg: #141518;
   --sidebar-surface: #1d1e23;
 
@@ -56,9 +56,9 @@
   --ambient-aura-2: rgba(184, 115, 36, 0.095);
   --ambient-aura-3: rgba(244, 63, 94, 0.05);
 
-  --border-subtle: rgba(23, 23, 23, 0.095);
-  --border-strong: rgba(23, 23, 23, 0.19);
-  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --border-subtle: rgba(23, 23, 23, 0.075);
+  --border-strong: rgba(23, 23, 23, 0.16);
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.96);
 
   --font-display:
     'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
@@ -70,9 +70,9 @@
   --radius-lg: 1.625rem;
   --radius-xl: 2rem;
 
-  --shadow-card: 0 1px 2px rgba(44, 34, 24, 0.04), 0 10px 26px -14px rgba(44, 34, 24, 0.08);
+  --shadow-card: 0 1px 2px rgba(32, 24, 16, 0.03), 0 10px 28px -14px rgba(32, 24, 16, 0.075);
   --shadow-elevated:
-    0 6px 16px -6px rgba(44, 34, 24, 0.07), 0 20px 40px -18px rgba(44, 34, 24, 0.13);
+    0 8px 20px -6px rgba(32, 24, 16, 0.06), 0 22px 44px -16px rgba(32, 24, 16, 0.12);
 
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 170ms;

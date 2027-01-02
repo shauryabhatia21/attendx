@@ -204,7 +204,7 @@ export function AppShell({
       <aside className="relative z-20 hidden border-r border-white/[0.08] bg-[var(--sidebar-bg)] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:p-5">
         <div className="space-y-8">
           <div className="flex items-center gap-3 px-2 pt-1">
-            <div className="transition-transform duration-300 hover:scale-105">
+            <div className="ax-brand-shield transition-transform duration-300 hover:scale-105">
               <AttendXLogo size={38} />
             </div>
             <div>
@@ -227,13 +227,13 @@ export function AppShell({
                   type="button"
                   onClick={() => onSelectTab(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-all duration-200 ${isActive
-                    ? 'bg-[var(--primary)] font-semibold text-white shadow-sm'
+                  className={`ax-hover-lift group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm transition-all duration-200 ${isActive
+                    ? 'ax-nav-tab-active bg-[var(--primary)] font-semibold text-white shadow-sm'
                     : 'font-medium text-neutral-400 hover:bg-white/[0.07] hover:text-white'
                     }`}
                 >
                   <Icon
-                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isActive ? 'animate-icon-spring scale-105' : 'group-hover:translate-x-0.5'
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isActive ? 'ax-nav-icon-pop scale-105' : 'group-hover:translate-x-0.5'
                       }`}
                     aria-hidden="true"
                   />
@@ -282,9 +282,9 @@ export function AppShell({
         {/* Top Bar (Desktop header & Mobile greeting bar) */}
         <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-xl">
           <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-1.5 px-2.5 py-2.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-4.5 lg:px-8">
-            {/* Mobile Title (Prominent greeting sized cleanly to fit single line without clipping) */}
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5 lg:hidden">
-              <AttendXLogo size={26} className="shrink-0 sm:h-[34px] sm:w-[34px]" />
+            {/* Mobile Title (Clean single-line greeting sized cleanly with truncation safety) */}
+            <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
+              <AttendXLogo size={28} className="shrink-0 sm:h-[34px] sm:w-[34px]" />
               <h1
                 className={`font-display whitespace-nowrap leading-tight font-extrabold tracking-tight text-[var(--text-primary)] ${
                   isLongMobileTitle
@@ -331,7 +331,7 @@ export function AppShell({
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                 >
-                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Sun className={`h-3.5 w-3.5 ${!isDark ? 'ax500-sun-spin' : ''}`} aria-hidden="true" />
                   <span className="hidden sm:inline">Light</span>
                 </button>
                 <button
@@ -344,7 +344,7 @@ export function AppShell({
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                 >
-                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Moon className={`h-3.5 w-3.5 ${isDark ? 'ax500-moon-swing' : ''}`} aria-hidden="true" />
                   <span className="hidden sm:inline">Dark</span>
                 </button>
               </div>
@@ -376,7 +376,7 @@ export function AppShell({
                     <ProfileAvatarBadge
                       color={activeAvatarColor}
                       styleId={activeAvatarStyle}
-                      className="h-[26px] w-[26px] sm:h-9 sm:w-9"
+                      className="ax-ui-avatar-ring h-[26px] w-[26px] sm:h-9 sm:w-9"
                     />
                     <span className="hidden text-xs font-semibold text-[var(--text-primary)] sm:inline">
                       {firstName}
@@ -587,8 +587,12 @@ export function AppShell({
               return (
                 <div
                   key={toast.id}
-                  className={`pointer-events-auto animate-fade-slide flex items-center justify-between gap-3 rounded-[20px] border px-4 py-3 text-sm font-medium shadow-xl ${toneClasses}`}
+                  className={`pointer-events-auto ax-ui-toast-in relative flex items-center justify-between gap-3 overflow-hidden rounded-[20px] border px-4 py-3 text-sm font-medium shadow-xl ${toneClasses}`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className="ax20-toast-progress absolute inset-x-0 bottom-0 h-[2.5px] bg-[var(--primary)]"
+                  />
                   {toast.tone === 'success' ? (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34D399]" aria-hidden="true" />
                   ) : null}
@@ -636,8 +640,12 @@ export function AppShell({
           onClick={onOpenAiChat}
           aria-label="Ask AttendX AI"
           title="Chat with AttendX AI"
-          className="attendx-ai-cta animate-ai-core fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-40 inline-flex h-12 w-12 shrink-0 items-center justify-center ring-1 ring-white/25 shadow-xl lg:right-6 lg:bottom-6 lg:w-auto lg:gap-2 lg:pr-4 lg:pl-3"
+          className="attendx-ai-cta ax20-ai-orb ax-nav-fab-dock fixed right-3.5 bottom-[calc(5.35rem+env(safe-area-inset-bottom,0px))] z-40 inline-flex h-12 w-12 shrink-0 items-center justify-center ring-2 ring-white/30 shadow-xl lg:right-6 lg:bottom-6 lg:w-auto lg:gap-2 lg:pr-4 lg:pl-3"
         >
+          <span
+            aria-hidden="true"
+            className="ax100-ai-halo pointer-events-none absolute -inset-1 rounded-full border border-dashed border-[#F5C97B]/55"
+          />
           <span className="relative flex h-7 w-7 shrink-0 items-center justify-center text-white">
             <AttendXAiLogo size={26} />
             <span
@@ -651,16 +659,16 @@ export function AppShell({
         </button>
       ) : null}
 
-      {/* Mobile Bottom Navigation */}
+      {/* Floating Frosted Pill Mobile Bottom Dock */}
       <nav
         aria-label="Mobile navigation"
-        className={`fixed inset-x-0 bottom-0 z-30 grid ${
+        className={`attendx-mobile-dock fixed inset-x-2.5 bottom-[max(0.45rem,env(safe-area-inset-bottom,0px))] z-30 grid ${
           adminConsoleOnly
             ? 'grid-cols-2'
             : visibleMobileNav.length >= 5
               ? 'grid-cols-5'
               : 'grid-cols-4'
-        } border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/96 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden`}
+        } rounded-[24px] border border-[var(--border-subtle)] px-1 py-1.5 lg:hidden`}
       >
         {visibleMobileNav.map((item) => {
           const Icon = item.mobileIcon;
@@ -676,12 +684,18 @@ export function AppShell({
                 : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
             >
+              {isActive ? (
+                <span
+                  aria-hidden="true"
+                  className="ax100-dock-bar absolute top-0 h-[3px] w-6 rounded-full bg-[var(--primary)] shadow-[0_2px_8px_var(--primary)]"
+                />
+              ) : null}
               <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-[var(--primary-soft)] shadow-xs' : ''
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${isActive ? 'ax20-nav-bounce bg-[var(--primary-soft)] shadow-xs' : ''
                   }`}
               >
                 <Icon
-                  className={`h-[18px] w-[18px] ${isActive ? 'animate-icon-spring' : ''}`}
+                  className="h-[18px] w-[18px]"
                   aria-hidden="true"
                 />
               </span>

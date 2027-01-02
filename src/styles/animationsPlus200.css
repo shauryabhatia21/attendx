@@ -1,0 +1,256 @@
+/* ============================================================================
+   AttendX 210-Keyframes Extended Polish & Motion Suite (ax-polish-*)
+   210 additional GPU-composited animations across 10 interaction families
+   (Hero Kinetic, Academic Ribbon, Calendar Flow, Card Edge, Chart Micro,
+   Goal Ring, Safe Bunk Simulation, Avatar & Profile, Onboarding & Wizard,
+   Notification & Sync).
+   ============================================================================ */
+
+/* 1. Hero Kinetic & Dashboard Focal Polish (21) */
+@keyframes ax-polish-hero-settle { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-hero-pct-in { 0% { opacity: 0; transform: scale(0.94); } 65% { opacity: 1; transform: scale(1.02); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-hero-sub-in { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 0.92; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-hero-delta-pop { 0% { opacity: 0; transform: scale(0.88); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-hero-ring-aura { 0%, 100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 0.85; transform: scale(1.04); } }
+@keyframes ax-polish-hero-shield-wink { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes ax-polish-hero-goal-chip { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+@keyframes ax-polish-hero-telemetry { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-hero-stat-a { from { opacity: 0; transform: translate3d(8px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-hero-stat-b { from { opacity: 0; transform: translate3d(12px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-hero-stat-c { from { opacity: 0; transform: translate3d(16px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-hero-banner { from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.99); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ax-polish-hero-date { from { opacity: 0; transform: translate3d(-6px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-hero-urgent { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -1px, 0); } }
+@keyframes ax-polish-hero-streak { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes ax-polish-hero-glint { 0% { opacity: 0.3; } 50% { opacity: 0.7; } 100% { opacity: 0.3; } }
+@keyframes ax-polish-hero-action { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-hero-dot-live { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.3); opacity: 0.5; } }
+@keyframes ax-polish-hero-sub-card { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-hero-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ax-polish-hero-chev { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(2px, 0, 0); } }
+
+/* 2. Academic Ribbon & Brand Crest Motion (21) */
+@keyframes ax-polish-brand-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-brand-glow { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.95; } }
+@keyframes ax-polish-brand-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -2.5px, 0); } }
+@keyframes ax-polish-brand-crest { 0% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } 100% { transform: rotate(0deg); } }
+@keyframes ax-polish-brand-sheen { 0% { opacity: 0.4; } 50% { opacity: 0.85; } 100% { opacity: 0.4; } }
+@keyframes ax-polish-brand-pill { 0% { transform: scale(0.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax-polish-brand-spark-a { 0%, 100% { transform: scale(0.85); opacity: 0.5; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes ax-polish-brand-spark-b { 0%, 100% { transform: scale(1.1); opacity: 0.9; } 50% { transform: scale(0.85); opacity: 0.45; } }
+@keyframes ax-polish-brand-tag { from { opacity: 0; transform: translate3d(-4px, 0, 0); } to { opacity: 0.85; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-brand-mark { 0% { transform: scale(0.82); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes ax-polish-brand-attr { from { opacity: 0; } to { opacity: 0.9; } }
+@keyframes ax-polish-brand-divider { from { transform: scaleX(0.2); opacity: 0.3; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes ax-polish-brand-badge { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -1.5px, 0); } }
+@keyframes ax-polish-brand-ring-a { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ax-polish-brand-ring-b { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+@keyframes ax-polish-brand-underline { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ax-polish-brand-caption { from { opacity: 0; transform: translate3d(0, 3px, 0); } to { opacity: 0.85; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-brand-focus { 0% { transform: scale(0.96); } 100% { transform: scale(1); } }
+@keyframes ax-polish-brand-ribbon-l { from { opacity: 0; transform: translate3d(-8px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-brand-ribbon-r { from { opacity: 0; transform: translate3d(8px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-brand-footer-dot { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+/* 3. Calendar, Schedule & Timetable Flow (21) */
+@keyframes ax-polish-cal-day-enter { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-cal-day-pill { 0% { transform: scale(0.92); } 100% { transform: scale(1); } }
+@keyframes ax-polish-cal-slot-dot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+@keyframes ax-polish-cal-slot-card { from { opacity: 0; transform: translate3d(-8px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-cal-time-chip { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ax-polish-cal-room-chip { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-cal-holiday-pill { 0%, 100% { transform: rotate(-0.8deg); } 50% { transform: rotate(0.8deg); } }
+@keyframes ax-polish-cal-live-dot { 0% { transform: scale(0.9); opacity: 0.85; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes ax-polish-cal-next-arrow { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(2px, 0, 0); } }
+@keyframes ax-polish-cal-copy-ring { 0% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.25); } 100% { box-shadow: 0 0 0 8px rgba(215, 25, 63, 0); } }
+@keyframes ax-polish-cal-extra-tag { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax-polish-cal-catchup-row { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-cal-week-col { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-cal-grid-toggle { 0% { transform: scale(0.93); } 100% { transform: scale(1); } }
+@keyframes ax-polish-cal-empty-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -3.5px, 0); } }
+@keyframes ax-polish-cal-share-pop { 0% { transform: scale(0.95); } 100% { transform: scale(1); } }
+@keyframes ax-polish-cal-date-slide-l { from { opacity: 0; transform: translate3d(10px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-cal-date-slide-r { from { opacity: 0; transform: translate3d(-10px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-cal-clock-pulse { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+@keyframes ax-polish-cal-countdown { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+@keyframes ax-polish-cal-badge-bounce { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -2px, 0); } }
+
+/* 4. Card Edge, Surface Depth & Layout Reveal (21) */
+@keyframes ax-polish-card-in-a { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-in-b { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-in-c { from { opacity: 0; transform: scale(0.98) translate3d(0, 8px, 0); } to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-rim-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+@keyframes ax-polish-card-tile-pop { 0% { transform: scale(0.96); } 100% { transform: scale(1); } }
+@keyframes ax-polish-card-inner-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ax-polish-card-header-slide { from { opacity: 0; transform: translate3d(-4px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-sep { from { transform: scaleX(0.5); opacity: 0.4; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes ax-polish-card-footer-up { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-shadow-lift { from { opacity: 0.85; } to { opacity: 1; } }
+@keyframes ax-polish-card-empty-fade { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-modal-pop { 0% { opacity: 0; transform: scale(0.95) translate3d(0, 10px, 0); } 100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-sheet-slide { from { opacity: 0; transform: translate3d(0, 28px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-toast-slide { from { opacity: 0; transform: translate3d(12px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-drawer-in { from { opacity: 0; transform: translate3d(-12px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-list-row { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-pill-row { from { opacity: 0; transform: translate3d(-6px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-card-highlight { 0% { opacity: 0.5; } 100% { opacity: 1; } }
+@keyframes ax-polish-card-strip { from { transform: scaleY(0.4); } to { transform: scaleY(1); } }
+@keyframes ax-polish-card-dot-glow { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+@keyframes ax-polish-card-grid-settle { from { opacity: 0; } to { opacity: 1; } }
+
+/* 5. Chart, Sparkline, Bar & Trend Micro-Motion (21) */
+@keyframes ax-polish-chart-bar-a { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes ax-polish-chart-bar-b { 0% { transform: scaleY(0.2); } 70% { transform: scaleY(1.04); } 100% { transform: scaleY(1); } }
+@keyframes ax-polish-chart-donut-in { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes ax-polish-chart-line-in { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes ax-polish-chart-point-a { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax-polish-chart-point-b { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes ax-polish-chart-label-up { from { opacity: 0; transform: translate3d(0, 3px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-chart-target-line { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
+@keyframes ax-polish-chart-legend-pop { from { opacity: 0; transform: translate3d(-4px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-chart-proj-a { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-chart-proj-b { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-chart-monthly-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ax-polish-chart-subject-bar { from { transform: scaleX(0.15); } to { transform: scaleX(1); } }
+@keyframes ax-polish-chart-axis-fade { from { opacity: 0; } to { opacity: 0.85; } }
+@keyframes ax-polish-chart-grid-h { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ax-polish-chart-area-soft { from { opacity: 0; } to { opacity: 0.9; } }
+@keyframes ax-polish-chart-percent-in { 0% { transform: scale(0.92); opacity: 0.6; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax-polish-chart-tooltip-fade { from { opacity: 0; transform: translate3d(0, 2px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-chart-filter-snap { 0% { transform: scale(0.95); } 100% { transform: scale(1); } }
+@keyframes ax-polish-chart-arrow-rise { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(1.5px, -1.5px, 0); } }
+@keyframes ax-polish-chart-ring-glow { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+
+/* 6. Goal Ring, Progress & Target Indicator Polish (21) */
+@keyframes ax-polish-goal-arc-in { from { opacity: 0.4; } to { opacity: 1; } }
+@keyframes ax-polish-goal-dot-orbit { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+@keyframes ax-polish-goal-safe-glow { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes ax-polish-goal-risk-glow { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes ax-polish-goal-warn-glow { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes ax-polish-goal-pct-tick { 0% { transform: scale(0.95); } 100% { transform: scale(1); } }
+@keyframes ax-polish-goal-shield-in { 0% { transform: scale(0.86); } 100% { transform: scale(1); } }
+@keyframes ax-polish-goal-bar-cap { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+@keyframes ax-polish-goal-recovery { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -1.5px, 0); } }
+@keyframes ax-polish-goal-delta { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-goal-dash-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ax-polish-goal-center-pop { 0% { transform: scale(0.92); opacity: 0.7; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax-polish-goal-badge-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-goal-pill-flash { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+@keyframes ax-polish-goal-needed-rise { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-goal-buffer-pop { 0% { transform: scale(0.94); } 100% { transform: scale(1); } }
+@keyframes ax-polish-goal-threshold-tick { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes ax-polish-goal-target-chip { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ax-polish-goal-crown-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -2px, 0); } }
+@keyframes ax-polish-goal-status-swap { 0% { opacity: 0.5; transform: scale(0.96); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-goal-halo-soft { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.8; } }
+
+/* 7. Safe Bunk Simulation & Leave Planner Motion (21) */
+@keyframes ax-polish-bunk-card-in { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-bunk-scope-swap { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+@keyframes ax-polish-bunk-pill-snap { 0% { transform: scale(0.93); } 70% { transform: scale(1.03); } 100% { transform: scale(1); } }
+@keyframes ax-polish-bunk-result-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-bunk-pct-before { from { opacity: 0.5; } to { opacity: 0.85; } }
+@keyframes ax-polish-bunk-pct-after { 0% { transform: scale(0.92); } 65% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes ax-polish-bunk-arrow-flow { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(2px, 0, 0); } }
+@keyframes ax-polish-bunk-safe-badge { 0% { transform: scale(0.9); } 100% { transform: scale(1); } }
+@keyframes ax-polish-bunk-risk-badge { 0%, 100% { transform: translate3d(0, 0, 0); } 45% { transform: translate3d(-2px, 0, 0); } 75% { transform: translate3d(2px, 0, 0); } }
+@keyframes ax-polish-bunk-save-btn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-bunk-reset-hop { 0% { transform: rotate(0deg); } 50% { transform: rotate(-20deg); } 100% { transform: rotate(0deg); } }
+@keyframes ax-polish-bunk-leave-card { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-bunk-input-glow { from { opacity: 0.8; } to { opacity: 1; } }
+@keyframes ax-polish-bunk-summary-box { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-bunk-warning { from { opacity: 0; transform: translate3d(0, 3px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-bunk-feedback { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ax-polish-bunk-recovery-cls { 0% { transform: scale(0.95); } 100% { transform: scale(1); } }
+@keyframes ax-polish-bunk-chip-rise { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-bunk-calendar-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ax-polish-bunk-preset-hover { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -1px, 0); } }
+@keyframes ax-polish-bunk-icon-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+/* 8. Avatar, Profile & Settings Control Motion (21) */
+@keyframes ax-polish-avatar-in { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax-polish-avatar-ring-a { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
+@keyframes ax-polish-avatar-swatch { 0% { transform: scale(0.9); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ax-polish-avatar-menu { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.97); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ax-polish-settings-row { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-settings-toggle { 0% { transform: scale(0.94); } 100% { transform: scale(1); } }
+@keyframes ax-polish-settings-save { 0% { transform: scale(0.96); } 65% { transform: scale(1.03); } 100% { transform: scale(1); } }
+@keyframes ax-polish-settings-saved-msg { from { opacity: 0; transform: translate3d(-4px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-settings-theme-sun { 0% { transform: rotate(-16deg); } 100% { transform: rotate(0deg); } }
+@keyframes ax-polish-settings-theme-moon { 0% { transform: rotate(16deg); } 100% { transform: rotate(0deg); } }
+@keyframes ax-polish-settings-badge { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+@keyframes ax-polish-settings-card { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-settings-bell { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(8deg); } 60% { transform: rotate(-8deg); } }
+@keyframes ax-polish-settings-shield { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes ax-polish-settings-export { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, 2px, 0); } }
+@keyframes ax-polish-settings-logout { from { opacity: 0.75; } to { opacity: 1; } }
+@keyframes ax-polish-settings-danger { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+@keyframes ax-polish-settings-admin { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+@keyframes ax-polish-settings-about { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-settings-pill { 0% { transform: scale(0.95); } 100% { transform: scale(1); } }
+@keyframes ax-polish-settings-chip { from { opacity: 0; } to { opacity: 1; } }
+
+/* 9. Onboarding, Auth & Guided Stepper Motion (21) */
+@keyframes ax-polish-auth-hero-in { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-auth-card-in { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.985); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ax-polish-auth-feat-1 { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-auth-feat-2 { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-auth-feat-3 { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-auth-google { 0%, 100% { opacity: 0.92; } 50% { opacity: 1; } }
+@keyframes ax-polish-auth-tab { 0% { transform: scale(0.95); } 100% { transform: scale(1); } }
+@keyframes ax-polish-auth-pass-toggle { 0% { transform: scale(0.9); } 100% { transform: scale(1); } }
+@keyframes ax-polish-wiz-step-in { from { opacity: 0; transform: translate3d(12px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-wiz-step-out { from { opacity: 1; } to { opacity: 0.85; } }
+@keyframes ax-polish-wiz-prog-fill { from { transform: scaleX(0.3); } to { transform: scaleX(1); } }
+@keyframes ax-polish-wiz-subj-pill { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-wiz-count-btn { 0% { transform: scale(0.92); } 65% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes ax-polish-wiz-day-lock { 0% { transform: scale(0.95); } 100% { transform: scale(1); } }
+@keyframes ax-polish-wiz-holiday-btn { 0% { transform: scale(0.96); } 100% { transform: scale(1); } }
+@keyframes ax-polish-wiz-later-link { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes ax-polish-otp-digit-pop { 0% { transform: scale(0.86); } 70% { transform: scale(1.05); } 100% { transform: scale(1); } }
+@keyframes ax-polish-otp-timer-tick { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes ax-polish-otp-banner { from { opacity: 0; transform: translate3d(0, -4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-otp-resend { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes ax-polish-auth-badge { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -2px, 0); } }
+
+/* 10. Notifications, AI Assistant, Sync & Offline Indicators (21) */
+@keyframes ax-polish-sync-dot { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+@keyframes ax-polish-sync-check { 0% { transform: scale(0.82); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ax-polish-notif-ping { 0% { transform: scale(0.9); opacity: 0.85; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes ax-polish-toast-enter { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-toast-undo { 0% { transform: scale(0.94); } 100% { transform: scale(1); } }
+@keyframes ax-polish-ai-fab-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -2px, 0); } }
+@keyframes ax-polish-ai-bubble-pop { from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.98); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ax-polish-ai-metric-tile { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-ai-prompt-chip { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -1px, 0); } }
+@keyframes ax-polish-ai-scan-bar { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(0, 100%, 0); } }
+@keyframes ax-polish-ai-scan-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.88; } }
+@keyframes ax-polish-history-row-in { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-history-filter { 0% { transform: scale(0.96); } 100% { transform: scale(1); } }
+@keyframes ax-polish-history-page { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes ax-polish-admin-row { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-admin-kpi { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-admin-dot { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes ax-polish-offline-bar { from { opacity: 0; transform: translate3d(0, -6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax-polish-install-btn { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -1px, 0); } }
+@keyframes ax-polish-install-sheet { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax-polish-skeleton-fade { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+
+/* Lightweight Polish Utility Classes */
+.ax-polish-hero { animation: ax-polish-hero-settle 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-polish-stat-a { animation: ax-polish-hero-stat-a 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-polish-stat-b { animation: ax-polish-hero-stat-b 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both; }
+.ax-polish-stat-c { animation: ax-polish-hero-stat-c 400ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both; }
+.ax-polish-wiz-step { animation: ax-polish-wiz-step-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-polish-admin-card { animation: ax-polish-admin-kpi 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ax-polish-hero,
+  .ax-polish-stat-a,
+  .ax-polish-stat-b,
+  .ax-polish-stat-c,
+  .ax-polish-wiz-step,
+  .ax-polish-admin-card {
+    animation: none !important;
+  }
+}

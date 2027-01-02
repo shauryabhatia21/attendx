@@ -608,11 +608,11 @@ export function TimetableView({
 
   return (
     <div className="space-y-4 pb-16 sm:space-y-6 lg:pb-0">
-      {/* Header: Weekly Timetable + top-right Scan Photo (AI), sorted single action bar below */}
+      {/* Theme-Cohesive Showcase Header: Weekly Timetable + top-right Scan Photo (AI) */}
       <div className="space-y-3">
         <div
           data-testid="timetable-header-row"
-          className="flex items-start justify-between gap-2.5"
+          className="attendx-obsidian-mini ax100-obsidian-sheen flex items-center justify-between gap-3 p-4 sm:p-5"
         >
           <div className="min-w-0">
             <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
@@ -625,7 +625,7 @@ export function TimetableView({
           <button
             type="button"
             onClick={() => setImportModalOpen(true)}
-            className="attendx-press inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-gold)] shadow-xs transition hover:opacity-90 sm:min-h-[40px] sm:px-4 sm:text-xs"
+            className="attendx-press ax100-bunk-glow inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-gold)] shadow-xs transition hover:opacity-90 sm:min-h-[42px] sm:px-4 sm:text-xs"
           >
             <Camera className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
             <span>Scan Photo (AI)</span>
@@ -749,7 +749,7 @@ export function TimetableView({
                   aria-pressed={active}
                   className={`attendx-press inline-flex items-center justify-center gap-1 rounded-full px-1 py-2 text-[11px] font-bold transition sm:gap-1.5 sm:px-4 sm:py-2 sm:text-xs ${
                     active
-                      ? 'bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
+                      ? 'ax100-tt-day-bounce bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
                       : isHoliday
                         ? 'border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary-border)] hover:text-[var(--primary)]'
@@ -772,7 +772,7 @@ export function TimetableView({
 
           {!workingSet.has(selectedDay) ? (
             <div className="flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 px-3.5 py-2.5 text-xs font-medium text-[var(--text-secondary)] sm:px-4">
-              <Umbrella className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+              <Umbrella className="ax100-tt-holiday-sway h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
               <span>
                 {DAY_OPTIONS.find((d) => d.value === selectedDay)?.label} is configured as a
                 holiday in your working days.
@@ -799,7 +799,7 @@ export function TimetableView({
               }
             />
           ) : (
-            <div key={`day-${selectedDay}`} className="animate-fade-slide space-y-3">
+            <div key={`day-${selectedDay}`} className="ax-time-slot-slide space-y-3">
               {selectedEntries.map(({ slot, subject }) =>
                 renderSlotCard(
                   slot,
@@ -815,7 +815,7 @@ export function TimetableView({
           {DAY_OPTIONS.map((day) => {
             const entries = grouped[day.value];
             return (
-              <div key={day.value} className="attendx-card p-4">
+              <div key={day.value} className="attendx-card ax-hover-lift p-4">
                 <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
                   <div className="flex items-center gap-2">
                     <CalendarDays className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />

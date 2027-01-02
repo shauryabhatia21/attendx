@@ -76,10 +76,10 @@ export function InstallAppButton() {
         onClick={() => void handleDownloadClick()}
         aria-label="Download"
         title="Install AttendX App"
-        className="font-display group inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-2.5 text-[11.5px] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap text-[var(--text-primary)] shadow-xs transition-all duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--primary)] active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-xs"
+        className="font-display ax-hover-lift group inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-[11px] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap text-[var(--text-primary)] shadow-2xs transition-all duration-200 hover:border-[var(--primary)] hover:text-[var(--primary)] active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-xs"
       >
         <Download
-          className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-y-0.5 sm:h-4 sm:w-4"
+          className="ax-ui-install-ping h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-y-0.5 sm:h-4 sm:w-4"
           strokeWidth={2.2}
           aria-hidden="true"
         />
@@ -99,7 +99,7 @@ export function InstallAppButton() {
             }}
             className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
           >
-            <div className="attendx-card animate-modal-in max-h-[90dvh] w-full max-w-sm space-y-4 overflow-y-auto p-5 sm:p-6">
+            <div className="attendx-card ax-ui-modal-spring max-h-[90dvh] w-full max-w-sm space-y-4 overflow-y-auto p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <AttendXLogo size={42} className="shrink-0" />

@@ -293,7 +293,7 @@ export function SettingsView({
   return (
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
       {/* Appearance Card matching reference Settings screen */}
-      <section aria-label="Appearance settings" className="attendx-card p-4 sm:p-6">
+      <section aria-label="Appearance settings" className="attendx-card ax100-set-section p-4 sm:p-6">
         <h2 className="font-display text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
           Appearance
         </h2>
@@ -322,9 +322,9 @@ export function SettingsView({
                 role="radio"
                 aria-checked={active}
                 onClick={() => handleThemeSelect(item.id)}
-                className={`attendx-press flex items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-bold transition ${
+                className={`attendx-press ax-hover-lift flex items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-bold transition ${
                   active
-                    ? 'bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
+                    ? 'ax-micro-tag bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -337,11 +337,11 @@ export function SettingsView({
       </section>
 
       {/* Notifications Card matching reference toggles */}
-      <section aria-label="Notifications settings" className="attendx-card p-4 sm:p-6">
+      <section aria-label="Notifications settings" className="attendx-card ax-tilt-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">
-              <Bell className="h-4 w-4" aria-hidden="true" />
+            <div className="ax-micro-tag flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">
+              <Bell className="ax-time-bell-chime h-4 w-4" aria-hidden="true" />
             </div>
             <h2 className="font-display text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
               Notifications
@@ -372,7 +372,7 @@ export function SettingsView({
           </div>
         ) : null}
 
-        <div className="mt-4 divide-y divide-[var(--border-subtle)]">
+        <div className="ax-micro-divider mt-4 divide-y divide-[var(--border-subtle)]">
           {[
             {
               label: 'Class Reminders',

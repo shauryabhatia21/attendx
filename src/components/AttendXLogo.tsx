@@ -5,7 +5,7 @@ interface AttendXLogoProps {
 
 export function AttendXLogo({ size = 40, className = '' }: AttendXLogoProps) {
   return (
-    <span className={`attendx-emblem-holo ${className}`}>
+    <span className={`attendx-emblem-holo ax-brand-shield ${className}`}>
       <svg
         width={size}
         height={size}
@@ -27,6 +27,7 @@ export function AttendXLogo({ size = 40, className = '' }: AttendXLogoProps) {
           strokeWidth="6.5"
           strokeLinecap="round"
           strokeLinejoin="round"
+          className="ax-brand-check"
         />
       </svg>
     </span>
@@ -70,15 +71,15 @@ export function AttendXAiLogo({ size = 24, className = '' }: AttendXAiLogoProps)
       />
 
       {/* Centered twin expressive smart eyes */}
-      <rect x="14.4" y="18.8" width="3.3" height="5.2" rx="1.65" fill="currentColor" />
-      <rect x="22.3" y="18.8" width="3.3" height="5.2" rx="1.65" fill="currentColor" />
+      <rect x="14.4" y="18.8" width="3.3" height="5.2" rx="1.65" fill="currentColor" className="ax-ai-eye-blink" />
+      <rect x="22.3" y="18.8" width="3.3" height="5.2" rx="1.65" fill="currentColor" className="ax-ai-eye-blink" />
     </svg>
   );
 }
 
 export function BrandFooter() {
   return (
-    <footer className="mt-10 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-sm">
+    <footer className="ax-enter-fade-up mt-10 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-center sm:flex-row sm:px-6 sm:text-left">
         <div className="flex items-center gap-2.5">
           <AttendXLogo size={26} />

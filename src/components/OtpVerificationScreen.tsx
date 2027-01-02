@@ -267,7 +267,8 @@ export function OtpVerificationScreen({
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   onPaste={handlePaste}
                   disabled={verifying}
-                  className="h-12 sm:h-14 w-full text-center text-lg sm:text-xl font-bold tabular-nums rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-soft)] transition"
+                  style={{ animationDelay: `${index * 45}ms` }}
+                  className="ax-ui-otp-box h-12 sm:h-14 w-full text-center text-lg sm:text-xl font-bold tabular-nums rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-soft)] transition"
                 />
               ))}
             </div>
@@ -282,7 +283,7 @@ export function OtpVerificationScreen({
               code.length !== 6 ||
               expiryRemainingSec <= 0
             }
-            className="w-full h-12 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm"
+            className="ax-ui-cta-sheen ax-hover-lift w-full h-12 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm"
           >
             <KeyRound className="w-4 h-4" />
             {verifying ? 'Verifying OTP...' : 'Verify & Continue'}

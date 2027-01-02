@@ -82,7 +82,7 @@ export function AnalyticsView({
 
   const { attended, absent, cancelled, conducted } = analytics.breakdown;
   const totalMarked = attended + absent + cancelled;
-  const donutRadius = 38;
+  const donutRadius = 39;
   const donutCirc = 2 * Math.PI * donutRadius;
   const attendedArc = totalMarked > 0 ? (attended / totalMarked) * donutCirc : 0;
   const absentArc = totalMarked > 0 ? (absent / totalMarked) * donutCirc : 0;
@@ -108,9 +108,9 @@ export function AnalyticsView({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="attendx-obsidian-mini ax100-obsidian-sheen flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">
               <BarChart3 className="h-4 w-4" aria-hidden="true" />
             </div>
@@ -118,7 +118,7 @@ export function AnalyticsView({
               Attendance Analytics
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Live breakdown from your marked classes.
           </p>
         </div>
@@ -145,7 +145,7 @@ export function AnalyticsView({
             {/* Weekly Attendance Bar Chart */}
             <section
               aria-label="Weekly attendance chart"
-              className="attendx-card p-4 sm:p-6 lg:col-span-7"
+              className="attendx-card ax-tilt-surface ax-enter-card-cascade p-4 sm:p-6 lg:col-span-7"
             >
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -161,20 +161,25 @@ export function AnalyticsView({
                 </span>
               </div>
 
-              <div className="mt-4 grid h-44 grid-cols-4 items-end gap-2.5 sm:mt-5 sm:grid-cols-8 sm:gap-3">
+              <div className="relative mt-4 grid h-44 grid-cols-4 items-end gap-2.5 sm:mt-5 sm:grid-cols-8 sm:gap-3">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[var(--accent-gold)]/55"
+                  style={{ bottom: `${Math.max(12, Math.min(136, Math.round((profile.targetPercentage / 100) * 120) + 18))}px` }}
+                />
                 {analytics.weeklyTrend.map((wk, idx) => {
                   const pct = wk.percentage ?? 0;
                   const heightPx = Math.max(8, Math.round((pct / 100) * 120));
                   return (
-                    <div key={wk.key} className="flex flex-col items-center justify-end gap-1.5">
-                      <span className="tabular-nums text-[11px] font-bold text-[var(--text-primary)]">
+                    <div key={wk.key} className="relative z-10 flex flex-col items-center justify-end gap-1.5">
+                      <span className="attendx-pct-num text-[11px] text-[var(--text-primary)]">
                         {wk.percentage === null ? '—' : `${Math.round(pct)}%`}
                       </span>
                       <div className="flex h-[120px] w-full max-w-[28px] items-end rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-0.5">
                         <div
-                          className="animate-bar-rise w-full rounded-full transition-all duration-500"
+                          className="ax20-chart-bar w-full rounded-full transition-all duration-500"
                           style={{
-                            ['--stagger' as string]: idx,
+                            animationDelay: `${idx * 55}ms`,
                             height: `${wk.conducted === 0 ? 4 : heightPx}px`,
                             background: getAttendanceBarFill(
                               wk.conducted > 0,
@@ -197,7 +202,7 @@ export function AnalyticsView({
             {/* Attended vs Absent vs Cancelled Donut */}
             <section
               aria-label="Attended vs absent breakdown"
-              className="attendx-card flex flex-col justify-between p-4 sm:p-6 lg:col-span-5"
+              className="attendx-card ax-tilt-surface ax-enter-card-cascade ax-stagger-2 flex flex-col justify-between p-4 sm:p-6 lg:col-span-5"
             >
               <div>
                 <h3 className="font-display text-[17px] font-extrabold text-[var(--text-primary)]">
@@ -209,12 +214,12 @@ export function AnalyticsView({
               </div>
 
               <div className="my-3 flex flex-wrap items-center justify-center gap-4 sm:my-4 sm:gap-6">
-                <div className="relative h-28 w-28 shrink-0 sm:h-32 sm:w-32">
-                  <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+                <div className="relative h-32 w-32 shrink-0 sm:h-36 sm:w-36">
+                  <svg viewBox="0 0 100 100" className="ax20-donut-sweep h-full w-full -rotate-90" aria-hidden="true">
                     <circle
                       cx="50"
                       cy="50"
-                      r={46}
+                      r={46.5}
                       fill="none"
                       stroke="var(--accent-gold)"
                       strokeOpacity="0.28"
@@ -227,7 +232,7 @@ export function AnalyticsView({
                       r={donutRadius}
                       fill="none"
                       stroke="var(--ring-track)"
-                      strokeWidth="12"
+                      strokeWidth="10.5"
                     />
                     {totalMarked > 0 ? (
                       <>
@@ -237,9 +242,10 @@ export function AnalyticsView({
                           r={donutRadius}
                           fill="none"
                           stroke="var(--status-safe)"
-                          strokeWidth="12"
+                          strokeWidth="10.5"
                           strokeDasharray={`${attendedArc} ${donutCirc}`}
                           strokeDashoffset={0}
+                          className="ax-chart-donut-slice"
                           style={{ transition: 'stroke-dasharray 700ms cubic-bezier(0.22, 1, 0.36, 1)' }}
                         />
                         <circle
@@ -248,9 +254,10 @@ export function AnalyticsView({
                           r={donutRadius}
                           fill="none"
                           stroke="var(--status-risk)"
-                          strokeWidth="12"
+                          strokeWidth="10.5"
                           strokeDasharray={`${absentArc} ${donutCirc}`}
                           strokeDashoffset={-attendedArc}
+                          className="ax-chart-donut-slice ax-stagger-2"
                           style={{
                             transition:
                               'stroke-dasharray 700ms cubic-bezier(0.22, 1, 0.36, 1), stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -259,11 +266,11 @@ export function AnalyticsView({
                       </>
                     ) : null}
                   </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="tabular-nums font-display text-2xl font-extrabold text-[var(--text-primary)]">
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="attendx-pct-num text-[22px] leading-none text-[var(--text-primary)] sm:text-2xl">
                       {conducted === 0 ? '—' : `${Math.round((attended / conducted) * 100)}%`}
                     </span>
-                    <span className="text-[10.5px] font-bold text-[var(--status-safe)]">
+                    <span className="mt-1 text-[10px] font-bold leading-none text-[var(--status-safe)]">
                       Present
                     </span>
                   </div>
@@ -298,7 +305,7 @@ export function AnalyticsView({
             {/* Cumulative Trend Line Chart */}
             <section
               aria-label="Attendance trends chart"
-              className="attendx-card p-4 sm:p-6 lg:col-span-7"
+              className="attendx-card ax500-scroll-pop p-4 sm:p-6 lg:col-span-7"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -309,7 +316,7 @@ export function AnalyticsView({
                     Cumulative semester attendance trajectory
                   </p>
                 </div>
-                <TrendingUp className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                <TrendingUp className="ax-chart-trend-arrow h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
               </div>
 
               {trendPoints.length === 0 ? (
@@ -349,9 +356,10 @@ export function AnalyticsView({
                       x2="305"
                       y2={targetY}
                       stroke="var(--accent-gold)"
-                      strokeOpacity="0.55"
+                      strokeOpacity="0.65"
                       strokeDasharray="4 4"
                       strokeWidth="1.5"
+                      className="ax100-viz-target-flow"
                     />
                     <text
                       x="305"
@@ -378,7 +386,7 @@ export function AnalyticsView({
                       strokeWidth="3"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="animate-line-draw"
+                      className="ax20-chart-line"
                       points={polylinePoints}
                     />
 
@@ -399,7 +407,7 @@ export function AnalyticsView({
                           fill="var(--bg-surface)"
                           stroke="var(--primary)"
                           strokeWidth="2"
-                          className={isLatest ? 'animate-dot-beacon' : undefined}
+                          className={isLatest ? 'ax20-live-sonar' : 'ax-chart-dot-pop'}
                         >
                           <title>{`${pt.label}: ${pt.percentage}% (${pt.attended}/${pt.conducted})`}</title>
                         </circle>
@@ -446,7 +454,7 @@ export function AnalyticsView({
                         </div>
                         <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                           <div
-                            className="animate-bar-grow h-full rounded-full transition-all duration-500 ease-out"
+                            className="ax20-bar-liquid h-full rounded-full transition-all duration-500 ease-out"
                             style={{
                               width: `${Math.min(100, Math.max(0, pct))}%`,
                               background: getAttendanceBarFill(
@@ -512,13 +520,13 @@ export function AnalyticsView({
                                 : 'text-[var(--status-risk)]'
                           }`}
                         >
-                          <span className="tabular-nums text-sm">{fmtPct(item.percentage)}</span>
+                          <span className="attendx-pct-num text-sm">{fmtPct(item.percentage)}</span>
                           <ChevronRight className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
                         </span>
                       </div>
                       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                         <div
-                          className="animate-bar-grow h-full rounded-full transition-all duration-500 ease-out"
+                          className="ax20-bar-liquid h-full rounded-full transition-all duration-500 ease-out"
                           style={{
                             width: `${Math.min(100, Math.max(0, pct))}%`,
                             background: getAttendanceBarFill(
@@ -538,7 +546,7 @@ export function AnalyticsView({
             {/* Semester Projections */}
             <section
               aria-label="Semester projections"
-              className="attendx-card attendx-holo-card p-4 sm:p-6 lg:col-span-5"
+              className="attendx-card attendx-holo-card ax500-scroll-pop p-4 sm:p-6 lg:col-span-5"
             >
               <h3 className="font-display text-[17px] font-extrabold text-[var(--text-primary)]">
                 Semester Projections
@@ -552,7 +560,7 @@ export function AnalyticsView({
                   <p className="text-[11px] font-bold text-[var(--status-safe)]">
                     Best Case (100%)
                   </p>
-                  <p className="tabular-nums font-display mt-1 text-2xl font-extrabold text-[var(--text-primary)]">
+                  <p className="attendx-pct-num mt-1 text-2xl text-[var(--text-primary)]">
                     {fmtPct(analytics.projections.projectedBestPct)}
                   </p>
                 </div>
@@ -561,7 +569,7 @@ export function AnalyticsView({
                   <p className="text-[11px] font-bold text-[var(--accent-indigo)]">
                     Current Pace
                   </p>
-                  <p className="tabular-nums font-display mt-1 text-2xl font-extrabold text-[var(--text-primary)]">
+                  <p className="attendx-pct-num mt-1 text-2xl text-[var(--text-primary)]">
                     {fmtPct(analytics.projections.projectedCurrentPacePct)}
                   </p>
                 </div>
@@ -570,7 +578,7 @@ export function AnalyticsView({
                   <p className="text-[11px] font-bold text-[var(--accent-gold)]">
                     At 85% Attendance
                   </p>
-                  <p className="tabular-nums font-display mt-1 text-2xl font-extrabold text-[var(--text-primary)]">
+                  <p className="attendx-pct-num mt-1 text-2xl text-[var(--text-primary)]">
                     {fmtPct(analytics.projections.projected85Pct)}
                   </p>
                 </div>

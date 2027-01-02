@@ -21,6 +21,7 @@ import {
   formatLocalDateKey,
   parseLocalDateKey,
 } from '../lib/timetable';
+import { useAnimatedNumber } from '../hooks/useMotionPack';
 import type {
   AttendanceRecord,
   StudentProfile,
@@ -208,6 +209,8 @@ export function BunkCalculatorCard({
     };
   }, [scenario, activeAttended, activeTotal, parsedTarget]);
 
+  const animatedQuickAfterPct = useAnimatedNumber(quickResult?.afterPct ?? 0, 420, 1);
+
   const dateError =
     fromDate && toDate && fromDate > toDate
       ? 'Leave end date must be on or after start date.'
@@ -263,7 +266,7 @@ export function BunkCalculatorCard({
       {variant === 'full' ? (
         <section
           aria-label="Safe Bunk Class Counter"
-          className="attendx-card attendx-holo-card p-4 sm:p-6"
+          className="attendx-card attendx-holo-card ax-tilt-surface ax-enter-card-cascade p-4 sm:p-6"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -408,7 +411,7 @@ export function BunkCalculatorCard({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     key={`${activeAttended}-${activeTotal}-${parsedTarget}`}
-                    className={`animate-metric-bump tabular-nums font-display text-3xl font-extrabold ${
+                    className={`animate-metric-bump attendx-pct-num text-3xl ${
                       activeTotal === 0
                         ? 'text-[var(--text-primary)]'
                         : customCalc.meetsTarget
@@ -492,7 +495,7 @@ export function BunkCalculatorCard({
       ) : null}
 
       {/* Lower Box: What-If Scenario Simulator (Miss 1 class, Miss 2 classes, etc.) */}
-      <section aria-label="Bunk Calculator" className="attendx-card p-4 sm:p-6">
+      <section aria-label="Bunk Calculator" className="attendx-card ax500-scroll-pop ax-enter-fade-up p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-gold-border)] bg-[var(--accent-gold-soft)] px-3 py-1 text-[11px] font-bold text-[var(--accent-gold)]">
@@ -524,10 +527,10 @@ export function BunkCalculatorCard({
           ) : null}
         </div>
 
-        {/* Scenario Pills (Single row on mobile & desktop) */}
+        {/* Unified Segmented Scenario Switcher */}
         <div
           data-testid="bunk-calc-presets"
-          className="mt-3 grid grid-cols-4 gap-1.5 sm:mt-3.5 sm:flex sm:flex-wrap sm:gap-2"
+          className="mt-3.5 grid grid-cols-4 gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-1 sm:inline-flex sm:flex-wrap sm:gap-1.5 sm:rounded-full"
         >
           {presets.map((p) => {
             const active = scenario === p.id;
@@ -537,10 +540,10 @@ export function BunkCalculatorCard({
                 type="button"
                 aria-label={p.desktopLabel}
                 onClick={() => setScenario(p.id)}
-                className={`attendx-press inline-flex items-center justify-center rounded-full px-1 py-2 text-center text-[11px] font-bold whitespace-nowrap transition-all sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                className={`attendx-press inline-flex items-center justify-center rounded-xl px-1.5 py-2 text-center text-[11px] font-bold whitespace-nowrap transition-all sm:rounded-full sm:px-4 sm:py-1.5 sm:text-xs ${
                   active
-                    ? 'bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
-                    : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    ? 'ax100-bunk-glow ax-ui-cta-sheen bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/80 hover:text-[var(--text-primary)]'
                 }`}
               >
                 <span className="sm:hidden">{p.mobileLabel}</span>
@@ -553,11 +556,12 @@ export function BunkCalculatorCard({
       {/* Instant Scenario Result */}
       {scenario !== 'leave_range' && quickResult ? (
         <div
+          key={`${scenario}-${selectedSubjectId}`}
           data-testid="bunk-calc-result"
           className={`mt-3.5 grid grid-cols-1 gap-3 rounded-[20px] border p-3.5 transition-colors sm:mt-5 sm:grid-cols-12 sm:items-center sm:gap-4 sm:p-4 ${
             quickResult.meetsTargetAfter
-              ? 'border-[var(--status-safe)]/25 bg-[var(--status-safe-soft)]/35'
-              : 'border-[var(--status-risk-border)] bg-[var(--status-risk-soft)]/55'
+              ? 'ax100-bunk-safe border-[var(--status-safe)]/30 bg-[var(--status-safe-soft)]/45'
+              : 'ax100-bunk-risk border-[var(--status-risk-border)] bg-[var(--status-risk-soft)]/60'
           }`}
         >
           <div className="space-y-1 sm:col-span-5">
@@ -565,20 +569,20 @@ export function BunkCalculatorCard({
               {quickResult.label}
             </p>
             <div className="flex items-baseline gap-2.5">
-              <span className="tabular-nums text-sm font-bold text-[var(--text-secondary)]">
+              <span className="attendx-pct-num text-sm text-[var(--text-secondary)]">
                 {fmtPct(quickResult.beforePct)}
               </span>
-              <span className="text-xs text-[var(--text-secondary)]">→</span>
+              <span className="ax20-arrow-flow text-xs text-[var(--text-secondary)]">→</span>
               <span
                 key={`${scenario}-${selectedSubjectId}`}
                 data-testid="bunk-calc-after-pct"
-                className={`animate-metric-bump tabular-nums font-display text-3xl font-extrabold sm:text-4xl ${
+                className={`ax20-metric-pop attendx-pct-num text-3xl sm:text-4xl ${
                   quickResult.meetsTargetAfter
                     ? 'text-[var(--status-safe)]'
                     : 'text-[var(--status-risk)]'
                 }`}
               >
-                {fmtPct(quickResult.afterPct)}
+                {fmtPct(quickResult.afterPct === null ? null : animatedQuickAfterPct)}
               </span>
             </div>
             <p className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
@@ -683,7 +687,7 @@ export function BunkCalculatorCard({
                 <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
                   After Leave
                 </p>
-                <p className="tabular-nums mt-1 text-xl font-extrabold text-[var(--text-primary)]">
+                <p className="attendx-pct-num mt-1 text-xl text-[var(--text-primary)]">
                   {fmtPct(leaveSimulation.postLeavePct)}
                 </p>
               </div>

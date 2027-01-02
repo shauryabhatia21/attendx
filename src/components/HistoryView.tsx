@@ -169,11 +169,11 @@ export function HistoryView({
       aria-label="Attendance History"
       className="animate-backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
-      <div className="attendx-card animate-sheet-in flex h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:h-[82dvh] sm:rounded-3xl">
+      <div className="attendx-card ax-enter-sheet-spring flex h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:h-[82dvh] sm:rounded-3xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
-            <History className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
+            <History className="ax-micro-tag h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
             <div>
               <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
                 Attendance History
@@ -187,7 +187,7 @@ export function HistoryView({
             type="button"
             onClick={onClose}
             aria-label="Close attendance history"
-            className="rounded-full p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+            className="ax-micro-close-spin rounded-full p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -271,11 +271,12 @@ export function HistoryView({
             />
           ) : (
             <>
-              {visibleItems.map((log) => (
+              {visibleItems.map((log, rowIdx) => (
                 <div
                   key={log.id}
                   data-testid={`history-row-${log.id}`}
-                  className="flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3.5 sm:flex-row sm:items-center"
+                  style={{ animationDelay: `${Math.min(rowIdx, 10) * 28}ms` }}
+                  className="ax-micro-row ax-hover-lift flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3.5 sm:flex-row sm:items-center"
                 >
                   <div>
                     <p className="font-display text-sm font-bold text-[var(--text-primary)]">

@@ -10,7 +10,7 @@ interface EmptyStateProps {
 export function EmptyState({ title, description, action, compact = false }: EmptyStateProps) {
   return (
     <div
-      className={`attendx-card animate-fade-slide flex flex-col items-center justify-center text-center ${compact ? 'px-4 py-5 sm:px-5 sm:py-7' : 'px-5 py-9 sm:px-6 sm:py-10'
+      className={`attendx-card ax-enter-fade-up ax-tilt-surface flex flex-col items-center justify-center text-center ${compact ? 'px-4 py-5 sm:px-5 sm:py-7' : 'px-5 py-9 sm:px-6 sm:py-10'
         }`}
     >
       <div className={compact ? 'mb-2.5 w-28 sm:mb-3 sm:w-36' : 'mb-4 w-44 sm:w-48'}>
@@ -44,7 +44,7 @@ export function EmptyState({ title, description, action, compact = false }: Empt
           <rect x="58" y="46" width="124" height="14" fill="var(--primary)" />
           <rect x="82" y="23" width="8" height="18" rx="4" fill="var(--text-primary)" />
           <rect x="150" y="23" width="8" height="18" rx="4" fill="var(--text-primary)" />
-          <g className="animate-float-slow">
+          <g className="ax-time-empty-bob">
             <circle
               cx="120"
               cy="91"

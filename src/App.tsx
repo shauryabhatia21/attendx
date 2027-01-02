@@ -22,6 +22,7 @@ import { OtpVerificationScreen } from './components/OtpVerificationScreen';
 import { SettingsView } from './components/SettingsView';
 import { SkeletonCard } from './components/SkeletonCard';
 import { TimetableView } from './components/TimetableView';
+import { useAttendxGlobalMotion } from './hooks/useMotionPack';
 
 function lazyModalWithRetry<P extends object>(
   loader: () => Promise<{ default: ComponentType<P> }>
@@ -276,6 +277,7 @@ export function App({
   initialTab,
   initialTheme,
 }: AppDependencies = {}) {
+  useAttendxGlobalMotion();
   const auth = authHook();
   const uid = auth.user?.uid ?? '';
   const activeUid = uid && !auth.otpRequired ? uid : '';

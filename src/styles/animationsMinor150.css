@@ -1,0 +1,808 @@
+/* ============================================================================
+   AttendX 160-Keyframes Minor Micro-Animations Pack (ax-micro-*)
+   Whisper-subtle, 60fps GPU-composited polish for buttons, icons, inputs,
+   badges, labels, dividers, charts, AI & touch interactions.
+   Total new keyframe rules in this file: 160 (10 families x 16)
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. Input, Form & Validation Micro-States (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-focus-whisper {
+  from { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.16); }
+  to { box-shadow: 0 0 0 3px rgba(215, 25, 63, 0.12); }
+}
+@keyframes ax-micro-caret-ring {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+@keyframes ax-micro-label-lift {
+  from { opacity: 0.78; transform: translate3d(0, 2px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-field-settle {
+  from { transform: translate3d(0, 3px, 0); opacity: 0.9; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes ax-micro-select-nudge {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 1.5px, 0); }
+}
+@keyframes ax-micro-search-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes ax-micro-clear-pop {
+  0% { transform: scale(0.75); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes ax-micro-placeholder-ease {
+  from { opacity: 0.4; }
+  to { opacity: 0.72; }
+}
+@keyframes ax-micro-checkbox-tick {
+  0% { transform: scale(0.72); }
+  65% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-radio-ring {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes ax-micro-switch-ripple {
+  0% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.25); }
+  100% { box-shadow: 0 0 0 7px rgba(215, 25, 63, 0); }
+}
+@keyframes ax-micro-slider-settle {
+  0% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-mild-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(-2.5px, 0, 0); }
+  70% { transform: translate3d(2.5px, 0, 0); }
+}
+@keyframes ax-micro-copy-confirm {
+  0% { transform: scale(0.86); }
+  55% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-paste-flash {
+  0% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+@keyframes ax-micro-helper-reveal {
+  from { opacity: 0; transform: translate3d(0, 2px, 0); }
+  to { opacity: 0.9; transform: translate3d(0, 0, 0); }
+}
+
+/* ----------------------------------------------------------------------------
+   2. Subtle Icon Hover / Active Micro-Responses (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-icon-cal-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(-6deg) translate3d(0, -1px, 0); }
+}
+@keyframes ax-micro-icon-shield-nod {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+@keyframes ax-micro-icon-flame {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.08) rotate(-3deg); }
+}
+@keyframes ax-micro-icon-bell-dingle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(8deg); }
+  75% { transform: rotate(-7deg); }
+}
+@keyframes ax-micro-icon-arrow-r {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(2.5px, 0, 0); }
+}
+@keyframes ax-micro-icon-arrow-l {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-2.5px, 0, 0); }
+}
+@keyframes ax-micro-icon-plus-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(90deg); }
+}
+@keyframes ax-micro-icon-check-snap {
+  0% { transform: scale(0.8); }
+  65% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-icon-clock-tick {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(12deg); }
+}
+@keyframes ax-micro-icon-refresh-half {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(180deg); }
+}
+@keyframes ax-micro-icon-trash-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-8deg); }
+  70% { transform: rotate(6deg); }
+}
+@keyframes ax-micro-icon-edit-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-10deg) translate3d(0, -1px, 0); }
+}
+@keyframes ax-micro-icon-search-zoom {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+@keyframes ax-micro-icon-filter-shift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+@keyframes ax-micro-icon-download-dip {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 2px, 0); }
+}
+@keyframes ax-micro-icon-share-lift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(1.5px, -1.5px, 0); }
+}
+
+/* ----------------------------------------------------------------------------
+   3. Status Pills, Badges & Tag Micro-Motions (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-badge-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.94; }
+  50% { transform: scale(1.02); opacity: 1; }
+}
+@keyframes ax-micro-badge-live-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.72; }
+}
+@keyframes ax-micro-badge-goal-glint {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-badge-streak-hop {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+@keyframes ax-micro-badge-extra-pop {
+  0% { transform: scale(0.88); opacity: 0; }
+  75% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes ax-micro-badge-holiday-sway {
+  0%, 100% { transform: rotate(-0.6deg); }
+  50% { transform: rotate(0.6deg); }
+}
+@keyframes ax-micro-badge-safe-rim {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(18, 128, 84, 0.16); }
+  65% { box-shadow: 0 0 0 4px rgba(18, 128, 84, 0); }
+}
+@keyframes ax-micro-badge-warn-rim {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(184, 115, 36, 0.2); }
+  65% { box-shadow: 0 0 0 4px rgba(184, 115, 36, 0); }
+}
+@keyframes ax-micro-badge-risk-rim {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.2); }
+  65% { box-shadow: 0 0 0 4px rgba(215, 25, 63, 0); }
+}
+@keyframes ax-micro-badge-room-fade {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-badge-faculty-rise {
+  from { opacity: 0; transform: translate3d(0, 3px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-badge-credit-pop {
+  0% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-badge-count-ping {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+@keyframes ax-micro-badge-sync-blink {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-badge-sheen {
+  0% { background-position: -120% 0; }
+  100% { background-position: 120% 0; }
+}
+@keyframes ax-micro-badge-pct-pop {
+  0% { transform: scale(0.95); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+/* ----------------------------------------------------------------------------
+   4. Surfaces, Hairlines, Dividers & Containers (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-border-glint {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-divider-draw {
+  from { transform: scaleX(0.4); opacity: 0.35; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes ax-micro-hairline-glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.75; }
+}
+@keyframes ax-micro-corner-glint {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.9; }
+}
+@keyframes ax-micro-card-settle {
+  from { transform: translate3d(0, 4px, 0); opacity: 0.92; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes ax-micro-row-fade {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-inner-card {
+  0% { transform: scale(0.99); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-table-slide {
+  from { opacity: 0; transform: translate3d(-4px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-sticky-frost {
+  from { opacity: 0.92; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-empty-sway {
+  0%, 100% { transform: rotate(-1deg); }
+  50% { transform: rotate(1deg); }
+}
+@keyframes ax-micro-avatar-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+@keyframes ax-micro-modal-veil {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-drawer-shadow {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-toast-slim {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@keyframes ax-micro-footer-rise {
+  from { opacity: 0; transform: translate3d(0, 3px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-tagline-breathe {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+/* ----------------------------------------------------------------------------
+   5. Typography, Digits & Status Text Micro-Motion (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-digit-settle {
+  0% { transform: translate3d(0, 2px, 0); opacity: 0.85; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes ax-micro-decimal-tick {
+  0% { opacity: 0.6; }
+  100% { opacity: 1; }
+}
+@keyframes ax-micro-delta-up {
+  from { opacity: 0; transform: translate3d(0, 3px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-delta-down {
+  from { opacity: 0; transform: translate3d(0, -3px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-countdown-sep {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@keyframes ax-micro-subject-focus {
+  from { transform: translate3d(-2px, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-hint-fade {
+  from { opacity: 0; }
+  to { opacity: 0.85; }
+}
+@keyframes ax-micro-greeting-wave {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1px, 0); }
+}
+@keyframes ax-micro-quote-drift {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-subtitle-settle {
+  from { opacity: 0; transform: translate3d(0, 2px, 0); }
+  to { opacity: 0.85; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-timestamp-fade {
+  from { opacity: 0.4; }
+  to { opacity: 0.78; }
+}
+@keyframes ax-micro-streak-nudge {
+  0% { transform: scale(0.92); }
+  70% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-rank-pop {
+  0% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-empty-title {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-section-bar {
+  from { transform: scaleX(0.3); }
+  to { transform: scaleX(1); }
+}
+@keyframes ax-micro-metric-align {
+  from { transform: translate3d(0, 1px, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+/* ----------------------------------------------------------------------------
+   6. Navigation, Steppers & Tab Micro-Polishes (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-tab-dot-slide {
+  0% { transform: scaleX(0.5); opacity: 0.4; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+@keyframes ax-micro-nav-icon-hop {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -2px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-pill-wipe {
+  from { transform: scaleX(0.85); opacity: 0.75; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes ax-micro-breadcrumb-chev {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(2px, 0, 0); }
+}
+@keyframes ax-micro-back-glide {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-2px, 0, 0); }
+}
+@keyframes ax-micro-skip-fade {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-step-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.22); }
+  65% { box-shadow: 0 0 0 5px rgba(215, 25, 63, 0); }
+}
+@keyframes ax-micro-step-tick {
+  0% { transform: scale(0.7); }
+  75% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-scroll-top {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -2px, 0); }
+}
+@keyframes ax-micro-pull-hint {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 2px, 0); }
+}
+@keyframes ax-micro-swipe-chev {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.6; }
+  50% { transform: translate3d(3px, 0, 0); opacity: 1; }
+}
+@keyframes ax-micro-chevron-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(90deg); }
+}
+@keyframes ax-micro-menu-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes ax-micro-avatar-chev {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 1.5px, 0); }
+}
+@keyframes ax-micro-sidebar-dot {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+@keyframes ax-micro-mobile-dock {
+  from { opacity: 0.85; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ----------------------------------------------------------------------------
+   7. Chart, Metric & Attendance Data Micro-Details (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-bar-cap {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-empty-bar {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.85; }
+}
+@keyframes ax-micro-spark-dot {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+}
+@keyframes ax-micro-grid-h {
+  from { transform: scaleX(0); opacity: 0.2; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes ax-micro-grid-v {
+  from { transform: scaleY(0); opacity: 0.2; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes ax-micro-axis-pop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-donut-settle {
+  0% { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-trend-ring {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.85); opacity: 0; }
+}
+@keyframes ax-micro-ratio-settle {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-heat-tint {
+  0% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+@keyframes ax-micro-history-tick {
+  0% { transform: scale(0.8); }
+  70% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-undo-curl {
+  0% { transform: rotate(0deg); }
+  50% { transform: rotate(-18deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes ax-micro-streak-join {
+  from { transform: scaleX(0.3); }
+  to { transform: scaleX(1); }
+}
+@keyframes ax-micro-target-line {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+@keyframes ax-micro-recovery-hop {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+@keyframes ax-micro-margin-tighten {
+  0% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+/* ----------------------------------------------------------------------------
+   8. AI Companion & Vision Scanner Micro-Accents (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-ai-eye-glint {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-ai-visor-sweep {
+  0%, 100% { transform: translate3d(-0.6px, 0, 0); }
+  50% { transform: translate3d(0.6px, 0, 0); }
+}
+@keyframes ax-micro-ai-antenna-ping {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+}
+@keyframes ax-micro-ai-prompt-nudge {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+@keyframes ax-micro-ai-chip-rise {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ax-micro-ai-code-fade {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-ai-copy-pop {
+  0% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-ai-attach-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-10deg); }
+}
+@keyframes ax-micro-ai-mic-ripple {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+@keyframes ax-micro-ai-rim-sheen {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
+}
+@keyframes ax-micro-ai-dot-a {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-ai-dot-b {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes ax-micro-ai-corner-blink {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-ai-confidence {
+  0% { transform: scale(0.95); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes ax-micro-ai-time-fade {
+  from { opacity: 0; }
+  to { opacity: 0.78; }
+}
+@keyframes ax-micro-ai-action-check {
+  0% { transform: scale(0.8); }
+  65% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* ----------------------------------------------------------------------------
+   9. Light / Dark Theme & Aesthetic Harmony Polish (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-theme-sun {
+  0% { transform: rotate(-12deg) scale(0.9); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes ax-micro-theme-moon {
+  0% { transform: rotate(12deg) scale(0.9); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes ax-micro-theme-pill {
+  0% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-theme-cream {
+  from { opacity: 0.92; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-theme-charcoal {
+  from { opacity: 0.92; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-theme-crimson {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-theme-gold {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 0.98; }
+}
+@keyframes ax-micro-theme-frost {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-theme-shadow {
+  from { opacity: 0.85; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-theme-veil {
+  from { opacity: 0; }
+  to { opacity: 0.95; }
+}
+@keyframes ax-micro-theme-contrast {
+  from { opacity: 0.88; }
+  to { opacity: 1; }
+}
+@keyframes ax-micro-theme-sweep {
+  0% { transform: translate3d(-6px, 0, 0); opacity: 0.4; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes ax-micro-theme-corner {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.85; }
+}
+@keyframes ax-micro-theme-spark {
+  0%, 100% { transform: scale(0.92); opacity: 0.7; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes ax-micro-theme-bar {
+  from { transform: scaleX(0.6); }
+  to { transform: scaleX(1); }
+}
+@keyframes ax-micro-theme-halo {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.95; }
+}
+
+/* ----------------------------------------------------------------------------
+   10. Tactile Touch, Pointer & Spring Rebounds (16)
+   ---------------------------------------------------------------------------- */
+@keyframes ax-micro-touch-down {
+  from { transform: scale(1); }
+  to { transform: scale(0.98); }
+}
+@keyframes ax-micro-touch-up {
+  0% { transform: scale(0.98); }
+  65% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-touch-long {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-tap-ring {
+  0% { transform: scale(0.7); opacity: 0.45; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@keyframes ax-micro-pill-squeeze {
+  from { transform: scale(1); }
+  to { transform: scale(0.96); }
+}
+@keyframes ax-micro-fab-lift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -2px, 0); }
+}
+@keyframes ax-micro-action-hop {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+@keyframes ax-micro-card-kiss {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+@keyframes ax-micro-pill-bright {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.04); }
+}
+@keyframes ax-micro-icon-btn-pop {
+  0% { transform: scale(0.94); }
+  65% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-close-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(90deg); }
+}
+@keyframes ax-micro-modal-shrink {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.97); opacity: 0.8; }
+}
+@keyframes ax-micro-save-nod {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 1.5px, 0); }
+}
+@keyframes ax-micro-reset-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-180deg); }
+}
+@keyframes ax-micro-tag-snap {
+  0% { transform: scale(0.94); }
+  70% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes ax-micro-scroll-settle {
+  from { opacity: 0.88; transform: translate3d(0, 3px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ============================================================================
+   Global & Utility Minor Micro-Interactions (Zero layout shift, mobile fast)
+   ============================================================================ */
+
+.ax-micro-badge {
+  animation: ax-micro-badge-breathe 3.6s ease-in-out infinite;
+}
+
+.ax-micro-live-dot {
+  animation: ax-micro-badge-live-dot 1.8s ease-in-out infinite;
+}
+
+.ax-micro-arrow-r {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+button:hover .ax-micro-arrow-r,
+a:hover .ax-micro-arrow-r {
+  transform: translate3d(2.5px, 0, 0);
+}
+
+.ax-micro-close-spin svg {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ax-micro-close-spin:hover svg {
+  transform: rotate(90deg);
+}
+
+.ax-micro-row {
+  animation: ax-micro-row-fade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-micro-divider {
+  transform-origin: center;
+  animation: ax-micro-divider-draw 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-micro-tag {
+  animation: ax-micro-tag-snap 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ax-micro-digit {
+  animation: ax-micro-digit-settle 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-micro-helper {
+  animation: ax-micro-helper-reveal 240ms ease-out both;
+}
+
+.ax-micro-card-settle {
+  animation: ax-micro-card-settle 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Whisper-subtle global interactive feedback across inputs, buttons & cards */
+@media (hover: hover) and (pointer: fine) {
+  .attendx-card .lucide-chevron-right {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .attendx-card:hover .lucide-chevron-right,
+  button:hover .lucide-chevron-right {
+    transform: translate3d(2.5px, 0, 0);
+  }
+  button[aria-label*='Close']:hover .lucide-x,
+  button[aria-label*='Dismiss']:hover .lucide-x {
+    transform: rotate(90deg);
+  }
+}
+
+button[aria-label*='Close'] .lucide-x,
+button[aria-label*='Dismiss'] .lucide-x {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.attendx-switch-thumb {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.attendx-input {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.attendx-input:focus {
+  animation: ax-micro-focus-whisper 240ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ax-micro-badge,
+  .ax-micro-live-dot,
+  .ax-micro-row,
+  .ax-micro-divider,
+  .ax-micro-tag,
+  .ax-micro-digit,
+  .ax-micro-helper,
+  .ax-micro-card-settle,
+  .attendx-input:focus {
+    animation: none !important;
+  }
+  .ax-micro-arrow-r,
+  .ax-micro-close-spin svg,
+  .attendx-switch-thumb {
+    transition: none !important;
+  }
+}

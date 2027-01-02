@@ -313,7 +313,7 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                <Sun className={`h-3.5 w-3.5 ${!isDark ? 'ax500-sun-spin' : ''}`} aria-hidden="true" />
                 <span>Light</span>
               </button>
               <button
@@ -326,7 +326,7 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                <Moon className={`h-3.5 w-3.5 ${isDark ? 'ax500-moon-swing' : ''}`} aria-hidden="true" />
                 <span>Dark</span>
               </button>
             </div>
@@ -336,8 +336,8 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
 
       <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-start gap-6 px-4 pt-5 pb-8 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-12 lg:content-center lg:gap-x-12 lg:gap-y-6">
         <section className="space-y-3 sm:space-y-4 lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:self-end">
-          <div className="animate-fade-slide inline-flex items-center gap-2 rounded-full border border-[var(--primary-border)] bg-[var(--primary-soft)] px-3 py-1 text-[11px] font-bold text-[var(--primary)] sm:px-3.5 sm:py-1.5 sm:text-xs">
-            <Sparkles className="animate-sparkle-twinkle h-3.5 w-3.5" aria-hidden="true" />
+          <div className="ax-brand-badge-levitate inline-flex items-center gap-2 rounded-full border border-[var(--primary-border)] bg-[var(--primary-soft)] px-3 py-1 text-[11px] font-bold text-[var(--primary)] sm:px-3.5 sm:py-1.5 sm:text-xs">
+            <Sparkles className="ax-ai-sparkle-1 h-3.5 w-3.5" aria-hidden="true" />
             <span>Built for College Attendance Precision</span>
           </div>
 
@@ -353,7 +353,7 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
         </section>
 
         <section className="animate-page-enter lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:self-center">
-          <div className="attendx-card attendx-holo-card mx-auto w-full max-w-md p-5 sm:p-8">
+          <div className="attendx-card attendx-holo-card ax-tilt-surface ax-enter-card-cascade mx-auto w-full max-w-md p-5 sm:p-8">
             {!auth.configured ? (
               <div
                 role="alert"
@@ -801,8 +801,8 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
               return (
                 <div
                   key={feature.title}
-                  className="attendx-card attendx-card-hover animate-stagger flex flex-col items-start gap-2.5 p-4"
-                  style={{ '--stagger': feature.delay } as CSSProperties}
+                  className="attendx-card attendx-card-hover ax20-card-wave flex flex-col items-start gap-2.5 p-4"
+                  style={{ animationDelay: `${feature.delay * 55}ms` }}
                 >
                   <div className={`flex h-10 w-10 items-center justify-center rounded-2xl ${feature.iconStyle}`}>
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -819,36 +819,36 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
           </div>
 
           <div
-            className="animate-stagger relative overflow-hidden rounded-3xl border border-white/10 bg-[#14161D] p-6 text-white shadow-xl"
-            style={{ '--stagger': 6 } as CSSProperties}
+            className="attendx-card attendx-hero-surface ax20-hero-shimmer-streak ax20-card-wave relative overflow-hidden rounded-3xl p-6 shadow-md"
+            style={{ animationDelay: '320ms' }}
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-45 blur-2xl"
+              className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-40 blur-2xl"
               style={{
-                background: 'radial-gradient(circle, #E51D45 0%, transparent 70%)',
+                background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 70%)',
               }}
             />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -bottom-12 -left-10 h-32 w-32 rounded-full opacity-35 blur-2xl"
               style={{
-                background: 'radial-gradient(circle, #E5B466 0%, transparent 72%)',
+                background: 'radial-gradient(circle, var(--accent-gold-soft) 0%, transparent 72%)',
               }}
             />
             <div className="relative flex items-center justify-between gap-4">
               <div>
-                <p className="font-display text-xl font-extrabold tracking-tight text-white">
+                <p className="font-display text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
                   AttendX
                 </p>
-                <p className="mt-1.5 text-[15px] font-medium italic text-neutral-200">
+                <p className="mt-1.5 text-[15px] font-medium italic text-[var(--text-primary)]">
                   Because every class counts.
                 </p>
-                <p className="mt-2 text-xs font-medium text-neutral-300/85">
+                <p className="mt-2 text-xs font-medium text-[var(--text-secondary)]">
                   Designed &amp; Created by Shaurya Bhatia
                 </p>
               </div>
-              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] sm:flex">
+              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs sm:flex">
                 <AttendXLogo size={30} />
               </div>
             </div>

@@ -1,0 +1,202 @@
+/* ============================================================================
+   AttendX 104-Keyframes Extended Showcase Motion Suite (ax100-*)
+   Noticeable, 60fps GPU-composited animations for Safe Bunk, Timetable,
+   Analytics, Settings, Subject Modal, AI Companion, Auth & Onboarding.
+   ============================================================================ */
+
+/* Cat A: Interactive Card Depth, Rims & Surface Polish (11) */
+@keyframes ax100-card-rim-flow { 0%, 100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 0.92; transform: scale(1.015); } }
+@keyframes ax100-card-spot-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.72; } }
+@keyframes ax100-card-hairline-draw { from { transform: scaleX(0); opacity: 0.3; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes ax100-card-pop-hover { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(0, -3px, 0); } }
+@keyframes ax100-card-icon-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -3px, 0); } }
+@keyframes ax100-card-badge-spring { 0% { transform: scale(0.84); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax100-card-chevron-turn { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
+@keyframes ax100-card-empty-halo { 0%, 100% { transform: scale(0.96); opacity: 0.55; } 50% { transform: scale(1.06); opacity: 0.9; } }
+@keyframes ax100-card-ribbon-in { from { opacity: 0; transform: translate3d(-10px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax100-card-glass-sweep { 0% { transform: translate3d(-120%, 0, 0) skewX(-18deg); opacity: 0; } 25% { opacity: 0.45; } 60%, 100% { transform: translate3d(240%, 0, 0) skewX(-18deg); opacity: 0; } }
+@keyframes ax100-card-section-in { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+
+/* Cat B: Safe Bunk Simulator Kinetic Impact (11) */
+@keyframes ax100-bunk-pill-glow { 0%, 100% { box-shadow: 0 4px 14px -4px rgba(215, 25, 63, 0.35); } 50% { box-shadow: 0 6px 20px -2px rgba(215, 25, 63, 0.55); } }
+@keyframes ax100-bunk-meter-wave { from { transform: scaleX(0); opacity: 0.4; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes ax100-bunk-flash-safe { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.42); } 100% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); } }
+@keyframes ax100-bunk-flash-risk { 0% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.42); } 100% { box-shadow: 0 0 0 14px rgba(215, 25, 63, 0); } }
+@keyframes ax100-bunk-shield-snap { 0% { transform: scale(0.75) rotate(-8deg); } 65% { transform: scale(1.14) rotate(3deg); } 100% { transform: scale(1) rotate(0deg); } }
+@keyframes ax100-bunk-recovery-hop { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -3px, 0); } }
+@keyframes ax100-bunk-warn-shake { 0%, 100% { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(-4px, 0, 0); } 75% { transform: translate3d(4px, 0, 0); } }
+@keyframes ax100-bunk-calendar-pop { 0% { opacity: 0; transform: scale(0.95) translate3d(0, 6px, 0); } 100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } }
+@keyframes ax100-bunk-counter-bump { 0% { transform: scale(0.86); } 60% { transform: scale(1.09); } 100% { transform: scale(1); } }
+@keyframes ax100-bunk-delta-arrow { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(5px, 0, 0); } }
+@keyframes ax100-bunk-scope-enter { from { opacity: 0; transform: translate3d(0, 5px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+
+/* Cat C: Timetable Live Clock & Slot Motion (11) */
+@keyframes ax100-tt-day-bounce { 0% { transform: scale(0.9); } 65% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ax100-tt-holiday-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes ax100-tt-live-strip { 0%, 100% { opacity: 0.72; box-shadow: 0 0 8px var(--primary); } 50% { opacity: 1; box-shadow: 0 0 16px var(--primary); } }
+@keyframes ax100-tt-sonar-ring { 0% { transform: scale(0.85); opacity: 0.85; } 100% { transform: scale(2); opacity: 0; } }
+@keyframes ax100-tt-share-glint { 0% { transform: scale(0.92); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax100-tt-slot-enter { from { opacity: 0; transform: translate3d(-10px, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax100-tt-extra-badge { 0% { transform: scale(0.8) rotate(-5deg); opacity: 0; } 70% { transform: scale(1.1) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+@keyframes ax100-tt-copy-flash { 0% { transform: scale(0.97); box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.35); } 100% { transform: scale(1); box-shadow: 0 0 0 12px rgba(215, 25, 63, 0); } }
+@keyframes ax100-tt-time-pill { from { opacity: 0; transform: translate3d(6px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax100-tt-week-grid { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax100-tt-clock-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+/* Cat D: Attendance Marking Celebration & Undo Feedback (11) */
+@keyframes ax100-att-present-ring { 0% { transform: scale(0.86); box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.6); } 60% { transform: scale(1.09); box-shadow: 0 0 0 12px rgba(21, 128, 61, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); } }
+@keyframes ax100-att-check-draw { 0% { stroke-dashoffset: 24; transform: scale(0.75); } 100% { stroke-dashoffset: 0; transform: scale(1); } }
+@keyframes ax100-att-row-emerald { 0% { background-color: rgba(21, 128, 61, 0.22); } 100% { background-color: rgba(21, 128, 61, 0.08); } }
+@keyframes ax100-att-absent-nudge { 0%, 100% { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(-5px, 0, 0); } 65% { transform: translate3d(5px, 0, 0); } }
+@keyframes ax100-att-cancel-slash { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ax100-att-undo-spin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(-45deg) scale(0.9); } 100% { transform: rotate(0deg) scale(1); } }
+@keyframes ax100-att-markall-wave { from { opacity: 0.7; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+@keyframes ax100-att-catchup-stamp { 0% { transform: scale(1.08); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax100-att-spark-l { 0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0.95; } 100% { transform: translate3d(-12px, -14px, 0) scale(0); opacity: 0; } }
+@keyframes ax100-att-spark-r { 0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0.95; } 100% { transform: translate3d(12px, -14px, 0) scale(0); opacity: 0; } }
+@keyframes ax100-att-badge-flip { 0% { transform: perspective(360px) rotateX(45deg); opacity: 0; } 100% { transform: perspective(360px) rotateX(0deg); opacity: 1; } }
+
+/* Cat E: Analytics Deep Data-Viz Motion (11) */
+@keyframes ax100-viz-bar-cap { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+@keyframes ax100-viz-bar-flare { 0% { filter: brightness(1); } 50% { filter: brightness(1.14); } 100% { filter: brightness(1); } }
+@keyframes ax100-viz-crown-hop { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -3px, 0); } }
+@keyframes ax100-viz-donut-shimmer { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+@keyframes ax100-viz-center-zoom { 0% { transform: scale(0.86); opacity: 0; } 70% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax100-viz-trend-beacon { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes ax100-viz-target-dash { to { stroke-dashoffset: -16; } }
+@keyframes ax100-viz-month-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ax100-viz-proj-sheen { 0% { transform: translate3d(-120%, 0, 0) skewX(-18deg); opacity: 0; } 30% { opacity: 0.35; } 100% { transform: translate3d(240%, 0, 0) skewX(-18deg); opacity: 0; } }
+@keyframes ax100-viz-export-wink { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -2.5px, 0); } }
+@keyframes ax100-viz-grid-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Cat F: AttendX AI Assistant Kinetic Personality (10) */
+@keyframes ax100-ai-halo-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ax100-ai-welcome-wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(10deg); } 75% { transform: rotate(-8deg); } }
+@keyframes ax100-ai-visor-sheen { 0%, 100% { transform: translate3d(-1px, 0, 0); } 50% { transform: translate3d(1px, 0, 0); } }
+@keyframes ax100-ai-spark-a { 0%, 100% { transform: scale(0.8) rotate(0deg); opacity: 0.45; } 50% { transform: scale(1.25) rotate(25deg); opacity: 1; } }
+@keyframes ax100-ai-spark-b { 0%, 100% { transform: scale(1.2) rotate(-15deg); opacity: 0.9; } 50% { transform: scale(0.8) rotate(10deg); opacity: 0.4; } }
+@keyframes ax100-ai-spark-c { 0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.55; } 50% { transform: translate3d(0, -3px, 0); opacity: 1; } }
+@keyframes ax100-ai-capsule-pulse { 0%, 100% { box-shadow: 0 2px 10px rgba(215, 25, 63, 0.12); } 50% { box-shadow: 0 6px 18px rgba(215, 25, 63, 0.28); } }
+@keyframes ax100-ai-chip-pop { 0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.94); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ax100-ai-laser-corner { 0%, 100% { opacity: 0.5; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes ax100-ai-refresh-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Cat G: Settings & Account Interactive Tactile Controls (10) */
+@keyframes ax100-set-sun-spin { from { transform: rotate(-20deg) scale(0.88); } to { transform: rotate(0deg) scale(1); } }
+@keyframes ax100-set-moon-rock { 0% { transform: rotate(18deg) scale(0.88); } 65% { transform: rotate(-5deg) scale(1.08); } 100% { transform: rotate(0deg) scale(1); } }
+@keyframes ax100-set-switch-pop { 0% { transform: scale(0.9); } 65% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@keyframes ax100-set-bell-ring { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-5deg); } }
+@keyframes ax100-set-perm-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.35); } 65% { box-shadow: 0 0 0 8px rgba(215, 25, 63, 0); } }
+@keyframes ax100-set-avatar-halo { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ax100-set-saved-pop { 0% { opacity: 0; transform: scale(0.88) translate3d(-4px, 0, 0); } 100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } }
+@keyframes ax100-set-export-dip { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, 3px, 0); } }
+@keyframes ax100-set-section-wave { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax100-set-chip-glow { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+
+/* Cat H: Onboarding, Auth & OTP Interactive Momentum (10) */
+@keyframes ax100-auth-headline-clip { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes ax100-auth-underline-draw { from { transform: scaleX(0); opacity: 0.4; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes ax100-auth-feat-flare { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.85; } }
+@keyframes ax100-auth-otp-zoom { 0% { transform: scale(0.82); opacity: 0; } 70% { transform: scale(1.07); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax100-auth-otp-border { 0%, 100% { box-shadow: 0 0 0 2px rgba(215, 25, 63, 0.25); } 50% { box-shadow: 0 0 0 4px rgba(215, 25, 63, 0.12); } }
+@keyframes ax100-auth-timer-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes ax100-auth-wiz-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ax100-auth-count-pop { 0% { transform: scale(0.88); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ax100-auth-google-glint { 0% { transform: translate3d(-120%, 0, 0) skewX(-20deg); opacity: 0; } 30% { opacity: 0.35; } 100% { transform: translate3d(220%, 0, 0) skewX(-20deg); opacity: 0; } }
+@keyframes ax100-auth-step-done { 0% { transform: scale(0.75); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+/* Cat I: Navigation, Dock, Header & Modal Physics (10) */
+@keyframes ax100-ui-dock-bar { from { transform: scaleX(0.3); opacity: 0.3; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes ax100-ui-sidebar-bar { from { transform: scaleY(0.2); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes ax100-ui-dropdown-unfurl { from { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.95); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ax100-ui-dl-bounce { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, 2.5px, 0); } }
+@keyframes ax100-ui-toast-slide { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.95); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ax100-ui-modal-veil { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ax100-ui-history-row { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax100-ui-filter-snap { 0% { transform: scale(0.92); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes ax100-ui-header-settle { from { opacity: 0; transform: translate3d(0, -6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax100-ui-fab-ring { 0% { transform: scale(0.94); opacity: 0.65; } 100% { transform: scale(1.55); opacity: 0; } }
+
+/* Cat J: Subject Details Modal & Weekly Matrix (9) */
+@keyframes ax100-sub-gauge-aura { 0%, 100% { opacity: 0.5; transform: scale(0.98); } 50% { opacity: 0.92; transform: scale(1.05); } }
+@keyframes ax100-sub-target-chip { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+@keyframes ax100-sub-adjust-hop { 0% { transform: scale(0.92); } 65% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes ax100-sub-week-pill { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes ax100-sub-recovery-hop { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -2.5px, 0); } }
+@keyframes ax100-sub-close-turn { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
+@keyframes ax100-sub-proj-pill { 0% { transform: scale(0.96); opacity: 0.6; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ax100-sub-color-dot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+@keyframes ax100-sub-streak-flame { 0%, 100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.12) rotate(4deg); } }
+
+/* ============================================================================
+   High-Visibility Showcase Surface & Utility Classes
+   ============================================================================ */
+
+/* Theme-Cohesive Signature Accent Card for Secondary Feature Headers */
+.attendx-obsidian-mini {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(215, 25, 63, 0.14);
+  background: linear-gradient(138deg, #ffffff 42%, #fff6f7 80%, #fdf1ea 100%);
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 6px rgba(32, 24, 16, 0.03),
+    0 14px 32px -16px rgba(215, 25, 63, 0.1);
+}
+
+html.dark .attendx-obsidian-mini {
+  border-color: rgba(251, 113, 133, 0.2);
+  background: linear-gradient(138deg, #171820 42%, #24151e 100%);
+  color: #f5f5f7;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 34px -16px rgba(0, 0, 0, 0.65);
+}
+
+.ax100-obsidian-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.ax100-obsidian-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(215, 25, 63, 0.05), transparent);
+  animation: ax100-card-glass-sweep 6.8s ease-in-out infinite;
+}
+html.dark .ax100-obsidian-sheen::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+}
+
+.ax100-set-section { animation: ax100-set-section-wave 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax100-bunk-glow { animation: ax100-bunk-pill-glow 2.4s ease-in-out infinite; }
+.ax100-bunk-safe { animation: ax100-bunk-flash-safe 520ms ease-out; }
+.ax100-bunk-risk { animation: ax100-bunk-flash-risk 520ms ease-out; }
+.ax100-tt-live-bar { animation: ax100-tt-live-strip 2.2s ease-in-out infinite; }
+.ax100-tt-day-bounce { animation: ax100-tt-day-bounce 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ax100-tt-holiday-sway { animation: ax100-tt-holiday-sway 2.8s ease-in-out infinite; }
+.ax100-ai-halo { animation: ax100-ai-halo-orbit 9s linear infinite; }
+.ax100-viz-target-flow { animation: ax100-viz-target-dash 2.2s linear infinite; }
+.ax100-sub-flame { animation: ax100-sub-streak-flame 2.4s ease-in-out infinite; }
+.ax100-dock-bar { animation: ax100-ui-dock-bar 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ax100-obsidian-sheen::after,
+  .ax100-set-section,
+  .ax100-bunk-glow,
+  .ax100-bunk-safe,
+  .ax100-bunk-risk,
+  .ax100-tt-live-bar,
+  .ax100-tt-day-bounce,
+  .ax100-tt-holiday-sway,
+  .ax100-ai-halo,
+  .ax100-viz-target-flow,
+  .ax100-sub-flame,
+  .ax100-dock-bar {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,1628 @@
+/* ============================================================================
+   AttendX 260-Animation Motion Pack (GPU-composited + reduced-motion safe)
+   Categories:
+     1. ax-enter-*  (26)  Spatial entrances & card cascades
+     2. ax-brand-*  (26)  Logo, shield, crest, tagline & brand aura
+     3. ax-mark-*   (26)  Attendance marking feedback & confetti
+     4. ax-gauge-*  (26)  Circular gauges, safe-bunk bars & metrics
+     5. ax-time-*   (26)  Timetable live beacons, clocks & schedule slots
+     6. ax-ai-*     (26)  AI assistant orb, scanner laser & neural dots
+     7. ax-chart-*  (26)  Analytics bars, line draws, donuts & trends
+     8. ax-ui-*     (26)  Ripples, buttons, switches, inputs, toasts & modals
+     9. ax-bg-*     (26)  Ambient orbs, waves, beams, grids & particles
+    10. ax-nav-*    (26)  Navigation tabs, steppers & scroll reveals
+   Total: 260 distinct @keyframes
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 1: Entrance & Spatial Transitions (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-enter-fade-up {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-fade-down {
+  from { opacity: 0; transform: translate3d(0, -14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-fade-left {
+  from { opacity: 0; transform: translate3d(18px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-fade-right {
+  from { opacity: 0; transform: translate3d(-18px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-zoom-in {
+  from { opacity: 0; transform: scale3d(0.92, 0.92, 1); }
+  to { opacity: 1; transform: scale3d(1, 1, 1); }
+}
+
+@keyframes ax-enter-zoom-out {
+  from { opacity: 0; transform: scale3d(1.06, 1.06, 1); }
+  to { opacity: 1; transform: scale3d(1, 1, 1); }
+}
+
+@keyframes ax-enter-spring-pop {
+  0% { opacity: 0; transform: scale3d(0.84, 0.84, 1); }
+  65% { opacity: 1; transform: scale3d(1.03, 1.03, 1); }
+  100% { opacity: 1; transform: scale3d(1, 1, 1); }
+}
+
+@keyframes ax-enter-flip-x {
+  from { opacity: 0; transform: perspective(900px) rotateX(-12deg) translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-flip-y {
+  from { opacity: 0; transform: perspective(900px) rotateY(10deg) translate3d(10px, 0, 0); }
+  to { opacity: 1; transform: perspective(900px) rotateY(0deg) translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-curtain-up {
+  from { opacity: 0; clip-path: inset(100% 0 0 0 round 16px); transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 16px); transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-curtain-down {
+  from { opacity: 0; clip-path: inset(0 0 100% 0 round 16px); transform: translate3d(0, -8px, 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 16px); transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-curtain-left {
+  from { opacity: 0; clip-path: inset(0 0 0 100% round 16px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 16px); }
+}
+
+@keyframes ax-enter-curtain-right {
+  from { opacity: 0; clip-path: inset(0 100% 0 0 round 16px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 16px); }
+}
+
+@keyframes ax-enter-blur-resolve {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale3d(0.98, 0.98, 1); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+}
+
+@keyframes ax-enter-skew-slide {
+  from { opacity: 0; transform: translate3d(-12px, 12px, 0) skewY(1.2deg); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) skewY(0deg); }
+}
+
+@keyframes ax-enter-dock-rise {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-sheet-spring {
+  0% { opacity: 0; transform: translate3d(0, 32px, 0) scale3d(0.98, 0.98, 1); }
+  70% { opacity: 1; transform: translate3d(0, -3px, 0) scale3d(1, 1, 1); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+}
+
+@keyframes ax-enter-card-cascade {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale3d(0.96, 0.96, 1); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+}
+
+@keyframes ax-enter-badge-drop {
+  0% { opacity: 0; transform: translate3d(0, -10px, 0) scale3d(0.9, 0.9, 1); }
+  75% { opacity: 1; transform: translate3d(0, 2px, 0) scale3d(1.02, 1.02, 1); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+}
+
+@keyframes ax-enter-pill-expand {
+  from { opacity: 0; transform: scaleX(0.78) scaleY(0.94); }
+  to { opacity: 1; transform: scaleX(1) scaleY(1); }
+}
+
+@keyframes ax-enter-tilt-settle {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) rotate(-1.5deg); }
+  70% { opacity: 1; transform: translate3d(0, -2px, 0) rotate(0.4deg); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes ax-enter-unfold-y {
+  from { opacity: 0; transform: scaleY(0.86) translate3d(0, -6px, 0); }
+  to { opacity: 1; transform: scaleY(1) translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-unfold-x {
+  from { opacity: 0; transform: scaleX(0.88); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes ax-enter-glide-ne {
+  from { opacity: 0; transform: translate3d(-12px, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-glide-nw {
+  from { opacity: 0; transform: translate3d(12px, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-enter-stagger-snap {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  80% { opacity: 1; transform: translate3d(0, -1px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 2: Brand Emblem & Logo Signature (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-brand-shield-hover {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -2px, 0) scale(1.04); }
+}
+
+@keyframes ax-brand-shield-breathe {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 4px 10px rgba(215, 25, 63, 0.22)); }
+  50% { transform: scale(1.028); filter: drop-shadow(0 8px 18px rgba(215, 25, 63, 0.34)); }
+}
+
+@keyframes ax-brand-shield-lock {
+  0% { transform: scale(0.92) rotate(-3deg); }
+  60% { transform: scale(1.06) rotate(1deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes ax-brand-crest-sheen {
+  0% { transform: translate3d(-120%, 0, 0) skewX(-18deg); opacity: 0; }
+  35% { opacity: 0.45; }
+  100% { transform: translate3d(220%, 0, 0) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes ax-brand-check-trace {
+  from { stroke-dashoffset: 36; opacity: 0.4; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes ax-brand-check-pop {
+  0% { transform: scale(0.72); opacity: 0; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-brand-ribbon-wave {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -1.5px, 0) rotate(1deg); }
+}
+
+@keyframes ax-brand-crown-tilt {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+
+@keyframes ax-brand-halo-expand {
+  0% { transform: scale(0.92); opacity: 0.55; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+
+@keyframes ax-brand-halo-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ax-brand-core-heartbeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.06); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.04); }
+  70% { transform: scale(1); }
+}
+
+@keyframes ax-brand-crimson-flush {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes ax-brand-gold-spark {
+  0%, 100% { transform: scale(0.8) rotate(0deg); opacity: 0.45; }
+  50% { transform: scale(1.2) rotate(45deg); opacity: 1; }
+}
+
+@keyframes ax-brand-badge-levitate {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
+}
+
+@keyframes ax-brand-wordmark-reveal {
+  from { opacity: 0; letter-spacing: 0.04em; transform: translate3d(-4px, 0, 0); }
+  to { opacity: 1; letter-spacing: -0.02em; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-brand-tagline-glide {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 0.85; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-brand-stamp-press {
+  0% { transform: scale(1.12); opacity: 0; }
+  65% { transform: scale(0.97); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-brand-emblem-orbit {
+  from { transform: rotate(0deg) translate3d(5px, 0, 0) rotate(0deg); }
+  to { transform: rotate(360deg) translate3d(5px, 0, 0) rotate(-360deg); }
+}
+
+@keyframes ax-brand-prism-refract {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes ax-brand-beacon-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.4); }
+  70% { box-shadow: 0 0 0 10px rgba(215, 25, 63, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0); }
+}
+
+@keyframes ax-brand-flip-coin {
+  0% { transform: perspective(500px) rotateY(0deg); }
+  50% { transform: perspective(500px) rotateY(180deg); }
+  100% { transform: perspective(500px) rotateY(360deg); }
+}
+
+@keyframes ax-brand-ring-resonate {
+  0%, 100% { transform: scale(1); opacity: 0.35; }
+  50% { transform: scale(1.12); opacity: 0.7; }
+}
+
+@keyframes ax-brand-spark-cross {
+  0%, 100% { transform: scale(0.9) rotate(0deg); opacity: 0.6; }
+  50% { transform: scale(1.15) rotate(90deg); opacity: 1; }
+}
+
+@keyframes ax-brand-signature-underline {
+  from { transform: scaleX(0); opacity: 0.3; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes ax-brand-watermark-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+  50% { transform: translate3d(4px, -4px, 0) rotate(2deg); }
+}
+
+@keyframes ax-brand-focus-snap {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 3: Attendance Marking & Status Feedback (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-mark-present-burst {
+  0% { box-shadow: 0 0 0 0 rgba(18, 128, 84, 0.45); transform: scale(0.96); }
+  55% { box-shadow: 0 0 0 10px rgba(18, 128, 84, 0); transform: scale(1.05); }
+  100% { box-shadow: 0 0 0 0 rgba(18, 128, 84, 0); transform: scale(1); }
+}
+
+@keyframes ax-mark-present-check {
+  0% { transform: scale(0.55) rotate(-14deg); opacity: 0; }
+  60% { transform: scale(1.16) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes ax-mark-present-glow {
+  0%, 100% { box-shadow: 0 2px 10px rgba(18, 128, 84, 0.16); }
+  50% { box-shadow: 0 6px 18px rgba(18, 128, 84, 0.28); }
+}
+
+@keyframes ax-mark-present-hop {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(0, -4px, 0); }
+}
+
+@keyframes ax-mark-absent-nudge {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(-4px, 0, 0); }
+  48% { transform: translate3d(4px, 0, 0); }
+  74% { transform: translate3d(-2px, 0, 0); }
+}
+
+@keyframes ax-mark-absent-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.42); }
+  70% { box-shadow: 0 0 0 9px rgba(215, 25, 63, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0); }
+}
+
+@keyframes ax-mark-absent-cross {
+  0% { transform: scale(0.7) rotate(12deg); opacity: 0.4; }
+  65% { transform: scale(1.12) rotate(-4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes ax-mark-cancelled-tilt {
+  0% { transform: rotate(0deg); }
+  40% { transform: rotate(-6deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes ax-mark-cancelled-slash {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes ax-mark-holiday-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  50% { transform: translate3d(0, -4px, 0) rotate(1.5deg); }
+}
+
+@keyframes ax-mark-holiday-confetti {
+  0% { transform: translate3d(0, 0, 0) scale(0.7); opacity: 0.9; }
+  100% { transform: translate3d(8px, -16px, 0) scale(1.1); opacity: 0; }
+}
+
+@keyframes ax-mark-undo-rewind {
+  0% { transform: rotate(0deg) scale(1); }
+  45% { transform: rotate(-32deg) scale(0.92); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+@keyframes ax-mark-extra-plus {
+  0% { transform: rotate(0deg) scale(0.9); }
+  60% { transform: rotate(90deg) scale(1.12); }
+  100% { transform: rotate(90deg) scale(1); }
+}
+
+@keyframes ax-mark-catchup-stamp {
+  0% { transform: scale(1.15); opacity: 0.35; }
+  65% { transform: scale(0.96); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-mark-tap-compress {
+  from { transform: scale(1); }
+  to { transform: scale(0.95); }
+}
+
+@keyframes ax-mark-tap-rebound {
+  0% { transform: scale(0.95); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-mark-ribbon-slide {
+  from { opacity: 0; transform: translate3d(-10px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-mark-confetti-a {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(-14px, -18px, 0) rotate(-65deg); opacity: 0; }
+}
+
+@keyframes ax-mark-confetti-b {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(0, -22px, 0) rotate(45deg); opacity: 0; }
+}
+
+@keyframes ax-mark-confetti-c {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(14px, -18px, 0) rotate(75deg); opacity: 0; }
+}
+
+@keyframes ax-mark-sync-tick {
+  0% { transform: translate3d(0, 2px, 0); opacity: 0; }
+  25% { transform: translate3d(0, 0, 0); opacity: 1; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+@keyframes ax-mark-row-complete {
+  0% { background-color: rgba(18, 128, 84, 0.14); }
+  100% { background-color: transparent; }
+}
+
+@keyframes ax-mark-badge-flip {
+  0% { transform: perspective(400px) rotateX(60deg); opacity: 0; }
+  100% { transform: perspective(400px) rotateX(0deg); opacity: 1; }
+}
+
+@keyframes ax-mark-streak-flame {
+  0%, 100% { transform: scaleY(1) translate3d(0, 0, 0); }
+  50% { transform: scaleY(1.08) translate3d(0, -1px, 0); }
+}
+
+@keyframes ax-mark-recovery-lift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -2.5px, 0); }
+}
+
+@keyframes ax-mark-danger-throb {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 4: Gauges, Rings, Progress & Safe Bunk Metrics (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-gauge-ring-draw {
+  from { stroke-dashoffset: 380; }
+}
+
+@keyframes ax-gauge-ring-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ax-gauge-ring-counter {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes ax-gauge-needle-sweep {
+  from { transform: rotate(-90deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes ax-gauge-safe-pulse {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(18, 128, 84, 0.2)); }
+  50% { filter: drop-shadow(0 0 12px rgba(18, 128, 84, 0.36)); }
+}
+
+@keyframes ax-gauge-warn-flicker {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; }
+}
+
+@keyframes ax-gauge-danger-alert {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(215, 25, 63, 0.25)); }
+  50% { filter: drop-shadow(0 0 14px rgba(215, 25, 63, 0.45)); }
+}
+
+@keyframes ax-gauge-bar-fill {
+  from { transform: scaleX(0); opacity: 0.55; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes ax-gauge-bar-sheen {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(200%, 0, 0); }
+}
+
+@keyframes ax-gauge-target-marker {
+  0%, 100% { transform: translate3d(0, 0, 0) scaleY(1); }
+  50% { transform: translate3d(0, -1px, 0) scaleY(1.12); }
+}
+
+@keyframes ax-gauge-delta-up {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-gauge-delta-down {
+  0% { opacity: 0; transform: translate3d(0, -6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-gauge-bunk-chip {
+  0% { opacity: 0; transform: scale(0.92); }
+  70% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ax-gauge-sim-shift {
+  0% { transform: scale(0.985); opacity: 0.85; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-gauge-dial-tick {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes ax-gauge-orbit-dot {
+  from { transform: rotate(0deg) translate3d(42px, 0, 0); }
+  to { transform: rotate(360deg) translate3d(42px, 0, 0); }
+}
+
+@keyframes ax-gauge-arc-breathe {
+  0%, 100% { opacity: 0.88; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.015); }
+}
+
+@keyframes ax-gauge-halo-safe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(18, 128, 84, 0.22); }
+  65% { box-shadow: 0 0 0 10px rgba(18, 128, 84, 0); }
+}
+
+@keyframes ax-gauge-halo-risk {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.26); }
+  65% { box-shadow: 0 0 0 10px rgba(215, 25, 63, 0); }
+}
+
+@keyframes ax-gauge-step-climb {
+  0% { transform: translate3d(0, 6px, 0); opacity: 0; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+@keyframes ax-gauge-threshold-snap {
+  0% { transform: scale(0.96); }
+  50% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-gauge-donut-sweep {
+  from { stroke-dashoffset: 314; }
+}
+
+@keyframes ax-gauge-progress-wave {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes ax-gauge-counter-pop {
+  0% { transform: scale(0.9); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-gauge-sparkline-trace {
+  from { stroke-dashoffset: 160; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ax-gauge-shield-lock {
+  0% { transform: scale(0.92); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 5: Timetable, Live Class, Countdown & Calendar (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-time-live-beacon {
+  0% { transform: scale(0.95); opacity: 0.85; }
+  70% { transform: scale(1.75); opacity: 0; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+
+@keyframes ax-time-live-ring {
+  0% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.34); }
+  75% { box-shadow: 0 0 0 8px rgba(215, 25, 63, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0); }
+}
+
+@keyframes ax-time-next-nudge {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(3px, 0, 0); }
+}
+
+@keyframes ax-time-countdown-tick {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes ax-time-clock-hand {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ax-time-slot-slide {
+  from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-time-day-pill {
+  0% { transform: scale(0.94); }
+  65% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-time-calendar-flip {
+  0% { transform: perspective(500px) rotateX(-16deg); opacity: 0; }
+  100% { transform: perspective(500px) rotateX(0deg); opacity: 1; }
+}
+
+@keyframes ax-time-date-hop {
+  0% { transform: translate3d(0, 4px, 0); opacity: 0.4; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+@keyframes ax-time-room-badge {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ax-time-faculty-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ax-time-bell-chime {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(12deg); }
+  40% { transform: rotate(-10deg); }
+  60% { transform: rotate(6deg); }
+  80% { transform: rotate(-4deg); }
+}
+
+@keyframes ax-time-break-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -3px, 0); }
+}
+
+@keyframes ax-time-copy-flash {
+  0% { box-shadow: 0 0 0 0 rgba(184, 115, 36, 0.35); }
+  100% { box-shadow: 0 0 0 12px rgba(184, 115, 36, 0); }
+}
+
+@keyframes ax-time-reorder-settle {
+  0% { transform: translate3d(0, -6px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-time-progress-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes ax-time-reminder-sonar {
+  0% { transform: scale(0.8); opacity: 0.7; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes ax-time-sunrise-glow {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+@keyframes ax-time-sunset-ease {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 2px, 0); }
+}
+
+@keyframes ax-time-week-sweep {
+  from { opacity: 0; transform: translate3d(14px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-time-empty-bob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+
+@keyframes ax-time-hour-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+@keyframes ax-time-upcoming-glow {
+  0%, 100% { box-shadow: 0 2px 10px rgba(184, 115, 36, 0.14); }
+  50% { box-shadow: 0 6px 18px rgba(184, 115, 36, 0.24); }
+}
+
+@keyframes ax-time-completed-mute {
+  from { opacity: 1; }
+  to { opacity: 0.75; }
+}
+
+@keyframes ax-time-filter-shift {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-time-agenda-stack {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 6: AI Assistant, Scanner, Voice & Neural Sparkles (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-ai-orb-breathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 10px 26px rgba(215, 25, 63, 0.34); }
+  50% { transform: scale(1.05); box-shadow: 0 14px 32px rgba(215, 25, 63, 0.48); }
+}
+
+@keyframes ax-ai-orb-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ax-ai-orb-halo {
+  0% { transform: scale(0.95); opacity: 0.55; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+
+@keyframes ax-ai-eye-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.15); }
+}
+
+@keyframes ax-ai-visor-scan {
+  0%, 100% { transform: translate3d(-1px, 0, 0); }
+  50% { transform: translate3d(1px, 0, 0); }
+}
+
+@keyframes ax-ai-antenna-bob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+
+@keyframes ax-ai-sparkle-1 {
+  0%, 100% { opacity: 0.4; transform: scale(0.8) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.22) rotate(22deg); }
+}
+
+@keyframes ax-ai-sparkle-2 {
+  0%, 100% { opacity: 0.3; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.18) rotate(-25deg); }
+}
+
+@keyframes ax-ai-sparkle-3 {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+@keyframes ax-ai-thinking-dot-1 {
+  0%, 80%, 100% { transform: translate3d(0, 0, 0); opacity: 0.45; }
+  40% { transform: translate3d(0, -5px, 0); opacity: 1; }
+}
+
+@keyframes ax-ai-thinking-dot-2 {
+  0%, 80%, 100% { transform: translate3d(0, 0, 0); opacity: 0.45; }
+  50% { transform: translate3d(0, -5px, 0); opacity: 1; }
+}
+
+@keyframes ax-ai-thinking-dot-3 {
+  0%, 80%, 100% { transform: translate3d(0, 0, 0); opacity: 0.45; }
+  60% { transform: translate3d(0, -5px, 0); opacity: 1; }
+}
+
+@keyframes ax-ai-typing-wave {
+  0%, 100% { transform: scaleY(0.6); opacity: 0.5; }
+  50% { transform: scaleY(1.15); opacity: 1; }
+}
+
+@keyframes ax-ai-bubble-user {
+  from { opacity: 0; transform: translate3d(14px, 8px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax-ai-bubble-bot {
+  from { opacity: 0; transform: translate3d(-14px, 8px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax-ai-laser-sweep {
+  0% { transform: translate3d(0, -8%, 0); opacity: 0.2; }
+  20% { opacity: 0.95; }
+  80% { opacity: 0.95; }
+  100% { transform: translate3d(0, 108%, 0); opacity: 0.2; }
+}
+
+@keyframes ax-ai-laser-grid {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes ax-ai-corner-lock {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes ax-ai-ocr-parse {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-ai-prompt-pill {
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax-ai-send-launch {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  45% { transform: translate3d(2px, -2px, 0) scale(0.92); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax-ai-stream-shimmer {
+  0% { background-position: -150% 0; }
+  100% { background-position: 150% 0; }
+}
+
+@keyframes ax-ai-neural-ring {
+  0% { transform: rotate(0deg) scale(0.96); opacity: 0.45; }
+  50% { transform: rotate(180deg) scale(1.04); opacity: 0.85; }
+  100% { transform: rotate(360deg) scale(0.96); opacity: 0.45; }
+}
+
+@keyframes ax-ai-voice-bar {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes ax-ai-card-suggest {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-ai-fab-attract {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 7: Analytics Charts, Bars, Lines & Data Visualization (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-chart-bar-up {
+  from { transform: scaleY(0); opacity: 0.35; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes ax-chart-bar-spring {
+  0% { transform: scaleY(0); opacity: 0.3; }
+  75% { transform: scaleY(1.06); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes ax-chart-bar-highlight {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
+
+@keyframes ax-chart-line-stroke {
+  from { stroke-dashoffset: 680; opacity: 0.35; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes ax-chart-area-reveal {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+@keyframes ax-chart-dot-pop {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-chart-dot-ping {
+  0% { transform: scale(1); opacity: 0.75; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes ax-chart-donut-slice {
+  from { stroke-dashoffset: 320; opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+@keyframes ax-chart-donut-rotate {
+  from { transform: rotate(-90deg); }
+  to { transform: rotate(270deg); }
+}
+
+@keyframes ax-chart-axis-slide {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-chart-grid-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ax-chart-tooltip-pop {
+  from { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax-chart-legend-item {
+  from { opacity: 0; transform: translate3d(-6px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-chart-proj-up {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-chart-proj-beam {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes ax-chart-heat-cell {
+  0% { transform: scale(0.7); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-chart-streak-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes ax-chart-ratio-split {
+  from { transform: scaleX(0.35); opacity: 0.5; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes ax-chart-radar-pulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.65; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+@keyframes ax-chart-goal-dashed {
+  to { stroke-dashoffset: -24; }
+}
+
+@keyframes ax-chart-delta-glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(18, 128, 84, 0); }
+  50% { box-shadow: 0 4px 14px rgba(18, 128, 84, 0.22); }
+}
+
+@keyframes ax-chart-card-metric {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-chart-export-wink {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -2px, 0); }
+}
+
+@keyframes ax-chart-filter-morph {
+  0% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-chart-summary-sweep {
+  from { opacity: 0; transform: translate3d(10px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-chart-trend-arrow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(2px, -2px, 0); }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 8: UI Micro-Interactions, Buttons, Inputs, Ripples & Modals (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-ui-ripple-wave {
+  0% { transform: translate3d(-50%, -50%, 0) scale(0); opacity: 0.34; }
+  100% { transform: translate3d(-50%, -50%, 0) scale(2.8); opacity: 0; }
+}
+
+@keyframes ax-ui-cta-sheen {
+  0% { transform: translate3d(-140%, 0, 0) skewX(-20deg); }
+  100% { transform: translate3d(240%, 0, 0) skewX(-20deg); }
+}
+
+@keyframes ax-ui-btn-bounce {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-ui-btn-press {
+  from { transform: scale(1); }
+  to { transform: scale(0.96); }
+}
+
+@keyframes ax-ui-icon-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
+}
+
+@keyframes ax-ui-icon-nod {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 2px, 0); }
+}
+
+@keyframes ax-ui-icon-spin-once {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ax-ui-switch-thumb {
+  0% { transform: scale(0.88); }
+  70% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-ui-switch-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.25); }
+  50% { box-shadow: 0 0 0 6px rgba(215, 25, 63, 0.08); }
+}
+
+@keyframes ax-ui-input-focus {
+  from { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.25); }
+  to { box-shadow: 0 0 0 3px rgba(215, 25, 63, 0.14); }
+}
+
+@keyframes ax-ui-input-error {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-5px, 0, 0); }
+  50% { transform: translate3d(5px, 0, 0); }
+  75% { transform: translate3d(-3px, 0, 0); }
+}
+
+@keyframes ax-ui-otp-box {
+  0% { transform: scale(0.92); opacity: 0; }
+  70% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-ui-otp-fill {
+  0% { transform: scale(0.85); }
+  65% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-ui-toast-in {
+  0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.96); }
+  75% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.01); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax-ui-toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes ax-ui-modal-spring {
+  0% { opacity: 0; transform: scale(0.94) translate3d(0, 16px, 0); }
+  100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+
+@keyframes ax-ui-sheet-up {
+  0% { opacity: 0; transform: translate3d(0, 48px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-ui-dropdown-open {
+  0% { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax-ui-avatar-ring {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(215, 25, 63, 0.16); }
+  50% { box-shadow: 0 0 0 4px rgba(215, 25, 63, 0.3); }
+}
+
+@keyframes ax-ui-avatar-hop {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -3px, 0); }
+}
+
+@keyframes ax-ui-chip-select {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-ui-skeleton-wave {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes ax-ui-divider-expand {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes ax-ui-install-ping {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 2px, 0); }
+}
+
+@keyframes ax-ui-badge-shimmer {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+
+@keyframes ax-ui-theme-morph {
+  0% { transform: rotate(-20deg) scale(0.86); }
+  65% { transform: rotate(8deg) scale(1.06); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 9: Ambient Backgrounds, Orbs, Beams, Waves & Particles (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-bg-orb-float-1 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(16px, -18px, 0) scale(1.04); }
+}
+
+@keyframes ax-bg-orb-float-2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-18px, 14px, 0) scale(1.05); }
+}
+
+@keyframes ax-bg-orb-float-3 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(12px, 16px, 0); }
+}
+
+@keyframes ax-bg-orb-breathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.88; }
+}
+
+@keyframes ax-bg-mesh-pan {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-12px, 10px, 0); }
+}
+
+@keyframes ax-bg-beam-sweep-a {
+  0%, 100% { transform: rotate(-16deg) translate3d(-4%, 0, 0); opacity: 0.25; }
+  50% { transform: rotate(-12deg) translate3d(4%, 0, 0); opacity: 0.48; }
+}
+
+@keyframes ax-bg-beam-sweep-b {
+  0%, 100% { transform: rotate(14deg) translate3d(3%, 0, 0); opacity: 0.2; }
+  50% { transform: rotate(18deg) translate3d(-3%, 0, 0); opacity: 0.42; }
+}
+
+@keyframes ax-bg-grid-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(10px, 10px, 0); }
+}
+
+@keyframes ax-bg-particle-rise-1 {
+  0% { transform: translate3d(0, 14px, 0) scale(0.75); opacity: 0; }
+  25% { opacity: 0.65; }
+  75% { opacity: 0.55; }
+  100% { transform: translate3d(8px, -28px, 0) scale(1.1); opacity: 0; }
+}
+
+@keyframes ax-bg-particle-rise-2 {
+  0% { transform: translate3d(0, 10px, 0) scale(0.8); opacity: 0; }
+  30% { opacity: 0.55; }
+  100% { transform: translate3d(-10px, -32px, 0) scale(1.05); opacity: 0; }
+}
+
+@keyframes ax-bg-particle-rise-3 {
+  0% { transform: translate3d(0, 18px, 0); opacity: 0; }
+  35% { opacity: 0.5; }
+  100% { transform: translate3d(6px, -24px, 0); opacity: 0; }
+}
+
+@keyframes ax-bg-particle-sway {
+  0%, 100% { transform: translate3d(-4px, 0, 0); }
+  50% { transform: translate3d(4px, -6px, 0); }
+}
+
+@keyframes ax-bg-constellation-1 {
+  0%, 100% { opacity: 0.28; transform: scale(1); }
+  50% { opacity: 0.72; transform: scale(1.25); }
+}
+
+@keyframes ax-bg-constellation-2 {
+  0%, 100% { opacity: 0.48; transform: scale(1.1); }
+  50% { opacity: 0.2; transform: scale(0.85); }
+}
+
+@keyframes ax-bg-wave-crest-1 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-18px, 0, 0); }
+}
+
+@keyframes ax-bg-wave-crest-2 {
+  0%, 100% { transform: translate3d(-14px, 0, 0); }
+  50% { transform: translate3d(14px, 0, 0); }
+}
+
+@keyframes ax-bg-halo-corner-nw {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.06) rotate(8deg); }
+}
+
+@keyframes ax-bg-halo-corner-se {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.05) rotate(-8deg); }
+}
+
+@keyframes ax-bg-badge-float-a {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  50% { transform: translate3d(0, -10px, 0) rotate(1.2deg); }
+}
+
+@keyframes ax-bg-badge-float-b {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(1deg); }
+  50% { transform: translate3d(0, -8px, 0) rotate(-1deg); }
+}
+
+@keyframes ax-bg-badge-float-c {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(6px, -8px, 0); }
+}
+
+@keyframes ax-bg-aurora-tilt {
+  0%, 100% { transform: rotate(-2deg) scale(1); }
+  50% { transform: rotate(2deg) scale(1.03); }
+}
+
+@keyframes ax-bg-vignette-breathe {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 0.94; }
+}
+
+@keyframes ax-bg-dash-stream {
+  to { stroke-dashoffset: -40; }
+}
+
+@keyframes ax-bg-dot-matrix {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.52; }
+}
+
+@keyframes ax-bg-prism-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(8px, -10px, 0) rotate(4deg); }
+}
+
+/* ----------------------------------------------------------------------------
+   CATEGORY 10: Navigation, Scroll Reveals, Tabs & Onboarding Steppers (26)
+   ---------------------------------------------------------------------------- */
+
+@keyframes ax-nav-tab-active {
+  0% { transform: scale(0.92); opacity: 0.7; }
+  70% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-nav-pill-slide {
+  from { opacity: 0; transform: scaleX(0.75); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes ax-nav-icon-pop {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -3px, 0) scale(1.14); }
+  100% { transform: translate3d(0, 0, 0) scale(1.06); }
+}
+
+@keyframes ax-nav-dot-appear {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ax-nav-sidebar-item {
+  from { opacity: 0; transform: translate3d(-8px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-sidebar-indicator {
+  from { transform: scaleY(0.2); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes ax-nav-header-settle {
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-step-complete {
+  0% { transform: scale(0.82); }
+  65% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-nav-step-active {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.24); }
+  50% { box-shadow: 0 0 0 6px rgba(215, 25, 63, 0); }
+}
+
+@keyframes ax-nav-step-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes ax-nav-breadcrumb-slide {
+  from { opacity: 0; transform: translate3d(8px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-back-nudge {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-3px, 0, 0); }
+}
+
+@keyframes ax-nav-swipe-hint {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.6; }
+  50% { transform: translate3d(6px, 0, 0); opacity: 1; }
+}
+
+@keyframes ax-nav-fab-dock {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.85); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax-nav-menu-stagger {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-drawer-open {
+  from { opacity: 0; transform: translate3d(16px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-scroll-reveal {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-scroll-scale {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ax-nav-card-anchor {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-sticky-elevate {
+  from { opacity: 0.85; transform: translate3d(0, -2px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-segment-thumb {
+  0% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-nav-wizard-forward {
+  from { opacity: 0; transform: translate3d(20px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-wizard-back {
+  from { opacity: 0; transform: translate3d(-20px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax-nav-quickjump {
+  0% { transform: scale(0.97); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax-nav-footer-fade {
+  from { opacity: 0; }
+  to { opacity: 0.9; }
+}
+
+@keyframes ax-nav-pull-bounce {
+  0% { transform: translate3d(0, 8px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+/* ============================================================================
+   Reusable Motion Utility Classes & Interactive Surfaces
+   ============================================================================ */
+
+.ax-enter-fade-up { animation: ax-enter-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-enter-fade-down { animation: ax-enter-fade-down 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-enter-zoom-in { animation: ax-enter-zoom-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-enter-spring-pop { animation: ax-enter-spring-pop 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ax-enter-card-cascade { animation: ax-enter-card-cascade 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-enter-curtain-up { animation: ax-enter-curtain-up 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-enter-tilt-settle { animation: ax-enter-tilt-settle 460ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-enter-sheet-spring { animation: ax-enter-sheet-spring 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.ax-brand-shield { animation: ax-brand-shield-breathe 4.8s ease-in-out infinite; }
+.ax-brand-shield:hover { animation: ax-brand-shield-hover 620ms ease-in-out infinite; }
+.ax-brand-check { stroke-dasharray: 36; animation: ax-brand-check-trace 700ms ease-out 180ms both; }
+.ax-brand-halo { animation: ax-brand-halo-expand 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.ax-brand-heartbeat { animation: ax-brand-core-heartbeat 3.2s ease-in-out infinite; }
+.ax-brand-badge-levitate { animation: ax-brand-badge-levitate 4.4s ease-in-out infinite; }
+.ax-brand-spark-cross { animation: ax-brand-spark-cross 4s ease-in-out infinite; }
+
+.ax-mark-present { animation: ax-mark-present-burst 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ax-mark-absent { animation: ax-mark-absent-nudge 360ms ease-in-out; }
+.ax-mark-cancelled { animation: ax-mark-cancelled-tilt 340ms ease-out; }
+.ax-mark-holiday { animation: ax-mark-holiday-float 4.2s ease-in-out infinite; }
+.ax-mark-undo { animation: ax-mark-undo-rewind 340ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ax-mark-catchup { animation: ax-mark-catchup-stamp 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ax-mark-recovery { animation: ax-mark-recovery-lift 2.6s ease-in-out infinite; }
+
+.ax-gauge-safe-pulse { animation: ax-gauge-safe-pulse 3.4s ease-in-out infinite; }
+.ax-gauge-danger-alert { animation: ax-gauge-danger-alert 2.4s ease-in-out infinite; }
+.ax-gauge-bar-fill {
+  transform-origin: left center;
+  animation: ax-gauge-bar-fill 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ax-gauge-halo-safe { animation: ax-gauge-halo-safe 2.8s ease-out infinite; }
+.ax-gauge-halo-risk { animation: ax-gauge-halo-risk 2.2s ease-out infinite; }
+.ax-gauge-bunk-chip { animation: ax-gauge-bunk-chip 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ax-gauge-counter-pop { animation: ax-gauge-counter-pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+.ax-time-live-beacon { animation: ax-time-live-beacon 1.9s cubic-bezier(0, 0, 0.2, 1) infinite; }
+.ax-time-live-ring { animation: ax-time-live-ring 2.2s ease-out infinite; }
+.ax-time-slot-slide { animation: ax-time-slot-slide 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-time-calendar-flip { animation: ax-time-calendar-flip 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-time-bell-chime { animation: ax-time-bell-chime 2.6s ease-in-out infinite; transform-origin: top center; }
+.ax-time-empty-bob { animation: ax-time-empty-bob 4.4s ease-in-out infinite; }
+.ax-time-next-nudge { animation: ax-time-next-nudge 2.4s ease-in-out infinite; }
+
+.ax-ai-orb-breathe { animation: ax-ai-orb-breathe 3.2s ease-in-out infinite; }
+.ax-ai-orb-halo { animation: ax-ai-orb-halo 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.ax-ai-eye-blink { animation: ax-ai-eye-blink 4.6s ease-in-out infinite; transform-origin: center; }
+.ax-ai-sparkle-1 { animation: ax-ai-sparkle-1 2.8s ease-in-out infinite; }
+.ax-ai-sparkle-2 { animation: ax-ai-sparkle-2 3.1s ease-in-out infinite 0.5s; }
+.ax-ai-sparkle-3 { animation: ax-ai-sparkle-3 2.5s ease-in-out infinite 0.9s; }
+.ax-ai-thinking-dot-1 { animation: ax-ai-thinking-dot-1 1.2s ease-in-out infinite; }
+.ax-ai-thinking-dot-2 { animation: ax-ai-thinking-dot-2 1.2s ease-in-out infinite 0.16s; }
+.ax-ai-thinking-dot-3 { animation: ax-ai-thinking-dot-3 1.2s ease-in-out infinite 0.32s; }
+.ax-ai-bubble-user { animation: ax-ai-bubble-user 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-ai-bubble-bot { animation: ax-ai-bubble-bot 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-ai-laser-sweep { animation: ax-ai-laser-sweep 2.1s ease-in-out infinite; }
+.ax-ai-laser-grid { animation: ax-ai-laser-grid 1.8s ease-in-out infinite; }
+
+.ax-chart-bar-spring {
+  transform-origin: bottom center;
+  animation: ax-chart-bar-spring 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ax-chart-line-stroke {
+  stroke-dasharray: 680;
+  animation: ax-chart-line-stroke 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ax-chart-dot-pop { animation: ax-chart-dot-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ax-chart-donut-slice { animation: ax-chart-donut-slice 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-chart-trend-arrow { animation: ax-chart-trend-arrow 2.2s ease-in-out infinite; }
+
+.ax-ui-cta-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.ax-ui-cta-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translate3d(-140%, 0, 0) skewX(-20deg);
+}
+.ax-ui-cta-sheen:hover::after {
+  animation: ax-ui-cta-sheen 760ms ease-out;
+}
+
+.ax-ui-toast-in { animation: ax-ui-toast-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-ui-modal-spring { animation: ax-ui-modal-spring 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-ui-sheet-up { animation: ax-ui-sheet-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-ui-dropdown-open { animation: ax-ui-dropdown-open 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-ui-otp-box { animation: ax-ui-otp-box 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ax-ui-avatar-ring { animation: ax-ui-avatar-ring 3.4s ease-in-out infinite; }
+.ax-ui-install-ping { animation: ax-ui-install-ping 2.2s ease-in-out infinite; }
+
+.ax-bg-orb-1 { animation: ax-bg-orb-float-1 16s ease-in-out infinite; }
+.ax-bg-orb-2 { animation: ax-bg-orb-float-2 19s ease-in-out infinite; }
+.ax-bg-orb-3 { animation: ax-bg-orb-float-3 14s ease-in-out infinite; }
+.ax-bg-beam-a { animation: ax-bg-beam-sweep-a 14s ease-in-out infinite; }
+.ax-bg-beam-b { animation: ax-bg-beam-sweep-b 18s ease-in-out infinite; }
+.ax-bg-particle-1 { animation: ax-bg-particle-rise-1 7.5s ease-in-out infinite; }
+.ax-bg-particle-2 { animation: ax-bg-particle-rise-2 9.2s ease-in-out infinite 1.2s; }
+.ax-bg-particle-3 { animation: ax-bg-particle-rise-3 8.4s ease-in-out infinite 2.1s; }
+.ax-bg-wave-1 { animation: ax-bg-wave-crest-1 12s ease-in-out infinite; }
+.ax-bg-wave-2 { animation: ax-bg-wave-crest-2 15s ease-in-out infinite; }
+.ax-bg-badge-a { animation: ax-bg-badge-float-a 7.2s ease-in-out infinite; }
+.ax-bg-badge-b { animation: ax-bg-badge-float-b 8.4s ease-in-out infinite 0.8s; }
+.ax-bg-badge-c { animation: ax-bg-badge-float-c 6.8s ease-in-out infinite 1.4s; }
+.ax-bg-constellation-1 { animation: ax-bg-constellation-1 4.2s ease-in-out infinite; }
+.ax-bg-constellation-2 { animation: ax-bg-constellation-2 5.1s ease-in-out infinite; }
+
+.ax-nav-tab-active { animation: ax-nav-tab-active 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ax-nav-icon-pop { animation: ax-nav-icon-pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ax-nav-dot-appear { animation: ax-nav-dot-appear 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ax-nav-header-settle { animation: ax-nav-header-settle 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-nav-wizard-forward { animation: ax-nav-wizard-forward 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax-nav-fab-dock { animation: ax-nav-fab-dock 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+/* Interactive Hover / Tap / Tilt / Ripple primitives */
+.ax-hover-lift {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ax-hover-lift:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+.ax-hover-lift:active {
+  transform: scale(0.98);
+}
+
+.ax-tilt-surface {
+  position: relative;
+  transform-style: preserve-3d;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ax-tilt-glare {
+  background: radial-gradient(
+    360px circle at var(--ax-mx, 50%) var(--ax-my, 50%),
+    rgba(215, 25, 63, 0.08),
+    rgba(184, 115, 36, 0.04) 40%,
+    transparent 70%
+  );
+  transition: opacity 220ms ease;
+}
+html.dark .ax-tilt-glare {
+  background: radial-gradient(
+    360px circle at var(--ax-mx, 50%) var(--ax-my, 50%),
+    rgba(229, 29, 69, 0.14),
+    rgba(229, 180, 102, 0.06) 40%,
+    transparent 70%
+  );
+}
+
+.ax-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.ax-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: currentColor;
+  opacity: 0.28;
+  transform: translate3d(-50%, -50%, 0) scale(0);
+  animation: ax-ui-ripple-wave 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ax-reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ax-reveal.ax-reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.ax-stagger-1 { animation-delay: 40ms !important; }
+.ax-stagger-2 { animation-delay: 85ms !important; }
+.ax-stagger-3 { animation-delay: 130ms !important; }
+.ax-stagger-4 { animation-delay: 175ms !important; }
+.ax-stagger-5 { animation-delay: 220ms !important; }
+.ax-stagger-6 { animation-delay: 265ms !important; }
+
+/* Respect user reduced-motion setting completely */
+@media (prefers-reduced-motion: reduce) {
+  .ax-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .ax-ripple-wave,
+  .ax-tilt-glare {
+    display: none !important;
+  }
+  .ax-tilt-surface,
+  .ax-hover-lift {
+    transform: none !important;
+    transition: none !important;
+  }
+}

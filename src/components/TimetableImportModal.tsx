@@ -296,7 +296,7 @@ export function TimetableImportModal({
                 className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/45 px-4 py-6 text-center transition hover:border-[var(--primary-border)] hover:bg-[var(--bg-banner-tint)]/40"
               >
                 {previewUrl ? (
-                  <div className="aspect-video w-full max-w-xs overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs">
+                  <div className="relative aspect-video w-full max-w-xs overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs">
                     <img
                       src={previewUrl}
                       alt="Uploaded timetable preview"
@@ -304,6 +304,14 @@ export function TimetableImportModal({
                       decoding="async"
                       className="h-full w-full object-contain"
                     />
+                    {analyzing ? (
+                      <div
+                        aria-hidden="true"
+                        className="ax-ai-laser-grid pointer-events-none absolute inset-0 overflow-hidden bg-[var(--primary)]/8"
+                      >
+                        <div className="ax-ai-laser-sweep h-1 w-full bg-gradient-to-r from-transparent via-[var(--primary)] to-transparent shadow-[0_0_16px_var(--primary)]" />
+                      </div>
+                    ) : null}
                   </div>
                 ) : (
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">

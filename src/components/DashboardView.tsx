@@ -46,6 +46,7 @@ import { EmptyState } from './EmptyState';
 import { SkeletonCard } from './SkeletonCard';
 import { SubjectDetailsModal } from './SubjectDetailsModal';
 import { getAttendanceBarFill, type OptimisticToggleHandler } from './uiTypes';
+import { useAnimatedNumber } from '../hooks/useMotionPack';
 
 interface DashboardViewProps {
   profile: StudentProfile;
@@ -198,6 +199,11 @@ export function DashboardView({
       }),
     [subjects, targetPct, overallRemaining]
   );
+
+  const pctValue = overall.percentage ?? 0;
+  const animatedPctValue = useAnimatedNumber(pctValue, 520, 1);
+  const animatedAttended = useAnimatedNumber(overall.attended, 460, 0);
+  const animatedTotal = useAnimatedNumber(overall.total, 460, 0);
 
   const overallReach = useMemo(
     () =>
@@ -427,7 +433,6 @@ export function DashboardView({
     );
   }
 
-  const pctValue = overall.percentage ?? 0;
   const ringRadius = 42;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - Math.min(100, Math.max(0, pctValue)) / 100);
@@ -492,13 +497,26 @@ export function DashboardView({
 
       {/* Top Row: Overall Attendance Hero + Stat Stack */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Main Overall Attendance Card */}
+        {/* Signature Theme-Cohesive Attendance Hero Card */}
         <section
           aria-label="Overall attendance"
-          className="attendx-card attendx-hero-surface attendx-holo-card animate-stagger flex flex-col justify-between p-4 sm:p-6 lg:col-span-8"
-          style={{ '--stagger': 0 } as CSSProperties}
+          className="attendx-obsidian-hero ax20-hero-shimmer-streak ax-tilt-surface ax20-card-wave flex flex-col justify-between p-4 sm:p-6 lg:col-span-8"
         >
-          <div className="flex items-center justify-between gap-4">
+          <div
+            aria-hidden="true"
+            className="ax20-hero-aurora-blob pointer-events-none absolute -top-16 -right-12 h-52 w-52 rounded-full blur-3xl"
+            style={{ background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="ax20-hero-aurora-blob pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full blur-3xl"
+            style={{
+              animationDelay: '-4.2s',
+              background: 'radial-gradient(circle, var(--accent-gold-soft) 0%, transparent 72%)',
+            }}
+          />
+          <div aria-hidden="true" className="ax-tilt-glare pointer-events-none absolute inset-0" />
+          <div className="relative flex items-center justify-between gap-4">
             <div className="min-w-0 flex-1">
               <p className="font-display text-lg leading-tight font-extrabold tracking-tight text-[var(--text-primary)] sm:text-xl">
                 Overall Attendance
@@ -506,7 +524,7 @@ export function DashboardView({
               <p
                 key={Math.round(pctValue)}
                 data-testid="overall-percentage"
-                className={`animate-metric-bump tabular-nums font-display mt-1.5 text-[50px] leading-[0.88] font-extrabold tracking-tight sm:text-[58px] ${
+                className={`ax20-metric-pop attendx-pct-num mt-1.5 text-[52px] sm:text-[60px] ${
                   overall.total === 0
                     ? 'text-[var(--text-primary)]'
                     : overall.meetsTarget
@@ -514,16 +532,16 @@ export function DashboardView({
                       : 'text-[var(--status-risk)]'
                 }`}
               >
-                {formatPct(overall.percentage)}
+                {formatPct(overall.percentage === null ? null : animatedPctValue)}
               </p>
               <p className="mt-2 text-xs leading-tight font-semibold text-[var(--text-secondary)]">
                 {overall.total === 0
                   ? `Mark classes below • Goal ${targetPct}%`
-                  : `${overall.attended} of ${overall.total} attended • ${overall.missed} missed`}
+                  : `${animatedAttended} of ${animatedTotal} attended • ${overall.missed} missed`}
               </p>
               {analytics.weeklyDeltaPct !== null ? (
                 <p
-                  className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                     analytics.weeklyDeltaPct >= 0
                       ? 'bg-[var(--status-safe-soft)] text-[var(--status-safe)]'
                       : 'bg-[var(--status-risk-soft)] text-[var(--status-risk)]'
@@ -548,13 +566,13 @@ export function DashboardView({
                   overall.total === 0
                     ? 'border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] text-[var(--accent-gold)]'
                     : overall.meetsTarget
-                      ? 'bg-[var(--status-safe)] text-white shadow-xs'
-                      : 'bg-[var(--status-risk)] text-white shadow-xs'
+                      ? 'ax20-status-safe bg-[var(--status-safe)] text-white shadow-xs'
+                      : 'ax20-status-risk bg-[var(--status-risk)] text-white shadow-xs'
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full ${
+                  className={`ax20-live-sonar h-1.5 w-1.5 rounded-full ${
                     overall.total === 0 ? 'bg-[var(--accent-gold)]' : 'bg-white'
                   }`}
                 />
@@ -567,23 +585,23 @@ export function DashboardView({
                 </span>
               </span>
 
-              {/* Dual-Ring Attendance Progress Dial */}
-              <div className="relative h-[86px] w-[86px] shrink-0 sm:h-28 sm:w-28">
+              {/* Dual-Ring Orbiting Attendance Gauge */}
+              <div className="relative h-[92px] w-[92px] shrink-0 sm:h-[118px] sm:w-[118px]">
                 <div
                   aria-hidden="true"
-                  className="absolute -inset-1 rounded-full opacity-75 blur-md"
+                  className="absolute -inset-1.5 rounded-full opacity-75 blur-md"
                   style={{
                     background:
-                      overall.total === 0 || overall.meetsTarget
-                        ? 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)'
-                        : 'radial-gradient(circle, var(--accent-gold-soft) 0%, transparent 72%)',
+                      overall.total > 0 && overall.meetsTarget
+                        ? 'radial-gradient(circle, var(--status-safe-soft) 0%, transparent 72%)'
+                        : 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)',
                   }}
                 />
                 <svg viewBox="0 0 100 100" className="relative h-full w-full -rotate-90" aria-hidden="true">
                   <defs>
                     <linearGradient id="attendx-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="var(--primary)" />
-                      <stop offset="65%" stopColor="var(--accent-rose)" />
+                      <stop offset="0%" stopColor={overall.meetsTarget ? 'var(--status-safe)' : 'var(--primary)'} />
+                      <stop offset="65%" stopColor={overall.meetsTarget ? 'var(--status-safe)' : 'var(--accent-rose)'} />
                       <stop offset="100%" stopColor="var(--accent-gold)" />
                     </linearGradient>
                   </defs>
@@ -593,17 +611,20 @@ export function DashboardView({
                     r={47}
                     fill="none"
                     stroke="var(--accent-gold)"
-                    strokeOpacity="0.24"
-                    strokeWidth="1.1"
+                    strokeOpacity="0.28"
+                    strokeWidth="1.2"
                     strokeDasharray="2 5"
                   />
+                  <g className="ax20-hero-orbit">
+                    <circle cx="97" cy="50" r="2.6" fill="var(--accent-gold)" />
+                  </g>
                   <circle
                     cx="50"
                     cy="50"
                     r={ringRadius}
                     fill="none"
                     stroke="var(--ring-track)"
-                    strokeWidth="8"
+                    strokeWidth="8.5"
                   />
                   <circle
                     cx="50"
@@ -611,21 +632,22 @@ export function DashboardView({
                     r={ringRadius}
                     fill="none"
                     stroke="url(#attendx-ring-grad)"
-                    strokeWidth="8"
+                    strokeWidth="8.5"
                     strokeLinecap="round"
                     strokeDasharray={ringCircumference}
                     strokeDashoffset={ringOffset}
+                    className="ax20-hero-ring"
                     style={{ transition: 'stroke-dashoffset 750ms cubic-bezier(0.22, 1, 0.36, 1)' }}
                   />
                 </svg>
-                <div className="absolute inset-[13px] flex flex-col items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center shadow-xs">
+                <div className="absolute inset-[14px] flex flex-col items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center shadow-xs">
                   <ShieldCheck
                     className={`h-4 w-4 ${
                       overall.total === 0
                         ? 'text-[var(--accent-gold)]'
                         : overall.meetsTarget
                           ? 'text-[var(--status-safe)]'
-                          : 'text-[var(--status-warn)]'
+                          : 'text-[var(--primary)]'
                     }`}
                     aria-hidden="true"
                   />
@@ -638,7 +660,7 @@ export function DashboardView({
           </div>
 
           {/* Unified Mobile Telemetry Bar */}
-          <div className="mt-4 grid grid-cols-3 divide-x divide-[var(--border-subtle)] rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 py-2.5 shadow-xs lg:hidden">
+          <div className="relative mt-4 grid grid-cols-3 divide-x divide-[var(--border-subtle)] rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 py-2.5 shadow-xs lg:hidden">
             <div className="px-2 text-center">
               <p className="truncate text-[11px] font-semibold text-[var(--text-secondary)]">
                 Attended
@@ -689,7 +711,7 @@ export function DashboardView({
             type="button"
             onClick={onOpenAnalytics}
             data-testid="overall-needed-status"
-            className="attendx-press group mt-3 flex w-full items-center justify-between gap-3 rounded-[20px] border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 sm:mt-3.5 sm:px-4 sm:py-3"
+            className="attendx-press group relative mt-3 flex w-full items-center justify-between gap-3 rounded-[20px] border border-[var(--primary-border)] bg-[var(--bg-banner-tint)] px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 sm:mt-3.5 sm:px-4 sm:py-3"
           >
             <div className="flex items-center gap-3">
               <div
@@ -733,7 +755,7 @@ export function DashboardView({
               </div>
             </div>
             <ChevronRight
-              className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform duration-200 group-hover:translate-x-0.5"
+              className="ax20-arrow-flow h-4 w-4 shrink-0 text-[var(--text-secondary)]"
               aria-hidden="true"
             />
           </button>
@@ -742,8 +764,7 @@ export function DashboardView({
         {/* Right Side Stat Cards (Desktop) */}
         <div className="hidden lg:col-span-4 lg:grid lg:grid-rows-3 lg:gap-3">
           <div
-            className="attendx-card attendx-card-hover animate-stagger flex items-center gap-3.5 px-5 py-3.5"
-            style={{ '--stagger': 1 } as CSSProperties}
+            className="attendx-card attendx-card-hover ax-polish-stat-a flex items-center gap-3.5 px-5 py-3.5"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
               <CalendarDays className="h-5 w-5" aria-hidden="true" />
@@ -759,8 +780,7 @@ export function DashboardView({
           </div>
 
           <div
-            className="attendx-card attendx-card-hover animate-stagger flex items-center gap-3.5 px-5 py-3.5"
-            style={{ '--stagger': 2 } as CSSProperties}
+            className="attendx-card attendx-card-hover ax-polish-stat-b flex items-center gap-3.5 px-5 py-3.5"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-safe-soft)] text-[var(--status-safe)]">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
@@ -776,8 +796,7 @@ export function DashboardView({
           </div>
 
           <div
-            className="attendx-card attendx-card-hover animate-stagger flex items-center justify-between gap-3 px-5 py-3.5"
-            style={{ '--stagger': 3 } as CSSProperties}
+            className="attendx-card attendx-card-hover ax-polish-stat-c flex items-center justify-between gap-3 px-5 py-3.5"
           >
             <div className="min-w-0">
               <p
@@ -871,17 +890,35 @@ export function DashboardView({
         <button
           type="button"
           onClick={onOpenTimetable}
-          className="attendx-card attendx-card-hover flex w-full items-center justify-between gap-3.5 p-4 text-left"
+          className="attendx-card attendx-card-hover ax20-card-wave relative flex w-full items-center justify-between gap-3.5 overflow-hidden p-4 text-left"
         >
-          <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${
+              classTiming.current
+                ? 'bg-[var(--primary)] shadow-[0_0_12px_var(--primary)]'
+                : classTiming.next
+                  ? 'bg-[var(--accent-gold)]'
+                  : 'bg-[var(--border-strong)]'
+            }`}
+          />
+          <div className="flex min-w-0 items-center gap-3 pl-1">
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+              className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                 classTiming.current
                   ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                   : 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
               }`}
             >
               <CalendarDays className="h-5 w-5" aria-hidden="true" />
+              {classTiming.current || classTiming.next ? (
+                <span
+                  aria-hidden="true"
+                  className={`ax20-live-sonar absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ${
+                    classTiming.current ? 'bg-[var(--primary)]' : 'bg-[var(--accent-gold)]'
+                  }`}
+                />
+              ) : null}
             </div>
             <div className="min-w-0">
               <p className="font-display truncate text-base font-extrabold capitalize text-[var(--text-primary)]">
@@ -916,7 +953,7 @@ export function DashboardView({
               </p>
             </div>
           </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+          <ChevronRight className="ax20-arrow-flow h-5 w-5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
         </button>
       </section>
 
@@ -966,58 +1003,57 @@ export function DashboardView({
       {/* Mark Attendance Card */}
       <section
         aria-label="Mark attendance"
-        className="attendx-card animate-stagger p-4 sm:p-6"
+        className="attendx-card ax500-scroll-pop animate-stagger p-4 sm:p-6"
         style={{ '--stagger': 2 } as CSSProperties}
       >
         <div className="space-y-3">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
-                  Mark Attendance
-                </h2>
-                {scheduleItems.length > 0 ? (
-                  <span className="tabular-nums rounded-full border border-[var(--primary-border)] bg-[var(--primary-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--primary)]">
-                    {markedCount}/{scheduleItems.length} marked
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                Tap to mark — saves automatically.
-              </p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="font-display whitespace-nowrap text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
+                Mark Attendance
+              </h2>
+              {scheduleItems.length > 0 ? (
+                <span className="tabular-nums shrink-0 rounded-full border border-[var(--primary-border)] bg-[var(--primary-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--primary)]">
+                  {markedCount}/{scheduleItems.length} marked
+                </span>
+              ) : null}
             </div>
             {subjects.length > 0 ? (
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {onMarkDateRange && slots.length > 0 ? (
                   <button
                     type="button"
                     onClick={openCatchUpModal}
-                    className="attendx-press inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-indigo-border)] bg-[var(--accent-indigo-soft)] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--accent-indigo)] transition hover:opacity-90"
+                    className="attendx-press inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-indigo-border)] bg-[var(--accent-indigo-soft)] px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-indigo)] transition hover:opacity-90 sm:px-3 sm:text-xs"
                   >
-                    <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+                    <CalendarRange className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     <span>Catch Up</span>
                   </button>
                 ) : null}
                 <button
                   type="button"
                   onClick={openExtraClassModal}
-                  className="attendx-press inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--accent-gold)] transition hover:opacity-90"
+                  className="attendx-press inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-gold)] transition hover:opacity-90 sm:px-3 sm:text-xs"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   <span>Extra Class</span>
                 </button>
               </div>
             ) : null}
           </div>
 
-          <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:justify-start sm:gap-2">
+          <p className="text-xs text-[var(--text-secondary)]">
+            Tap to mark — saves automatically.
+          </p>
+
+          <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-1 sm:inline-flex sm:w-auto">
             <button
               type="button"
               onClick={() => onSelectDateKey(todayKey)}
-              className={`attendx-press shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold transition-all sm:px-3.5 sm:text-xs ${
+              className={`attendx-press shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-bold transition-all sm:px-3.5 sm:text-xs ${
                 isViewingToday
                   ? 'bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
-                  : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary-border)] hover:text-[var(--primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               Today
@@ -1025,15 +1061,15 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onSelectDateKey(yesterdayKey)}
-              className={`attendx-press shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold transition-all sm:px-3.5 sm:text-xs ${
+              className={`attendx-press shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-bold transition-all sm:px-3.5 sm:text-xs ${
                 isViewingYesterday
                   ? 'bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
-                  : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary-border)] hover:text-[var(--primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               Yesterday
             </button>
-            <div className="flex min-w-0 flex-1 items-center justify-between gap-0.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1 py-0.5 shadow-xs sm:flex-none sm:justify-start sm:gap-1 sm:px-1.5 sm:py-1">
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-0.5 rounded-full bg-[var(--bg-surface)] px-1 py-0.5 shadow-2xs sm:flex-none sm:justify-start sm:gap-1 sm:px-1.5 sm:py-1">
               <button
                 type="button"
                 aria-label="Previous day"
@@ -1135,7 +1171,7 @@ export function DashboardView({
                     key={item.slot.id}
                     data-testid={`schedule-row-${item.slot.id}`}
                     style={{ '--stagger': Math.min(rowIdx, 8) } as CSSProperties}
-                    className={`animate-row-reveal flex flex-col justify-between gap-3 rounded-[20px] border px-3.5 py-3 transition-all sm:flex-row sm:items-center ${
+                    className={`ax-time-slot-slide flex flex-col justify-between gap-3 rounded-[20px] border px-3.5 py-3 transition-all sm:flex-row sm:items-center ${
                       isAttended
                         ? 'border-[var(--status-safe)]/30 bg-[var(--status-safe-soft)]/35'
                         : isAbsent
@@ -1184,7 +1220,7 @@ export function DashboardView({
                         aria-label={`Mark ${item.subject.name} attended`}
                         className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition-all active:scale-[0.94] sm:px-3.5 sm:text-xs ${
                           isAttended
-                            ? 'animate-check-pop bg-[var(--status-safe)] text-white shadow-sm'
+                            ? 'ax20-mark-present bg-[var(--status-safe)] text-white shadow-sm'
                             : 'border border-[var(--status-safe)]/25 bg-[var(--status-safe-soft)]/50 text-[var(--status-safe)] hover:bg-[var(--status-safe)] hover:text-white'
                         }`}
                       >
@@ -1199,7 +1235,7 @@ export function DashboardView({
                         aria-label={`Mark ${item.subject.name} absent`}
                         className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition-all active:scale-[0.94] sm:px-3.5 sm:text-xs ${
                           isAbsent
-                            ? 'animate-attend-burst bg-[var(--status-risk)] text-white shadow-sm'
+                            ? 'ax20-mark-absent bg-[var(--status-risk)] text-white shadow-sm'
                             : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--status-risk-border)] hover:text-[var(--status-risk)]'
                         }`}
                       >
@@ -1214,7 +1250,7 @@ export function DashboardView({
                         aria-label={`Mark ${item.subject.name} cancelled`}
                         className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-[0.94] sm:px-3 sm:text-xs ${
                           isCancelled
-                            ? 'border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                            ? 'ax-mark-cancelled border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                             : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -1280,7 +1316,7 @@ export function DashboardView({
       {/* Weekly Attendance Summary Strip */}
       <section
         aria-label="Weekly attendance summary"
-        className="attendx-card animate-stagger p-4 sm:p-6"
+        className="attendx-card ax500-scroll-pop animate-stagger p-4 sm:p-6"
         style={{ '--stagger': 3 } as CSSProperties}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1319,7 +1355,7 @@ export function DashboardView({
                 type="button"
                 onClick={() => onSelectDateKey(day.dateKey)}
                 className={`attendx-press flex min-w-0 flex-col items-center rounded-2xl px-1 py-2 text-center transition-transform hover:-translate-y-0.5 sm:p-2 ${statusColor} ${
-                  isToday ? 'ring-2 ring-[var(--primary)] shadow-xs' : ''
+                  isToday ? 'ax20-day-today' : ''
                 }`}
               >
                 <span className="text-[10.5px] font-bold sm:text-[11px]">{day.dayLabel}</span>
@@ -1333,7 +1369,7 @@ export function DashboardView({
       </section>
 
       {/* Subject-wise Performance */}
-      <section aria-label="Subject-wise performance" className="space-y-3">
+      <section aria-label="Subject-wise performance" className="ax500-scroll-pop space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
@@ -1407,15 +1443,20 @@ export function DashboardView({
                   type="button"
                   onClick={() => setSelectedSubjectId(item.subject.id)}
                   data-testid={`subject-card-${item.subject.id}`}
-                  className="attendx-card attendx-card-hover animate-stagger flex flex-col justify-between p-4 text-left sm:p-5"
-                  style={{ '--stagger': Math.min(idx + 3, 10) } as CSSProperties}
+                  className="attendx-card attendx-card-hover ax-tilt-surface ax20-card-wave group relative flex flex-col justify-between overflow-hidden p-4 text-left sm:p-5"
+                  style={{ animationDelay: `${Math.min(idx, 8) * 55}ms` }}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full opacity-20 blur-xl transition-opacity group-hover:opacity-35"
+                    style={{ backgroundColor: item.subject.color }}
+                  />
+                  <div className="relative flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-[var(--bg-surface)]"
                           style={{ backgroundColor: item.subject.color }}
                         />
                         <h3 className="font-display truncate text-[15px] font-extrabold text-[var(--text-primary)] sm:text-base">
@@ -1431,7 +1472,7 @@ export function DashboardView({
                     </div>
                     <span
                       data-testid={`subject-pct-${item.subject.id}`}
-                      className={`tabular-nums font-display text-2xl font-extrabold ${
+                      className={`attendx-pct-num text-2xl ${
                         item.total === 0
                           ? 'text-[var(--text-primary)]'
                           : item.meetsTarget
@@ -1445,9 +1486,9 @@ export function DashboardView({
                     </span>
                   </div>
 
-                  <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                  <div className="relative mt-3.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                     <div
-                      className="animate-bar-grow h-full rounded-full transition-all duration-500 ease-out"
+                      className="ax20-bar-liquid h-full rounded-full transition-all duration-500 ease-out"
                       style={{
                         width: `${barPct}%`,
                         background: getAttendanceBarFill(
@@ -1457,16 +1498,22 @@ export function DashboardView({
                         ),
                       }}
                     />
+                    <span
+                      aria-hidden="true"
+                      title={`Target ${item.targetPct}%`}
+                      className="absolute inset-y-0 w-0.5 bg-[var(--text-primary)]/40"
+                      style={{ left: `${Math.min(98, Math.max(2, item.targetPct))}%` }}
+                    />
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between text-xs">
+                  <div className="relative mt-3 flex items-center justify-between text-xs">
                     <span
-                      className={`font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                         item.total === 0
-                          ? 'text-[var(--text-secondary)]'
+                          ? 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
                           : item.meetsTarget
-                            ? 'text-[var(--status-safe)]'
-                            : 'text-[var(--status-warn)]'
+                            ? 'bg-[var(--status-safe-soft)] text-[var(--status-safe)]'
+                            : 'bg-[var(--status-warn-soft)] text-[var(--status-warn)]'
                       }`}
                     >
                       {item.total === 0
@@ -1483,7 +1530,7 @@ export function DashboardView({
                               }`
                             : '100% unreachable'}
                     </span>
-                    <ChevronRight className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </div>
                 </button>
               );
@@ -1509,7 +1556,7 @@ export function DashboardView({
           aria-label="Catch Up Past Days"
           className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
         >
-          <div className="attendx-card animate-modal-in max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto p-5 sm:space-y-4 sm:p-6">
+          <div className="attendx-card ax-ui-modal-spring max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto p-5 sm:space-y-4 sm:p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
                 Catch Up Past Days
@@ -1639,7 +1686,7 @@ export function DashboardView({
           aria-label="Log Extra Class"
           className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
         >
-          <div className="attendx-card animate-modal-in max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto p-5 sm:space-y-4 sm:p-6">
+          <div className="attendx-card ax-ui-modal-spring max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto p-5 sm:space-y-4 sm:p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
                 Log Extra Class ({selectedDayDisplay})

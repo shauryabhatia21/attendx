@@ -265,28 +265,28 @@ export function BackendDashboardView({
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
+          <div className="ax-polish-admin-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
               <span>Tracked Users</span>
               <Users className="w-4 h-4 text-[var(--primary)]" />
             </div>
             <p className="text-2xl font-bold tabular-nums mt-1">{stats.totalUsers}</p>
           </div>
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
+          <div className="ax-polish-admin-card ax-stagger-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
               <span>Registered Users</span>
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
             </div>
             <p className="text-2xl font-bold tabular-nums mt-1">{stats.verifiedUsers}</p>
           </div>
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
+          <div className="ax-polish-admin-card ax-stagger-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
               <span>Total Logins</span>
               <Activity className="w-4 h-4 text-sky-500" />
             </div>
             <p className="text-2xl font-bold tabular-nums mt-1">{stats.totalLogins}</p>
           </div>
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
+          <div className="ax-polish-admin-card ax-stagger-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3.5">
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
               <span>Not Registered</span>
               <Clock className="w-4 h-4 text-amber-500" />

@@ -163,7 +163,7 @@ export function SubjectDetailsModal({
               />
             </svg>
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="tabular-nums text-lg font-extrabold text-[var(--text-primary)]">
+              <span className="attendx-pct-num text-lg text-[var(--text-primary)]">
                 {summary.percentage === null ? '—' : `${Math.round(summary.percentage)}%`}
               </span>
             </div>
@@ -177,7 +177,7 @@ export function SubjectDetailsModal({
               <p className="text-xs text-[var(--text-secondary)]">Attended</p>
             </div>
             <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
-              <Flame className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+              <Flame className="ax100-sub-flame h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
               <span>
                 {summary.maxSafeNow === Number.POSITIVE_INFINITY
                   ? 'Unlimited'
@@ -225,7 +225,7 @@ export function SubjectDetailsModal({
         {/* Projected Pill matching reference */}
         <div className="mt-5 space-y-3">
           <div
-            className={`flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-bold text-[var(--text-primary)] ${
+            className={`ax-micro-card-settle flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-bold text-[var(--text-primary)] ${
               simulation.meetsTargetAfter
                 ? 'bg-[var(--bg-gold-tint)]'
                 : 'bg-[var(--bg-banner-tint)]'
@@ -233,7 +233,7 @@ export function SubjectDetailsModal({
           >
             <span className="inline-flex items-center gap-2">
               <TrendingUp
-                className={`h-4 w-4 ${
+                className={`ax-chart-trend-arrow h-4 w-4 ${
                   simulation.meetsTargetAfter
                     ? 'text-[var(--accent-gold)]'
                     : 'text-[var(--primary)]'

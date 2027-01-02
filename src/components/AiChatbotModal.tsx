@@ -304,11 +304,11 @@ export function AiChatbotModal({
       aria-label="AttendX AI Assistant"
       className="attendx-chatbot animate-backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
-      <div className="attendx-card animate-sheet-in flex h-[86dvh] max-h-[86dvh] min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:h-[660px] sm:max-h-[90dvh] sm:rounded-3xl">
+      <div className="attendx-card ax-enter-sheet-spring flex h-[86dvh] max-h-[86dvh] min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:h-[660px] sm:max-h-[90dvh] sm:rounded-3xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent-deep)] to-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)] sm:h-10 sm:w-10">
+            <div className="ax-ai-orb-breathe relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent-deep)] to-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)] sm:h-10 sm:w-10">
               <AttendXAiLogo size={24} className="sm:h-[26px] sm:w-[26px]" />
               <span
                 aria-hidden="true"
@@ -321,7 +321,7 @@ export function AiChatbotModal({
                   AttendX AI
                 </h2>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent-gold-soft)] px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-[var(--accent-gold)]">
-                  <Sparkles className="animate-sparkle-twinkle h-3 w-3 shrink-0" aria-hidden="true" />
+                  <Sparkles className="ax-ai-sparkle-1 h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>Live</span>
                 </span>
               </div>
@@ -377,8 +377,8 @@ export function AiChatbotModal({
               <div
                 key={msg.id}
                 data-testid={`chat-msg-${msg.role}`}
-                className={`animate-fade-slide flex flex-col ${
-                  isUser ? 'items-end' : 'items-start'
+                className={`flex flex-col ${
+                  isUser ? 'ax-ai-bubble-user items-end' : 'ax-ai-bubble-bot items-start'
                 }`}
               >
                 <div
@@ -448,7 +448,7 @@ export function AiChatbotModal({
                         key={suggestion}
                         type="button"
                         onClick={() => void askQuestion(suggestion)}
-                        className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--primary-border)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]"
+                        className="ax-ai-prompt-pill rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--primary-border)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]"
                       >
                         {suggestion}
                       </button>
@@ -460,9 +460,13 @@ export function AiChatbotModal({
           })}
 
           {busy ? (
-            <div className="animate-fade-slide flex items-start">
+            <div className="ax-ai-bubble-bot flex items-start">
               <div className="flex items-center gap-2.5 rounded-2xl rounded-bl-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-medium text-[var(--text-secondary)] shadow-xs">
-                <Sparkles className="h-3.5 w-3.5 animate-pulse text-[var(--primary)]" aria-hidden="true" />
+                <span aria-hidden="true" className="inline-flex items-center gap-1">
+                  <span className="ax-ai-thinking-dot-1 h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
+                  <span className="ax-ai-thinking-dot-2 h-1.5 w-1.5 rounded-full bg-[var(--accent-gold)]" />
+                  <span className="ax-ai-thinking-dot-3 h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
+                </span>
                 <span>Checking your attendance...</span>
               </div>
             </div>
