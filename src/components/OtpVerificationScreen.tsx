@@ -249,7 +249,7 @@ export function OtpVerificationScreen({
               ) : null}
             </div>
 
-            <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
+            <div className={`grid grid-cols-6 gap-2 sm:gap-2.5 ${error ? 'ax-flag-otp-shake' : ''}`}>
               {digits.map((digit, index) => (
                 <input
                   key={index}
@@ -268,7 +268,11 @@ export function OtpVerificationScreen({
                   onPaste={handlePaste}
                   disabled={verifying}
                   style={{ animationDelay: `${index * 45}ms` }}
-                  className="ax-ui-otp-box h-12 sm:h-14 w-full text-center text-lg sm:text-xl font-bold tabular-nums rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-soft)] transition"
+                  className={`ax-ui-otp-box h-12 sm:h-14 w-full text-center text-lg sm:text-xl font-bold tabular-nums rounded-2xl border bg-[var(--bg-input)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-soft)] transition ${
+                    digit
+                      ? 'ax-flag-otp-filled border-[var(--primary-border)]'
+                      : 'border-[var(--border-subtle)]'
+                  }`}
                 />
               ))}
             </div>

@@ -737,7 +737,7 @@ export function AuthScreen({ auth, isDark, onToggleTheme }: AuthScreenProps) {
                   type="button"
                   onClick={handleGoogle}
                   disabled={auth.busy}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-subtle)] active:scale-[0.98] disabled:opacity-60"
+                  className="ax30-google-glint inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-subtle)] active:scale-[0.98] disabled:opacity-60"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path

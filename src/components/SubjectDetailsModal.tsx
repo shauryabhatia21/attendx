@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Code2, Flame, Lightbulb, Plus, TrendingUp, X } from 'lucide-react';
 import { simulateBunkScenario } from '../lib/attendanceMath';
+import { useBottomSheetDrag } from '../hooks/useMotionPack';
 import type { SubjectAttendanceSummary, SubjectInput } from '../types/domain';
 
 interface SubjectDetailsModalProps {
@@ -65,6 +66,8 @@ export function SubjectDetailsModal({
     });
   }, [summary, effectiveTarget, simMode]);
 
+  const { sheetStyle, handleProps } = useBottomSheetDrag(onClose);
+
   if (!summary || !simulation) return null;
 
   const pct = summary.percentage ?? 0;
@@ -77,25 +80,39 @@ export function SubjectDetailsModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Subject Details for ${summary.subject.name}`}
-      className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+      className="animate-backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
-      <div className="attendx-card animate-modal-in max-h-[90dvh] w-full max-w-md overflow-y-auto p-4 sm:p-6">
-        {/* Header: single unambiguous Close button */}
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-bold tracking-wide text-[var(--text-secondary)] uppercase">
-            Subject Details
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close subject details"
-            className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+      <div
+        style={sheetStyle}
+        className="attendx-card animate-sheet-in flex max-h-[90dvh] min-h-0 w-full max-w-md flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
+      >
+        {/* Draggable Mobile Handle + Header */}
+        <div
+          {...handleProps}
+          className="shrink-0 touch-none cursor-grab border-b border-[var(--border-subtle)]/70 bg-[var(--bg-surface)] px-4 pt-2 pb-3 active:cursor-grabbing sm:px-6 sm:pt-5"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-[var(--border-strong)]/60 sm:hidden"
+          />
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-bold tracking-wide text-[var(--text-secondary)] uppercase">
+              Subject Details
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close subject details"
+              className="rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        <div className="mt-4 flex items-center gap-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pb-6">
+
+        <div className="flex items-center gap-3">
           <div
             className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs"
             style={{ backgroundColor: summary.subject.color }}
@@ -308,6 +325,7 @@ export function SubjectDetailsModal({
               ))}
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

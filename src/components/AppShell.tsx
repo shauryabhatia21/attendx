@@ -282,8 +282,8 @@ export function AppShell({
         {/* Top Bar (Desktop header & Mobile greeting bar) */}
         <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-xl">
           <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-1.5 px-2.5 py-2.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-4.5 lg:px-8">
-            {/* Mobile Title (Clean single-line greeting sized cleanly with truncation safety) */}
-            <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
+            {/* Mobile Title (Clean single-line greeting sized cleanly to fit without truncation) */}
+            <div className="ax30-greeting-wave flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5 lg:hidden">
               <AttendXLogo size={28} className="shrink-0 sm:h-[34px] sm:w-[34px]" />
               <h1
                 className={`font-display whitespace-nowrap leading-tight font-extrabold tracking-tight text-[var(--text-primary)] ${
@@ -660,63 +660,79 @@ export function AppShell({
       ) : null}
 
       {/* Floating Frosted Pill Mobile Bottom Dock */}
-      <nav
-        aria-label="Mobile navigation"
-        className={`attendx-mobile-dock fixed inset-x-2.5 bottom-[max(0.45rem,env(safe-area-inset-bottom,0px))] z-30 grid ${
-          adminConsoleOnly
-            ? 'grid-cols-2'
-            : visibleMobileNav.length >= 5
-              ? 'grid-cols-5'
-              : 'grid-cols-4'
-        } rounded-[24px] border border-[var(--border-subtle)] px-1 py-1.5 lg:hidden`}
-      >
-        {visibleMobileNav.map((item) => {
-          const Icon = item.mobileIcon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectTab(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`font-display relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-[10.5px] leading-tight tracking-[-0.01em] transition-all duration-200 sm:text-[11px] ${isActive
-                ? 'font-bold text-[var(--primary)]'
-                : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-            >
-              {isActive ? (
-                <span
-                  aria-hidden="true"
-                  className="ax100-dock-bar absolute top-0 h-[3px] w-6 rounded-full bg-[var(--primary)] shadow-[0_2px_8px_var(--primary)]"
-                />
-              ) : null}
-              <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${isActive ? 'ax20-nav-bounce bg-[var(--primary-soft)] shadow-xs' : ''
-                  }`}
-              >
-                <Icon
-                  className="h-[18px] w-[18px]"
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="max-w-full truncate">{item.mobileLabel}</span>
-            </button>
-          );
-        })}
-        {adminConsoleOnly ? (
-          <button
-            type="button"
-            onClick={onSignOut}
-            disabled={authBusy}
-            className="font-display relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-[10.5px] leading-tight tracking-[-0.01em] font-medium text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--primary)] disabled:opacity-50 sm:text-[11px]"
+      {(() => {
+        const mobileSlotCount = adminConsoleOnly ? 2 : visibleMobileNav.length;
+        const activeMobileIdx = visibleMobileNav.findIndex((item) => item.id === activeTab);
+        return (
+          <nav
+            aria-label="Mobile navigation"
+            className={`attendx-mobile-dock fixed inset-x-2.5 bottom-[max(0.45rem,env(safe-area-inset-bottom,0px))] z-30 grid ${
+              adminConsoleOnly
+                ? 'grid-cols-2'
+                : visibleMobileNav.length >= 5
+                  ? 'grid-cols-5'
+                  : 'grid-cols-4'
+            } rounded-[24px] border border-[var(--border-subtle)] px-1 py-1.5 lg:hidden`}
           >
-            <span className="flex h-7 w-11 items-center justify-center rounded-full">
-              <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
-            </span>
-            <span className="max-w-full truncate">Logout</span>
-          </button>
-        ) : null}
-      </nav>
+            {mobileSlotCount > 0 && activeMobileIdx >= 0 ? (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-1 inset-y-1.5 flex"
+              >
+                <div
+                  className="ax-flag-dock-slider flex h-full flex-col items-center pt-0"
+                  style={{
+                    width: `${100 / mobileSlotCount}%`,
+                    transform: `translate3d(${activeMobileIdx * 100}%, 0, 0)`,
+                  }}
+                >
+                  <span className="h-[3px] w-6 rounded-full bg-[var(--primary)] shadow-[0_2px_8px_var(--primary)]" />
+                  <span className="mt-1 flex h-7 w-11 rounded-full bg-[var(--primary-soft)] shadow-xs" />
+                </div>
+              </div>
+            ) : null}
+            {visibleMobileNav.map((item) => {
+              const Icon = item.mobileIcon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`font-display relative z-10 flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-[10.5px] leading-tight tracking-[-0.01em] transition-colors duration-200 sm:text-[11px] ${isActive
+                    ? 'font-bold text-[var(--primary)]'
+                    : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                >
+                  <span
+                    className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${isActive ? 'ax20-nav-bounce' : ''}`}
+                  >
+                    <Icon
+                      className="h-[18px] w-[18px]"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="max-w-full truncate">{item.mobileLabel}</span>
+                </button>
+              );
+            })}
+            {adminConsoleOnly ? (
+              <button
+                type="button"
+                onClick={onSignOut}
+                disabled={authBusy}
+                className="font-display relative z-10 flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1 text-[10.5px] leading-tight tracking-[-0.01em] font-medium text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--primary)] disabled:opacity-50 sm:text-[11px]"
+              >
+                <span className="flex h-7 w-11 items-center justify-center rounded-full">
+                  <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+                </span>
+                <span className="max-w-full truncate">Logout</span>
+              </button>
+            ) : null}
+          </nav>
+        );
+      })()}
     </div>
   );
 }

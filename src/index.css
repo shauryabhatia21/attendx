@@ -17,6 +17,8 @@
 @import './styles/showcaseMotion20.css';
 @import './styles/showcaseMotion100.css';
 @import './styles/showcaseMotion500.css';
+@import './styles/showcaseMotion30.css';
+@import './styles/interactiveMotion.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

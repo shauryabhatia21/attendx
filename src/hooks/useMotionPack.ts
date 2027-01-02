@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 
 export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -7,10 +7,28 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function shouldSnapNumberImmediately(): boolean {
+export function shouldSnapNumberImmediately(): boolean {
   if (prefersReducedMotion()) return true;
   if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) return true;
   return import.meta.env?.MODE === 'test';
+}
+
+export function triggerHaptic(kind: 'tap' | 'tab' | 'success' | 'warning' = 'tap') {
+  if (shouldSnapNumberImmediately()) return;
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  try {
+    const pattern =
+      kind === 'success'
+        ? [10, 26, 14]
+        : kind === 'warning'
+          ? [14, 28, 12]
+          : kind === 'tab'
+            ? 8
+            : 6;
+    navigator.vibrate(pattern);
+  } catch {
+    // Ignore restricted haptic contexts
+  }
 }
 
 function supportsFinePointerHover(): boolean {
@@ -92,9 +110,39 @@ function spawnCelebrationSparks(host: HTMLElement, clientX: number, clientY: num
   }
 }
 
+export function triggerCelebrationBurst(anchor?: HTMLElement | null) {
+  if (typeof document === 'undefined' || shouldSnapNumberImmediately()) return;
+  const rect = anchor?.getBoundingClientRect();
+  const originX = rect && rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const originY = rect && rect.height > 0 ? rect.top + rect.height / 2 : Math.min(220, window.innerHeight * 0.25);
+
+  const count = 14;
+  for (let i = 0; i < count; i += 1) {
+    const angle = (Math.PI * 2 * i) / count + ((i % 2) * 0.16);
+    const dist = 42 + (i % 4) * 18;
+    const tx = Math.cos(angle) * dist;
+    const ty = Math.sin(angle) * dist - 14;
+    const size = i % 3 === 0 ? 7 : 5;
+
+    const dot = document.createElement('span');
+    dot.setAttribute('aria-hidden', 'true');
+    dot.className = 'ax-flag-confetti-dot';
+    dot.style.left = `${originX}px`;
+    dot.style.top = `${originY}px`;
+    dot.style.width = `${size}px`;
+    dot.style.height = i % 2 === 0 ? `${size}px` : `${size + 3}px`;
+    dot.style.backgroundColor = CELEBRATION_COLORS[i % CELEBRATION_COLORS.length];
+    dot.style.setProperty('--ax-tx', `${tx.toFixed(1)}px`);
+    dot.style.setProperty('--ax-ty', `${ty.toFixed(1)}px`);
+    dot.style.setProperty('--ax-rot', `${(i % 2 === 0 ? 1 : -1) * (90 + i * 24)}deg`);
+    document.body.appendChild(dot);
+    window.setTimeout(() => dot.remove(), 800);
+  }
+}
+
 /**
  * Installs lightweight global delegated tap-ripples (all devices),
- * Present-mark celebratory sparks, viewport scroll reveals, and
+ * Present-mark celebratory sparks, haptic taps, and
  * subtle 2.5D card spotlight/tilt (desktop fine pointer only).
  */
 export function useAttendxGlobalMotion() {
@@ -117,36 +165,13 @@ export function useAttendxGlobalMotion() {
         host.getAttribute('aria-pressed') !== 'true';
       if (isPresentToggle) {
         spawnCelebrationSparks(host, event.clientX, event.clientY);
+        triggerHaptic('success');
+      } else if (host.getAttribute('aria-current') !== 'page' && host.closest('[aria-label="Mobile navigation"]')) {
+        triggerHaptic('tab');
       }
     };
 
     document.addEventListener('pointerdown', onPointerDown, { passive: true });
-
-    let intersectionObs: IntersectionObserver | null = null;
-    let mutationObs: MutationObserver | null = null;
-    if (!shouldSnapNumberImmediately() && typeof IntersectionObserver !== 'undefined') {
-      intersectionObs = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('ax500-in-view');
-              intersectionObs?.unobserve(entry.target);
-            }
-          }
-        },
-        { threshold: 0.06 }
-      );
-      const registerNodes = () => {
-        document.querySelectorAll('.ax500-scroll-pop:not(.ax500-in-view)').forEach((el) => {
-          intersectionObs?.observe(el);
-        });
-      };
-      registerNodes();
-      if (typeof MutationObserver !== 'undefined') {
-        mutationObs = new MutationObserver(() => registerNodes());
-        mutationObs.observe(document.body, { childList: true, subtree: true });
-      }
-    }
 
     let activeTiltCard: HTMLElement | null = null;
     let rafId = 0;
@@ -204,8 +229,6 @@ export function useAttendxGlobalMotion() {
       document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerout', onPointerOut);
       if (rafId) window.cancelAnimationFrame(rafId);
-      intersectionObs?.disconnect();
-      mutationObs?.disconnect();
       resetTiltCard(activeTiltCard);
     };
   }, []);
@@ -215,7 +238,7 @@ export function useAttendxGlobalMotion() {
  * Smoothly interpolates numeric KPI changes after initial render while keeping
  * initial output deterministic for SSR and JSDOM unit checks.
  */
-export function useAnimatedNumber(target: number, durationMs = 480, decimals = 0): number {
+export function useAnimatedNumber(target: number, durationMs = 560, decimals = 0): number {
   const safeTarget = Number.isFinite(target) ? target : 0;
   const [display, setDisplay] = useState<number>(safeTarget);
   const currentRef = useRef<number>(safeTarget);
@@ -255,7 +278,7 @@ export function useAnimatedNumber(target: number, durationMs = 480, decimals = 0
     const step = (now: number) => {
       const elapsed = now - startAt;
       const progress = Math.min(1, Math.max(0, elapsed / durationMs));
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const eased = 1 - Math.pow(1 - progress, 4);
       const next = Math.round((startValue + delta * eased) * factor) / factor;
       currentRef.current = next;
       setDisplay(next);
@@ -313,4 +336,106 @@ export function useScrollReveal<T extends HTMLElement>() {
   }, [visible]);
 
   return { ref, visible };
+}
+
+/**
+ * Enables native iOS/Android-style downward drag-to-dismiss on modal/sheet headers
+ * without hijacking scrollable body regions or interactive header buttons.
+ */
+export function useBottomSheetDrag(onClose: () => void, disabled = false) {
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startTime: number;
+    active: boolean;
+  } | null>(null);
+
+  const reset = useCallback(() => {
+    dragStateRef.current = null;
+    setIsDragging(false);
+    setDragY(0);
+  }, []);
+
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      if (disabled || (event.button && event.button !== 0)) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('button, a, input, select, textarea, [role="button"]')) {
+        return;
+      }
+      const pid = event.pointerId ?? 0;
+      dragStateRef.current = {
+        pointerId: pid,
+        startY: event.clientY ?? 0,
+        startTime: Date.now(),
+        active: true,
+      };
+      try {
+        event.currentTarget.setPointerCapture(pid);
+      } catch {
+        // Ignore if pointer capture is unsupported in test environments
+      }
+      setIsDragging(true);
+    },
+    [disabled]
+  );
+
+  const onPointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    const state = dragStateRef.current;
+    const pid = event.pointerId ?? 0;
+    if (!state || !state.active || state.pointerId !== pid) return;
+    const rawDy = (event.clientY ?? 0) - state.startY;
+    // Allow subtle elastic pull up, linear downward drag
+    const nextDy = rawDy < 0 ? Math.max(-14, rawDy * 0.18) : Math.min(340, rawDy);
+    setDragY(nextDy);
+  }, []);
+
+  const finishDrag = useCallback(
+    (event: ReactPointerEvent<HTMLElement>, cancelled = false) => {
+      const state = dragStateRef.current;
+      const pid = event.pointerId ?? 0;
+      if (!state || state.pointerId !== pid) return;
+      const dy = (event.clientY ?? 0) - state.startY;
+      const elapsedMs = Math.max(16, Date.now() - state.startTime);
+      const velocity = dy / elapsedMs;
+
+      try {
+        if (event.currentTarget.hasPointerCapture(pid)) {
+          event.currentTarget.releasePointerCapture(pid);
+        }
+      } catch {
+        // Ignore
+      }
+
+      if (!cancelled && (dy > 90 || (dy > 36 && velocity > 0.55))) {
+        reset();
+        triggerHaptic('tap');
+        onClose();
+        return;
+      }
+      reset();
+    },
+    [onClose, reset]
+  );
+
+  const sheetStyle: CSSProperties | undefined =
+    dragY !== 0 || isDragging
+      ? {
+          transform: `translate3d(0, ${dragY.toFixed(1)}px, 0)`,
+          transition: isDragging ? 'none' : 'transform 340ms cubic-bezier(0.16, 1, 0.3, 1)',
+        }
+      : undefined;
+
+  return {
+    isDragging,
+    sheetStyle,
+    handleProps: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: (e: ReactPointerEvent<HTMLElement>) => finishDrag(e, false),
+      onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => finishDrag(e, true),
+    },
+  };
 }

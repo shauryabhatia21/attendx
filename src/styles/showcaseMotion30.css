@@ -1,0 +1,222 @@
+/* ============================================================================
+   AttendX 32-Keyframes Signature Motion Extension (ax30-*)
+   Noticeable micro & macro showcase choreography across Home, Timetable,
+   Analytics, Safe Bunk, History, AI Assistant, Auth & Mobile Dock.
+   ============================================================================ */
+
+@keyframes ax30-hero-greeting-wave {
+  0% { opacity: 0; transform: translate3d(-10px, 0, 0); }
+  70% { opacity: 1; transform: translate3d(2px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax30-hero-shield-sheen {
+  0%, 100% { filter: drop-shadow(0 2px 6px rgba(215, 25, 63, 0.2)); transform: scale(1); }
+  50% { filter: drop-shadow(0 6px 14px rgba(215, 25, 63, 0.36)); transform: scale(1.045); }
+}
+
+@keyframes ax30-stat-pop-a {
+  from { opacity: 0; transform: translate3d(14px, 0, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax30-stat-pop-b {
+  from { opacity: 0; transform: translate3d(18px, 0, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax30-stat-pop-c {
+  from { opacity: 0; transform: translate3d(22px, 0, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax30-card-top-ribbon {
+  0% { transform: scaleX(0); opacity: 0.35; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes ax30-present-wave {
+  0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.48); transform: scale(0.92); }
+  60% { box-shadow: 0 0 0 12px rgba(21, 128, 61, 0); transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); transform: scale(1); }
+}
+
+@keyframes ax30-absent-flash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(215, 25, 63, 0); }
+}
+
+@keyframes ax30-cancel-fade {
+  0% { opacity: 0.6; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ax30-undo-spin-pop {
+  0% { transform: rotate(0deg) scale(1); }
+  45% { transform: rotate(-160deg) scale(0.88); }
+  100% { transform: rotate(-360deg) scale(1); }
+}
+
+@keyframes ax30-extra-plus-turn {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(90deg) scale(1.16); }
+  100% { transform: rotate(90deg) scale(1); }
+}
+
+@keyframes ax30-catchup-stamp {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.93); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax30-subject-dot-ping {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.32); opacity: 1; }
+}
+
+@keyframes ax30-subject-target-glow {
+  0%, 100% { opacity: 0.45; transform: scaleY(1); }
+  50% { opacity: 0.95; transform: scaleY(1.22); }
+}
+
+@keyframes ax30-week-chip-pop {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.9); }
+  72% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.04); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax30-ai-orb-spin-ring {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ax30-ai-star-twinkle {
+  0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.65; }
+  50% { transform: scale(1.25) rotate(30deg); opacity: 1; }
+}
+
+@keyframes ax30-ai-bubble-spring {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.94); }
+  72% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.015); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax30-viz-legend-slide {
+  from { opacity: 0; transform: translate3d(-10px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax30-viz-proj-rise {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.95); }
+  70% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.02); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax30-viz-month-liquid {
+  0% { transform: scaleX(0); opacity: 0.45; }
+  75% { transform: scaleX(1.025); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes ax30-bunk-tilt-pop {
+  0% { transform: scale(0.92); }
+  65% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax30-bunk-arrow-pulse {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.7; }
+  50% { transform: translate3d(4px, 0, 0); opacity: 1; }
+}
+
+@keyframes ax30-tt-slot-reveal {
+  from { opacity: 0; transform: translate3d(-12px, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax30-tt-week-card {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ax30-set-toggle-glow {
+  0% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.32); }
+  100% { box-shadow: 0 0 0 10px rgba(215, 25, 63, 0); }
+}
+
+@keyframes ax30-set-theme-card {
+  0% { transform: scale(0.93); }
+  68% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ax30-auth-logo-levitate {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
+}
+
+@keyframes ax30-auth-google-glint {
+  0% { transform: translate3d(-130%, 0, 0) skewX(-20deg); opacity: 0; }
+  22% { opacity: 0.32; }
+  55%, 100% { transform: translate3d(250%, 0, 0) skewX(-20deg); opacity: 0; }
+}
+
+@keyframes ax30-otp-pulse-active {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(215, 25, 63, 0.24); }
+  50% { box-shadow: 0 0 0 5px rgba(215, 25, 63, 0.08); }
+}
+
+@keyframes ax30-hist-row-slide {
+  from { opacity: 0; transform: translate3d(-8px, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ax30-dock-icon-hop {
+  0% { transform: translate3d(0, 2px, 0) scale(0.88); }
+  60% { transform: translate3d(0, -4px, 0) scale(1.14); }
+  100% { transform: translate3d(0, 0, 0) scale(1.04); }
+}
+
+/* --- Clean Reusable Utility Classes --- */
+.ax30-greeting-wave { animation: ax30-hero-greeting-wave 460ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ax30-subject-dot { animation: ax30-subject-dot-ping 3.8s ease-in-out infinite; }
+.ax30-target-tick { animation: ax30-subject-target-glow 3.6s ease-in-out infinite; }
+.ax30-week-chip { animation: ax30-week-chip-pop 460ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ax30-undo-btn:hover svg { animation: ax30-undo-spin-pop 480ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax30-extra-btn:hover svg { animation: ax30-extra-plus-turn 360ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax30-legend-item { animation: ax30-viz-legend-slide 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ax30-proj-tile { animation: ax30-viz-proj-rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ax30-theme-active { animation: ax30-set-theme-card 340ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax30-hist-row { animation: ax30-hist-row-slide 340ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ax30-dock-hop { animation: ax30-dock-icon-hop 360ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+.ax30-google-glint {
+  position: relative;
+  overflow: hidden;
+}
+.ax30-google-glint::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(215, 25, 63, 0.1), transparent);
+  animation: ax30-auth-google-glint 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ax30-greeting-wave,
+  .ax30-subject-dot,
+  .ax30-target-tick,
+  .ax30-week-chip,
+  .ax30-undo-btn:hover svg,
+  .ax30-extra-btn:hover svg,
+  .ax30-legend-item,
+  .ax30-proj-tile,
+  .ax30-theme-active,
+  .ax30-hist-row,
+  .ax30-dock-hop,
+  .ax30-google-glint::after {
+    animation: none !important;
+  }
+}

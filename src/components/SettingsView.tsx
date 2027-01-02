@@ -324,7 +324,7 @@ export function SettingsView({
                 onClick={() => handleThemeSelect(item.id)}
                 className={`attendx-press ax-hover-lift flex items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-bold transition ${
                   active
-                    ? 'ax-micro-tag bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
+                    ? 'ax30-theme-active bg-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >

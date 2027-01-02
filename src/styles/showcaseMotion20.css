@@ -34,13 +34,13 @@
 }
 
 @keyframes ax20-status-pill-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.35); }
-  65% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  0%, 100% { transform: scale(1); opacity: 0.96; }
+  50% { transform: scale(1.025); opacity: 1; }
 }
 
 @keyframes ax20-status-pill-risk {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.4); }
-  65% { box-shadow: 0 0 0 8px rgba(255, 77, 109, 0); }
+  0%, 100% { transform: scale(1); opacity: 0.96; }
+  50% { transform: scale(1.025); opacity: 1; }
 }
 
 @keyframes ax20-live-sonar {
@@ -77,31 +77,31 @@
 }
 
 @keyframes ax20-mark-celebrate {
-  0% { transform: scale(0.88); box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55); }
-  55% { transform: scale(1.07); box-shadow: 0 0 0 11px rgba(21, 128, 61, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); }
+  0% { transform: scale(0.94); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
 }
 
 @keyframes ax20-mark-reject {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  22% { transform: translate3d(-5px, 0, 0); }
-  48% { transform: translate3d(5px, 0, 0); }
-  74% { transform: translate3d(-3px, 0, 0); }
+  25% { transform: translate3d(-4px, 0, 0); }
+  55% { transform: translate3d(4px, 0, 0); }
+  80% { transform: translate3d(-2px, 0, 0); }
 }
 
 @keyframes ax20-nav-pill-bounce {
-  0% { transform: translate3d(0, 2px, 0) scale(0.86); }
-  62% { transform: translate3d(0, -3px, 0) scale(1.14); }
-  100% { transform: translate3d(0, 0, 0) scale(1.04); }
+  0% { transform: translate3d(0, 2px, 0) scale(0.92); }
+  65% { transform: translate3d(0, -2px, 0) scale(1.06); }
+  100% { transform: translate3d(0, 0, 0) scale(1.02); }
 }
 
 @keyframes ax20-ai-orb-float {
-  0%, 100% { transform: translate3d(0, 0, 0); box-shadow: 0 10px 26px -4px rgba(215, 25, 63, 0.46); }
-  50% { transform: translate3d(0, -5px, 0); box-shadow: 0 18px 34px -4px rgba(215, 25, 63, 0.62); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
 }
 
 @keyframes ax20-card-wave-in {
-  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.975); }
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
@@ -112,12 +112,12 @@
 
 @keyframes ax20-arrow-flow {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(4px, 0, 0); }
+  50% { transform: translate3d(3px, 0, 0); }
 }
 
 @keyframes ax20-day-today-ring {
-  0%, 100% { box-shadow: 0 0 0 2px var(--primary), 0 0 0 4px rgba(215, 25, 63, 0.14); }
-  50% { box-shadow: 0 0 0 2px var(--primary), 0 0 0 7px rgba(215, 25, 63, 0.28); }
+  0%, 100% { transform: scale(1); opacity: 0.96; }
+  50% { transform: scale(1.03); opacity: 1; }
 }
 
 @keyframes ax20-modal-spring {
@@ -178,73 +178,73 @@ html.dark .ax20-hero-shimmer-streak::after {
 }
 
 .ax20-hero-ring {
-  animation: ax20-hero-ring-sweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ax20-hero-ring-sweep 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ax20-metric-pop {
-  animation: ax20-metric-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: ax20-metric-pop 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ax20-status-safe {
-  animation: ax20-status-pill-glow 2.4s ease-out infinite;
+  animation: ax20-status-pill-glow 3.4s ease-in-out infinite;
 }
 .ax20-status-risk {
-  animation: ax20-status-pill-risk 2s ease-out infinite;
+  animation: ax20-status-pill-risk 3s ease-in-out infinite;
 }
 
 .ax20-live-sonar {
-  animation: ax20-live-sonar 1.75s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation: ax20-live-sonar 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 .ax20-bar-liquid {
   position: relative;
   overflow: hidden;
   transform-origin: left center;
-  animation: ax20-bar-liquid-fill 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ax20-bar-liquid-fill 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .ax20-bar-liquid::after {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
-  animation: ax20-bar-sheen-travel 3.2s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: ax20-bar-sheen-travel 4.6s ease-in-out infinite;
 }
 
 .ax20-chart-bar {
   transform-origin: bottom center;
-  animation: ax20-chart-bar-spring 680ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: ax20-chart-bar-spring 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ax20-chart-line {
   stroke-dasharray: 105;
-  animation: ax20-chart-line-draw 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ax20-chart-line-draw 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ax20-donut-sweep {
   /* Use box center so rotating -90deg matches container sizes above/below 100px */
   transform-origin: center;
-  animation: ax20-donut-sweep 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ax20-donut-sweep 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ax20-mark-present {
-  animation: ax20-mark-celebrate 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: ax20-mark-celebrate 360ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ax20-mark-absent {
-  animation: ax20-mark-reject 360ms ease-in-out;
+  animation: ax20-mark-reject 340ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ax20-nav-bounce {
-  animation: ax20-nav-pill-bounce 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: ax20-nav-pill-bounce 340ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ax20-ai-orb {
-  animation: ax20-ai-orb-float 3.4s ease-in-out infinite;
+  animation: ax20-ai-orb-float 4.2s ease-in-out infinite;
 }
 
 .ax20-card-wave {
-  animation: ax20-card-wave-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ax20-card-wave-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ax20-toast-progress {
@@ -253,15 +253,16 @@ html.dark .ax20-hero-shimmer-streak::after {
 }
 
 .ax20-arrow-flow {
-  animation: ax20-arrow-flow 1.8s ease-in-out infinite;
+  animation: ax20-arrow-flow 2.8s ease-in-out infinite;
 }
 
 .ax20-day-today {
-  animation: ax20-day-today-ring 2.6s ease-in-out infinite;
+  box-shadow: 0 0 0 2px var(--primary);
+  animation: ax20-day-today-ring 3.4s ease-in-out infinite;
 }
 
 .ax20-modal-spring {
-  animation: ax20-modal-spring 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ax20-modal-spring 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Tactile glass dock on mobile */

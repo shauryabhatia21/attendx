@@ -285,6 +285,21 @@ export function App({
   const hasExplicitInitialTab = initialTab !== undefined;
 
   const [activeTab, setActiveTab] = useState<AppTab>(initialTab ?? 'home');
+  const [tabDirection, setTabDirection] = useState<'none' | 'forward' | 'backward'>('none');
+  const selectTabWithMotion = useCallback(
+    (nextTab: AppTab) => {
+      const order: AppTab[] = ['home', 'bunk', 'timetable', 'analytics', 'backend', 'settings'];
+      const curIdx = order.indexOf(activeTab);
+      const nextIdx = order.indexOf(nextTab);
+      if (curIdx >= 0 && nextIdx >= 0 && nextIdx !== curIdx) {
+        setTabDirection(nextIdx > curIdx ? 'forward' : 'backward');
+      } else {
+        setTabDirection('none');
+      }
+      setActiveTab(nextTab);
+    },
+    [activeTab]
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
   const [aiChatOpen, setAiChatOpen] = useState(false);
 
@@ -1538,7 +1553,7 @@ export function App({
       isAdmin={isAdminUser}
       adminConsoleOnly={adminConsoleOnly}
       activeTab={effectiveActiveTab}
-      onSelectTab={setActiveTab}
+      onSelectTab={selectTabWithMotion}
       onSignOut={() => void auth.signOut()}
       authBusy={auth.busy}
       isDark={isDark}
@@ -1554,9 +1569,17 @@ export function App({
       <ViewErrorBoundary
         key={effectiveActiveTab}
         fallbackTitle="Unable to display this tab"
-        onReset={() => setActiveTab(isAdminUser ? 'backend' : 'home')}
+        onReset={() => selectTabWithMotion(isAdminUser ? 'backend' : 'home')}
       >
-        <div className="animate-page-enter">
+        <div
+          className={
+            tabDirection === 'forward'
+              ? 'ax-flag-page-forward'
+              : tabDirection === 'backward'
+                ? 'ax-flag-page-backward'
+                : 'animate-page-enter'
+          }
+        >
           {profile && effectiveActiveTab === 'home' ? (
             <DashboardView
               profile={profile}
@@ -1570,9 +1593,9 @@ export function App({
               onToggleAttendance={handleToggleAttendance}
               onUndoLastAttendance={handleUndoLastAttendance}
               canUndo={undoStack.length > 0}
-              onOpenTimetable={() => setActiveTab('timetable')}
-              onOpenAnalytics={() => setActiveTab('analytics')}
-              onOpenBunkCalc={() => setActiveTab('bunk')}
+              onOpenTimetable={() => selectTabWithMotion('timetable')}
+              onOpenAnalytics={() => selectTabWithMotion('analytics')}
+              onOpenBunkCalc={() => selectTabWithMotion('bunk')}
               onOpenHistory={() => setHistoryOpen(true)}
               onUpdateSubject={handleUpdateSubject}
               onMarkDateRange={handleMarkDateRange}
@@ -1667,7 +1690,7 @@ export function App({
               onSaveSettings={handleSaveSettings}
               onRequestPermission={reminders.requestPermissions}
               onSendTestNotification={reminders.sendTestNotification}
-              onOpenTimetable={() => setActiveTab('timetable')}
+              onOpenTimetable={() => selectTabWithMotion('timetable')}
               onExportData={() => repo.exportAllUserData(uid)}
               onResetSemester={handleResetSemester}
               onSendPasswordReset={auth.sendPasswordReset}

@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -43,10 +43,16 @@ import type {
   TimetableSlot,
 } from '../types/domain';
 import { EmptyState } from './EmptyState';
+import { RollingNumber } from './RollingNumber';
 import { SkeletonCard } from './SkeletonCard';
 import { SubjectDetailsModal } from './SubjectDetailsModal';
+import { SwipeableAttendanceRow } from './SwipeableAttendanceRow';
 import { getAttendanceBarFill, type OptimisticToggleHandler } from './uiTypes';
-import { useAnimatedNumber } from '../hooks/useMotionPack';
+import {
+  shouldSnapNumberImmediately,
+  triggerCelebrationBurst,
+  useAnimatedNumber,
+} from '../hooks/useMotionPack';
 
 interface DashboardViewProps {
   profile: StudentProfile;
@@ -201,9 +207,15 @@ export function DashboardView({
   );
 
   const pctValue = overall.percentage ?? 0;
-  const animatedPctValue = useAnimatedNumber(pctValue, 520, 1);
   const animatedAttended = useAnimatedNumber(overall.attended, 460, 0);
   const animatedTotal = useAnimatedNumber(overall.total, 460, 0);
+  const [ringReady, setRingReady] = useState(() => shouldSnapNumberImmediately());
+
+  useEffect(() => {
+    if (ringReady) return;
+    const id = window.requestAnimationFrame(() => setRingReady(true));
+    return () => window.cancelAnimationFrame(id);
+  }, [ringReady]);
 
   const overallReach = useMemo(
     () =>
@@ -423,6 +435,32 @@ export function DashboardView({
     }
   }
 
+  const isViewingToday = selectedDateKey === todayKey;
+  const isViewingYesterday = selectedDateKey === yesterdayKey;
+  const markedCount = scheduleItems.filter((item) => item.status !== null).length;
+  const hasUnmarked = markedCount < scheduleItems.length;
+  const isBulkBusy = holidayBusy || markAllBusy;
+
+  const heroStatusAnchorRef = useRef<HTMLSpanElement | null>(null);
+  const prevMilestoneRef = useRef<{ meets: boolean; allDone: boolean } | null>(null);
+
+  useEffect(() => {
+    if (loading) return;
+    const curAllDone = scheduleItems.length > 0 && markedCount === scheduleItems.length;
+    const prev = prevMilestoneRef.current;
+    if (prev) {
+      const crossedSafe = !prev.meets && overall.meetsTarget && overall.total > 0;
+      const completedDay = !prev.allDone && curAllDone && isViewingToday;
+      if (crossedSafe || completedDay) {
+        triggerCelebrationBurst(heroStatusAnchorRef.current);
+      }
+    }
+    prevMilestoneRef.current = {
+      meets: overall.meetsTarget,
+      allDone: curAllDone,
+    };
+  }, [loading, overall.meetsTarget, overall.total, scheduleItems.length, markedCount, isViewingToday]);
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -442,12 +480,6 @@ export function DashboardView({
     day: 'numeric',
     month: 'short',
   });
-
-  const isViewingToday = selectedDateKey === todayKey;
-  const isViewingYesterday = selectedDateKey === yesterdayKey;
-  const markedCount = scheduleItems.filter((item) => item.status !== null).length;
-  const hasUnmarked = markedCount < scheduleItems.length;
-  const isBulkBusy = holidayBusy || markAllBusy;
 
   async function handleBatchUnmarked(targetStatus: 'attended' | 'cancelled') {
     const unlogged = scheduleItems.filter((item) => item.status === null);
@@ -521,19 +553,20 @@ export function DashboardView({
               <p className="font-display text-lg leading-tight font-extrabold tracking-tight text-[var(--text-primary)] sm:text-xl">
                 Overall Attendance
               </p>
-              <p
-                key={Math.round(pctValue)}
-                data-testid="overall-percentage"
-                className={`ax20-metric-pop attendx-pct-num mt-1.5 text-[52px] sm:text-[60px] ${
-                  overall.total === 0
-                    ? 'text-[var(--text-primary)]'
-                    : overall.meetsTarget
-                      ? 'text-[var(--status-safe)]'
-                      : 'text-[var(--status-risk)]'
-                }`}
-              >
-                {formatPct(overall.percentage === null ? null : animatedPctValue)}
-              </p>
+              <div className="mt-1.5">
+                <RollingNumber
+                  testId="overall-percentage"
+                  value={overall.percentage}
+                  decimals={0}
+                  className={`ax20-metric-pop attendx-pct-num text-[52px] sm:text-[60px] ${
+                    overall.total === 0
+                      ? 'text-[var(--text-primary)]'
+                      : overall.meetsTarget
+                        ? 'text-[var(--status-safe)]'
+                        : 'text-[var(--status-risk)]'
+                  }`}
+                />
+              </div>
               <p className="mt-2 text-xs leading-tight font-semibold text-[var(--text-secondary)]">
                 {overall.total === 0
                   ? `Mark classes below • Goal ${targetPct}%`
@@ -562,6 +595,7 @@ export function DashboardView({
 
             <div className="flex shrink-0 flex-col items-center gap-2">
               <span
+                ref={heroStatusAnchorRef}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-bold ${
                   overall.total === 0
                     ? 'border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] text-[var(--accent-gold)]'
@@ -635,9 +669,9 @@ export function DashboardView({
                     strokeWidth="8.5"
                     strokeLinecap="round"
                     strokeDasharray={ringCircumference}
-                    strokeDashoffset={ringOffset}
+                    strokeDashoffset={ringReady ? ringOffset : ringCircumference}
                     className="ax20-hero-ring"
-                    style={{ transition: 'stroke-dashoffset 750ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                    style={{ transition: 'stroke-dashoffset 880ms cubic-bezier(0.16, 1, 0.3, 1)' }}
                   />
                 </svg>
                 <div className="absolute inset-[14px] flex flex-col items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center shadow-xs">
@@ -1007,9 +1041,9 @@ export function DashboardView({
         style={{ '--stagger': 2 } as CSSProperties}
       >
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <h2 className="font-display whitespace-nowrap text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h2 className="font-display text-[17px] font-extrabold text-[var(--text-primary)] sm:text-lg">
                 Mark Attendance
               </h2>
               {scheduleItems.length > 0 ? (
@@ -1019,7 +1053,7 @@ export function DashboardView({
               ) : null}
             </div>
             {subjects.length > 0 ? (
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                 {onMarkDateRange && slots.length > 0 ? (
                   <button
                     type="button"
@@ -1033,7 +1067,7 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={openExtraClassModal}
-                  className="attendx-press inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-gold)] transition hover:opacity-90 sm:px-3 sm:text-xs"
+                  className="attendx-press ax30-extra-btn inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-[var(--accent-gold)] transition hover:opacity-90 sm:px-3 sm:text-xs"
                 >
                   <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   <span>Extra Class</span>
@@ -1167,11 +1201,20 @@ export function DashboardView({
                 };
 
                 return (
-                  <div
+                  <SwipeableAttendanceRow
                     key={item.slot.id}
-                    data-testid={`schedule-row-${item.slot.id}`}
+                    testId={`schedule-row-${item.slot.id}`}
                     style={{ '--stagger': Math.min(rowIdx, 8) } as CSSProperties}
-                    className={`ax-time-slot-slide flex flex-col justify-between gap-3 rounded-[20px] border px-3.5 py-3 transition-all sm:flex-row sm:items-center ${
+                    onSwipeMark={(target) => {
+                      void onToggleAttendance(
+                        item.slot,
+                        item.subject.name,
+                        selectedDateKey,
+                        target,
+                        item.status
+                      );
+                    }}
+                    rowClassName={`ax-time-slot-slide flex flex-col justify-between gap-3 rounded-[20px] border px-3.5 py-3 transition-all sm:flex-row sm:items-center ${
                       isAttended
                         ? 'border-[var(--status-safe)]/30 bg-[var(--status-safe-soft)]/35'
                         : isAbsent
@@ -1258,7 +1301,7 @@ export function DashboardView({
                         <span>Cancelled</span>
                       </button>
                     </div>
-                  </div>
+                  </SwipeableAttendanceRow>
                 );
               })}
             </div>
@@ -1294,7 +1337,7 @@ export function DashboardView({
                 type="button"
                 disabled={!canUndo || isBulkBusy}
                 onClick={() => void onUndoLastAttendance()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-3.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition hover:opacity-85 disabled:opacity-40"
+                className="ax30-undo-btn inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-3.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition hover:opacity-85 disabled:opacity-40"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Undo</span>
@@ -1340,7 +1383,7 @@ export function DashboardView({
         </div>
 
         <div className="mt-4 grid grid-cols-7 gap-1 sm:gap-2">
-          {analytics.currentWeekDays.map((day) => {
+          {analytics.currentWeekDays.map((day, weekIdx) => {
             const isToday = day.dateKey === todayKey;
             const statusColor =
               day.conducted === 0
@@ -1354,7 +1397,8 @@ export function DashboardView({
                 key={day.dateKey}
                 type="button"
                 onClick={() => onSelectDateKey(day.dateKey)}
-                className={`attendx-press flex min-w-0 flex-col items-center rounded-2xl px-1 py-2 text-center transition-transform hover:-translate-y-0.5 sm:p-2 ${statusColor} ${
+                style={{ animationDelay: `${weekIdx * 36}ms` }}
+                className={`attendx-press ax30-week-chip flex min-w-0 flex-col items-center rounded-2xl px-1 py-2 text-center transition-transform hover:-translate-y-0.5 sm:p-2 ${statusColor} ${
                   isToday ? 'ax20-day-today' : ''
                 }`}
               >
@@ -1456,7 +1500,7 @@ export function DashboardView({
                       <div className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-[var(--bg-surface)]"
+                          className="ax30-subject-dot h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-[var(--bg-surface)]"
                           style={{ backgroundColor: item.subject.color }}
                         />
                         <h3 className="font-display truncate text-[15px] font-extrabold text-[var(--text-primary)] sm:text-base">
@@ -1501,7 +1545,7 @@ export function DashboardView({
                     <span
                       aria-hidden="true"
                       title={`Target ${item.targetPct}%`}
-                      className="absolute inset-y-0 w-0.5 bg-[var(--text-primary)]/40"
+                      className="ax30-target-tick absolute inset-y-0 w-0.5 bg-[var(--text-primary)]/40"
                       style={{ left: `${Math.min(98, Math.max(2, item.targetPct))}%` }}
                     />
                   </div>

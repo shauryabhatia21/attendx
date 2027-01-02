@@ -1,7 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ThemeMode } from '../types/domain';
+import { shouldSnapNumberImmediately, triggerHaptic } from './useMotionPack';
 
 const STORAGE_KEY = 'attendx_theme';
+
+let lastThemeTapPoint: { x: number; y: number } | null = null;
+let pointerTrackerAttached = false;
+
+function ensurePointerTracker() {
+  if (pointerTrackerAttached || typeof window === 'undefined') return;
+  pointerTrackerAttached = true;
+  window.addEventListener(
+    'pointerdown',
+    (e: PointerEvent) => {
+      if (e.clientX > 0 || e.clientY > 0) {
+        lastThemeTapPoint = { x: e.clientX, y: e.clientY };
+      }
+    },
+    { passive: true, capture: true }
+  );
+}
 
 function readStoredTheme(): ThemeMode {
   try {
@@ -41,6 +60,12 @@ function applyThemeToDocument(mode: ThemeMode): boolean {
 export function useTheme(syncedTheme?: ThemeMode) {
   const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme());
   const [isDark, setIsDark] = useState<boolean>(() => resolveIsDark(readStoredTheme()));
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
+
+  useEffect(() => {
+    ensurePointerTracker();
+  }, []);
 
   // Sync from persisted user settings when loaded from Firebase
   useEffect(() => {
@@ -69,13 +94,67 @@ export function useTheme(syncedTheme?: ThemeMode) {
   }, [theme]);
 
   const setTheme = useCallback((next: ThemeMode) => {
-    setThemeState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Ignore storage error
+    const commit = () => {
+      setThemeState(next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // Ignore storage error
+      }
+      setIsDark(applyThemeToDocument(next));
+    };
+
+    const nextIsDark = resolveIsDark(next);
+    const docWithTransition =
+      typeof document !== 'undefined'
+        ? (document as Document & {
+            startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+          })
+        : null;
+
+    if (
+      nextIsDark !== isDarkRef.current &&
+      !shouldSnapNumberImmediately() &&
+      docWithTransition &&
+      typeof docWithTransition.startViewTransition === 'function' &&
+      typeof window !== 'undefined'
+    ) {
+      triggerHaptic('tap');
+      const x = lastThemeTapPoint?.x ?? window.innerWidth / 2;
+      const y = lastThemeTapPoint?.y ?? 48;
+      const maxRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
+      try {
+        const transition = docWithTransition.startViewTransition(() => {
+          flushSync(commit);
+        });
+        void transition.ready
+          .then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${Math.ceil(maxRadius)}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 460,
+                easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                pseudoElement: '::view-transition-new(root)',
+              }
+            );
+          })
+          .catch(() => {});
+        return;
+      } catch {
+        // Fall through to synchronous update
+      }
     }
-    setIsDark(applyThemeToDocument(next));
+
+    commit();
   }, []);
 
   return { theme, isDark, setTheme };

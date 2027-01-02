@@ -21,7 +21,7 @@ import {
   formatLocalDateKey,
   parseLocalDateKey,
 } from '../lib/timetable';
-import { useAnimatedNumber } from '../hooks/useMotionPack';
+import { RollingNumber } from './RollingNumber';
 import type {
   AttendanceRecord,
   StudentProfile,
@@ -208,8 +208,6 @@ export function BunkCalculatorCard({
       }),
     };
   }, [scenario, activeAttended, activeTotal, parsedTarget]);
-
-  const animatedQuickAfterPct = useAnimatedNumber(quickResult?.afterPct ?? 0, 420, 1);
 
   const dateError =
     fromDate && toDate && fromDate > toDate
@@ -556,7 +554,6 @@ export function BunkCalculatorCard({
       {/* Instant Scenario Result */}
       {scenario !== 'leave_range' && quickResult ? (
         <div
-          key={`${scenario}-${selectedSubjectId}`}
           data-testid="bunk-calc-result"
           className={`mt-3.5 grid grid-cols-1 gap-3 rounded-[20px] border p-3.5 transition-colors sm:mt-5 sm:grid-cols-12 sm:items-center sm:gap-4 sm:p-4 ${
             quickResult.meetsTargetAfter
@@ -573,17 +570,16 @@ export function BunkCalculatorCard({
                 {fmtPct(quickResult.beforePct)}
               </span>
               <span className="ax20-arrow-flow text-xs text-[var(--text-secondary)]">→</span>
-              <span
-                key={`${scenario}-${selectedSubjectId}`}
-                data-testid="bunk-calc-after-pct"
+              <RollingNumber
+                testId="bunk-calc-after-pct"
+                value={quickResult.afterPct}
+                decimals={1}
                 className={`ax20-metric-pop attendx-pct-num text-3xl sm:text-4xl ${
                   quickResult.meetsTargetAfter
                     ? 'text-[var(--status-safe)]'
                     : 'text-[var(--status-risk)]'
                 }`}
-              >
-                {fmtPct(quickResult.afterPct === null ? null : animatedQuickAfterPct)}
-              </span>
+              />
             </div>
             <p className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
               Count: {quickResult.afterAttended} / {quickResult.afterTotal}

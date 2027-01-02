@@ -18,10 +18,10 @@
 @keyframes ax100-card-section-in { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 
 /* Cat B: Safe Bunk Simulator Kinetic Impact (11) */
-@keyframes ax100-bunk-pill-glow { 0%, 100% { box-shadow: 0 4px 14px -4px rgba(215, 25, 63, 0.35); } 50% { box-shadow: 0 6px 20px -2px rgba(215, 25, 63, 0.55); } }
+@keyframes ax100-bunk-pill-glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
 @keyframes ax100-bunk-meter-wave { from { transform: scaleX(0); opacity: 0.4; } to { transform: scaleX(1); opacity: 1; } }
-@keyframes ax100-bunk-flash-safe { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.42); } 100% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); } }
-@keyframes ax100-bunk-flash-risk { 0% { box-shadow: 0 0 0 0 rgba(215, 25, 63, 0.42); } 100% { box-shadow: 0 0 0 14px rgba(215, 25, 63, 0); } }
+@keyframes ax100-bunk-flash-safe { 0% { opacity: 0.72; transform: scale(0.985); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ax100-bunk-flash-risk { 0% { opacity: 0.72; transform: scale(0.985); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes ax100-bunk-shield-snap { 0% { transform: scale(0.75) rotate(-8deg); } 65% { transform: scale(1.14) rotate(3deg); } 100% { transform: scale(1) rotate(0deg); } }
 @keyframes ax100-bunk-recovery-hop { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -3px, 0); } }
 @keyframes ax100-bunk-warn-shake { 0%, 100% { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(-4px, 0, 0); } 75% { transform: translate3d(4px, 0, 0); } }
@@ -172,17 +172,17 @@ html.dark .ax100-obsidian-sheen::after {
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
 }
 
-.ax100-set-section { animation: ax100-set-section-wave 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.ax100-bunk-glow { animation: ax100-bunk-pill-glow 2.4s ease-in-out infinite; }
-.ax100-bunk-safe { animation: ax100-bunk-flash-safe 520ms ease-out; }
-.ax100-bunk-risk { animation: ax100-bunk-flash-risk 520ms ease-out; }
-.ax100-tt-live-bar { animation: ax100-tt-live-strip 2.2s ease-in-out infinite; }
-.ax100-tt-day-bounce { animation: ax100-tt-day-bounce 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.ax100-tt-holiday-sway { animation: ax100-tt-holiday-sway 2.8s ease-in-out infinite; }
-.ax100-ai-halo { animation: ax100-ai-halo-orbit 9s linear infinite; }
-.ax100-viz-target-flow { animation: ax100-viz-target-dash 2.2s linear infinite; }
-.ax100-sub-flame { animation: ax100-sub-streak-flame 2.4s ease-in-out infinite; }
-.ax100-dock-bar { animation: ax100-ui-dock-bar 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ax100-set-section { animation: ax100-set-section-wave 440ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ax100-bunk-glow { animation: ax100-bunk-pill-glow 3.6s ease-in-out infinite; }
+.ax100-bunk-safe { animation: ax100-bunk-flash-safe 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax100-bunk-risk { animation: ax100-bunk-flash-risk 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax100-tt-live-bar { animation: ax100-tt-live-strip 3s ease-in-out infinite; }
+.ax100-tt-day-bounce { animation: ax100-tt-day-bounce 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax100-tt-holiday-sway { animation: ax100-tt-holiday-sway 3.6s ease-in-out infinite; }
+.ax100-ai-halo { animation: ax100-ai-halo-orbit 12s linear infinite; }
+.ax100-viz-target-flow { animation: ax100-viz-target-dash 3s linear infinite; }
+.ax100-sub-flame { animation: ax100-sub-streak-flame 3.2s ease-in-out infinite; }
+.ax100-dock-bar { animation: ax100-ui-dock-bar 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .ax100-obsidian-sheen::after,

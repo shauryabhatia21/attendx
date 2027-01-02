@@ -177,7 +177,7 @@ export function AnalyticsView({
                       </span>
                       <div className="flex h-[120px] w-full max-w-[28px] items-end rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-0.5">
                         <div
-                          className="ax20-chart-bar w-full rounded-full transition-all duration-500"
+                          className="ax20-chart-bar ax-flag-bar-rise w-full rounded-full transition-all duration-500"
                           style={{
                             animationDelay: `${idx * 55}ms`,
                             height: `${wk.conducted === 0 ? 4 : heightPx}px`,
@@ -277,19 +277,19 @@ export function AnalyticsView({
                 </div>
 
                 <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center gap-2">
+                  <div className="ax30-legend-item flex items-center gap-2">
                     <span className="h-3 w-3 rounded-full bg-[var(--status-safe)]" />
                     <span className="font-semibold text-[var(--text-primary)]">
                       Attended: <strong className="tabular-nums">{attended}</strong>
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="ax30-legend-item ax-stagger-1 flex items-center gap-2">
                     <span className="h-3 w-3 rounded-full bg-[var(--status-risk)]" />
                     <span className="font-semibold text-[var(--text-primary)]">
                       Absent: <strong className="tabular-nums">{absent}</strong>
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="ax30-legend-item ax-stagger-2 flex items-center gap-2">
                     <span className="h-3 w-3 rounded-full bg-[var(--border-strong)]" />
                     <span className="font-semibold text-[var(--text-secondary)]">
                       Cancelled: <strong className="tabular-nums">{cancelled}</strong>
@@ -375,6 +375,7 @@ export function AnalyticsView({
                     {trendPoints.length >= 2 ? (
                       <polygon
                         fill="url(#attendx-trend-area)"
+                        className="ax-flag-area-fade"
                         points={`20,110 ${polylinePoints} 300,110`}
                       />
                     ) : null}
@@ -440,7 +441,7 @@ export function AnalyticsView({
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
-                  {analytics.monthlySeries.map((m) => {
+                  {analytics.monthlySeries.map((m, idx) => {
                     const pct = m.percentage ?? 0;
                     return (
                       <div key={m.key} className="space-y-1">
@@ -454,8 +455,9 @@ export function AnalyticsView({
                         </div>
                         <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                           <div
-                            className="ax20-bar-liquid h-full rounded-full transition-all duration-500 ease-out"
+                            className="ax20-bar-liquid animate-bar-grow h-full rounded-full transition-all duration-500 ease-out"
                             style={{
+                              animationDelay: `${idx * 65}ms`,
                               width: `${Math.min(100, Math.max(0, pct))}%`,
                               background: getAttendanceBarFill(
                                 m.conducted > 0,
@@ -556,7 +558,7 @@ export function AnalyticsView({
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
-                <div className="rounded-[20px] border border-[var(--status-safe)]/25 bg-[var(--status-safe-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                <div className="ax30-proj-tile rounded-[20px] border border-[var(--status-safe)]/25 bg-[var(--status-safe-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
                   <p className="text-[11px] font-bold text-[var(--status-safe)]">
                     Best Case (100%)
                   </p>
@@ -565,7 +567,7 @@ export function AnalyticsView({
                   </p>
                 </div>
 
-                <div className="rounded-[20px] border border-[var(--accent-indigo-border)] bg-[var(--accent-indigo-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                <div className="ax30-proj-tile ax-stagger-1 rounded-[20px] border border-[var(--accent-indigo-border)] bg-[var(--accent-indigo-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
                   <p className="text-[11px] font-bold text-[var(--accent-indigo)]">
                     Current Pace
                   </p>
@@ -574,7 +576,7 @@ export function AnalyticsView({
                   </p>
                 </div>
 
-                <div className="rounded-[20px] border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                <div className="ax30-proj-tile ax-stagger-2 rounded-[20px] border border-[var(--accent-gold-border)] bg-[var(--bg-gold-tint)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
                   <p className="text-[11px] font-bold text-[var(--accent-gold)]">
                     At 85% Attendance
                   </p>
@@ -583,7 +585,7 @@ export function AnalyticsView({
                   </p>
                 </div>
 
-                <div className="rounded-[20px] border border-[var(--status-risk-border)] bg-[var(--status-risk-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
+                <div className="ax30-proj-tile ax-stagger-3 rounded-[20px] border border-[var(--status-risk-border)] bg-[var(--status-risk-soft)] p-3.5 transition-transform duration-200 hover:-translate-y-0.5">
                   <p className="text-[11px] font-bold text-[var(--status-risk)]">
                     Safe Sem Skips
                   </p>

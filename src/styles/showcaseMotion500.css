@@ -554,20 +554,17 @@
 .ax500-celebrate-p4 { animation: ax500-burst-05 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .ax500-celebrate-p5 { animation: ax500-burst-06 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-/* Scroll-triggered entrance: stays visible by default, springs crisply on viewport entry */
+/* Smooth unified entrance without scroll-snap jank */
 .ax500-scroll-pop {
-  will-change: transform, opacity;
-}
-.ax500-scroll-pop.ax500-in-view {
-  animation: ax500-scroll-05 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ax500-scroll-01 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Tactile bounce on interactive pill/icon toggles */
-.ax500-sun-spin { animation: ax500-nav-09 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.ax500-moon-swing { animation: ax500-nav-10 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.ax500-btn-spring:active { animation: ax500-ctrl-01 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.ax500-rim-pulse { animation: ax500-card-35 2.4s ease-out infinite; }
-.ax500-streak-glow { animation: ax500-hero-11 2.2s ease-out infinite; }
+/* Tactile smooth transition on interactive toggles */
+.ax500-sun-spin { animation: ax500-nav-09 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax500-moon-swing { animation: ax500-nav-10 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax500-btn-spring:active { animation: ax500-ctrl-01 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ax500-rim-pulse { animation: ax500-card-03 3.4s ease-in-out infinite; }
+.ax500-streak-glow { animation: ax500-hero-07 3.2s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .ax500-celebrate-particle {

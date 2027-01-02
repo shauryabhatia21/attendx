@@ -19,6 +19,7 @@ import {
 } from '../services/ai/timetableVision';
 import type { DayOfWeek, Subject } from '../types/domain';
 import { DAY_OPTIONS } from './uiTypes';
+import { useBottomSheetDrag } from '../hooks/useMotionPack';
 
 export interface ImportedTimetableSelection {
   subjects: ExtractedSubject[];
@@ -78,6 +79,8 @@ export function TimetableImportModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, analyzing, importing, onClose]);
+
+  const { sheetStyle, handleProps } = useBottomSheetDrag(onClose, analyzing || importing);
 
   if (!open) return null;
 
@@ -187,9 +190,20 @@ export function TimetableImportModal({
       aria-label="Import Timetable with AI"
       className="animate-backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
-      <div className="attendx-card animate-sheet-in flex max-h-[90dvh] min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl">
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:px-5 sm:py-4">
+      <div
+        style={sheetStyle}
+        className="attendx-card animate-sheet-in flex max-h-[90dvh] min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
+      >
+        {/* Draggable Mobile Handle + Header */}
+        <div
+          {...handleProps}
+          className="shrink-0 touch-none cursor-grab border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 pt-2 pb-3.5 active:cursor-grabbing sm:px-5 sm:py-4"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-[var(--border-strong)]/60 sm:hidden"
+          />
+          <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent-deep)] to-[var(--primary)] text-white shadow-sm">
               <Camera className="h-5 w-5" aria-hidden="true" />
@@ -212,6 +226,7 @@ export function TimetableImportModal({
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -309,7 +324,9 @@ export function TimetableImportModal({
                         aria-hidden="true"
                         className="ax-ai-laser-grid pointer-events-none absolute inset-0 overflow-hidden bg-[var(--primary)]/8"
                       >
-                        <div className="ax-ai-laser-sweep h-1 w-full bg-gradient-to-r from-transparent via-[var(--primary)] to-transparent shadow-[0_0_16px_var(--primary)]" />
+                        <div className="ax-flag-laser-travel absolute inset-0">
+                          <div className="h-[3px] w-full bg-gradient-to-r from-transparent via-[var(--primary)] to-transparent shadow-[0_0_16px_var(--primary),0_4px_18px_var(--primary)]" />
+                        </div>
                       </div>
                     ) : null}
                   </div>

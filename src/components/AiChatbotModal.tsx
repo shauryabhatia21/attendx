@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { AttendXAiLogo } from './AttendXLogo';
+import { useBottomSheetDrag } from '../hooks/useMotionPack';
 import {
   answerStudentQuestion,
   fetchStudentDatabaseSnapshot,
@@ -295,6 +296,8 @@ export function AiChatbotModal({
     ]);
   }
 
+  const { sheetStyle, handleProps } = useBottomSheetDrag(onClose);
+
   if (!open) return null;
 
   const dialogContent = (
@@ -304,9 +307,20 @@ export function AiChatbotModal({
       aria-label="AttendX AI Assistant"
       className="attendx-chatbot animate-backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
-      <div className="attendx-card ax-enter-sheet-spring flex h-[86dvh] max-h-[86dvh] min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:h-[660px] sm:max-h-[90dvh] sm:rounded-3xl">
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:px-5 sm:py-4">
+      <div
+        style={sheetStyle}
+        className="attendx-card ax-enter-sheet-spring flex h-[86dvh] max-h-[86dvh] min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:h-[660px] sm:max-h-[90dvh] sm:rounded-3xl"
+      >
+        {/* Draggable Mobile Handle + Header */}
+        <div
+          {...handleProps}
+          className="shrink-0 touch-none cursor-grab border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 pt-2 pb-3.5 active:cursor-grabbing sm:px-5 sm:py-4"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-[var(--border-strong)]/60 sm:hidden"
+          />
+          <div className="flex items-center justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <div className="ax-ai-orb-breathe relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent-deep)] to-[var(--primary)] text-white shadow-sm shadow-[var(--primary-glow)] sm:h-10 sm:w-10">
               <AttendXAiLogo size={24} className="sm:h-[26px] sm:w-[26px]" />
@@ -364,6 +378,7 @@ export function AiChatbotModal({
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
+          </div>
           </div>
         </div>
 
